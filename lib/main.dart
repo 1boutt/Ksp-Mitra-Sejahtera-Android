@@ -836,16 +836,32 @@ class KspMitraSejahteraUpdateService {
       _lastPromptedBuild = latestBuild;
       _lastDownloadAttemptAt = DateTime.now();
       _downloading = true;
+      final downloadProgress = ValueNotifier<double?>(null);
+      final downloadStatus = ValueNotifier<String>('Menghubungkan ke server unduhan...');
       showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) => const AlertDialog(
-          content: Row(
-            children: [
-              SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3)),
-              SizedBox(width: 16),
-              Expanded(child: Text('Mengunduh pembaruan Ksp Mitra Sejahtera...')),
-            ],
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Mengunduh pembaruan'),
+          content: SizedBox(
+            width: 300,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ValueListenableBuilder<String>(
+                  valueListenable: downloadStatus,
+                  builder: (_, value, __) => Text(value),
+                ),
+                const SizedBox(height: 14),
+                ValueListenableBuilder<double?>(
+                  valueListenable: downloadProgress,
+                  builder: (_, value, __) => LinearProgressIndicator(value: value),
+                ),
+                const SizedBox(height: 8),
+                const Text('Jangan tutup aplikasi sampai unduhan selesai.'),
+              ],
+            ),
           ),
         ),
       );
@@ -868,16 +884,43 @@ class KspMitraSejahteraUpdateService {
         }
 
         final expectedLength = response.contentLength ?? -1;
+        if (expectedLength > 0) {
+          downloadStatus.value = 'Server terhubung. Ukuran file: ${(expectedLength / (1024 * 1024)).toStringAsFixed(1)} MB';
+        } else {
+          downloadStatus.value = 'Server terhubung. Memulai unduhan...';
+        }
         final directory = await getTemporaryDirectory();
         final file = File('${directory.path}/kspmitra-update-$latestBuild.apk');
         if (await file.exists()) await file.delete();
         final sink = file.openWrite();
+        var receivedBytes = 0;
+        final stopwatch = Stopwatch()..start();
         try {
-          await response.stream.timeout(const Duration(minutes: 10)).pipe(sink);
+          await for (final chunk in response.stream.timeout(const Duration(seconds: 60))) {
+            if (stopwatch.elapsed > const Duration(minutes: 12)) {
+              throw Exception('Unduhan melewati batas waktu 12 menit.');
+            }
+            sink.add(chunk);
+            receivedBytes += chunk.length;
+            if (expectedLength > 0) {
+              final fraction = receivedBytes / expectedLength;
+              downloadProgress.value = fraction.clamp(0.0, 1.0);
+              downloadStatus.value =
+                  '${(receivedBytes / (1024 * 1024)).toStringAsFixed(1)} / '
+                  '${(expectedLength / (1024 * 1024)).toStringAsFixed(1)} MB '
+                  '(${(fraction * 100).clamp(0, 100).toStringAsFixed(0)}%)';
+            } else {
+              downloadStatus.value =
+                  '${(receivedBytes / (1024 * 1024)).toStringAsFixed(1)} MB diterima';
+            }
+          }
+          await sink.flush();
         } catch (_) {
           await sink.close();
           rethrow;
         }
+        await sink.close();
+        stopwatch.stop();
 
         final actualLength = await file.length();
         if (actualLength < 1024 * 1024 ||
@@ -924,6 +967,8 @@ class KspMitraSejahteraUpdateService {
         }
       } finally {
         client?.close();
+        downloadProgress.dispose();
+        downloadStatus.dispose();
         _downloading = false;
       }
     } catch (error, stackTrace) {
