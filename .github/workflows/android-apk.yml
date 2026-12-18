@@ -126,31 +126,11 @@ jobs:
           keyAlias=$KSP_KEY_ALIAS
           storeFile=$RUNNER_TEMP/ksp-release.jks
           EOF
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/build.gradle.kts")
-          s = p.read_text()
-          s = "import java.util.Properties\nimport java.io.FileInputStream\n" + s
-          plugin_start = s.find("plugins {")
-          if plugin_start < 0:
-              raise SystemExit("plugins block missing: " + s[:500])
-          plugin_end = s.find("\n}", plugin_start)
-          if plugin_end < 0:
-              raise SystemExit("plugins block closing brace missing")
-          plugin_end += 2
-          signing_values = '''
-          val kspSigning = Properties()
-          val kspSigningFile = rootProject.file("key.properties")
-          kspSigning.load(FileInputStream(kspSigningFile))
-          '''
-          s = s[:plugin_end] + signing_values + s[plugin_end:]
-          android_start = s.find("android {")
-          if android_start < 0:
-              raise SystemExit("android block missing")
-          build_types = s.find("buildTypes {", android_start)
-          if build_types < 0:
-              raise SystemExit("buildTypes block missing")
-          signing_block = '''
+          cat >> android/app/build.gradle.kts <<'GRADLE'
+          val kspSigning = java.util.Properties().apply {
+              load(java.io.FileInputStream(rootProject.file("key.properties")))
+          }
+          android {
               signingConfigs {
                   create("kspPersistentRelease") {
                       keyAlias = kspSigning["keyAlias"] as String
@@ -159,16 +139,13 @@ jobs:
                       storePassword = kspSigning["storePassword"] as String
                   }
               }
-          '''
-          s = s[:build_types] + signing_block + s[build_types:]
-          release_open = "release {"
-          release_pos = s.find(release_open, build_types)
-          if release_pos < 0:
-              raise SystemExit("release build type missing")
-          release_end = release_pos + len(release_open)
-          s = s[:release_end] + '\n            signingConfig = signingConfigs.getByName("kspPersistentRelease")' + s[release_end:]
-          p.write_text(s)
-          PY
+              buildTypes {
+                  getByName("release") {
+                      signingConfig = signingConfigs.getByName("kspPersistentRelease")
+                  }
+              }
+          }
+          GRADLE
           KEYSTORE_CERT_SHA256="$(keytool -exportcert -keystore "$RUNNER_TEMP/ksp-release.jks" -storepass "$KSP_KEYSTORE_PASSWORD" -alias "$KSP_KEY_ALIAS" | sha256sum | awk '{print tolower($1)}')"
           echo "$KEYSTORE_CERT_SHA256" > "$RUNNER_TEMP/ksp-keystore-fingerprint"
       - name: Build and verify signed APK
