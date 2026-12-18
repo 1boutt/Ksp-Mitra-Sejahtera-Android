@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: ksp-beta120-${{ github.ref }}
+  group: ksp-beta122-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -262,15 +262,15 @@ jobs:
           echo "APK signature verified against the persistent KSP keystore."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ksp-Mitra-Sejahtera-Beta-120
+          name: Ksp-Mitra-Sejahtera-Beta-122
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
-      - name: Publish Beta 120 release
+      - name: Publish Beta 122 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-beta+120
-          name: Ksp Mitra Sejahtera Beta 120
+          tag_name: v1.0.0-beta+122
+          name: Ksp Mitra Sejahtera Beta 122
           body: Standalone KSP Android application. Keep this release signing key for all future updates.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: true
