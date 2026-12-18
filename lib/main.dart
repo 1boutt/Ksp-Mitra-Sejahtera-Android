@@ -1831,8 +1831,9 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       required String title,
       required String subtitle,
       required String status,
+      required bool available,
       required VoidCallback? onTap,
-      Color accent=navy,
+      required Color accent,
     }) => Card(
       elevation:1,
       clipBehavior:Clip.antiAlias,
@@ -1852,8 +1853,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
               const SizedBox(height:10),
               Container(
                 padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),
-                decoration:BoxDecoration(color:onTap==null?const Color(0xFFFFF4DC):const Color(0xFFE7F5EC),borderRadius:BorderRadius.circular(20)),
-                child:Text(status,style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,color:onTap==null?const Color(0xFF9A6A13):const Color(0xFF247044))),
+                decoration:BoxDecoration(color:available?const Color(0xFFE7F5EC):const Color(0xFFFFF4DC),borderRadius:BorderRadius.circular(20)),
+                child:Text(status,style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,color:available?const Color(0xFF247044):const Color(0xFF9A6A13))),
               ),
             ],
           ),
@@ -1891,8 +1892,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),
         crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:1.03,
         children:[
-          serviceCard(icon:Icons.account_balance_wallet_outlined,title:'Saldo',subtitle:'Informasi saldo dan riwayat simpanan anggota.',status:'Segera Hadir',onTap:()=>showComingSoon('Saldo Anggota','Fitur saldo simpanan sedang disiapkan. Saldo akan ditampilkan setelah pencatatan simpanan dan mutasi anggota terhubung ke sistem.'),accent:const Color(0xFF167A68)),
-          serviceCard(icon:Icons.assignment_outlined,title:'Pengajuan',subtitle:'Ajukan pinjaman dan pantau proses persetujuannya.',status:'Buka Layanan',onTap:()=>_goTab(1),accent:const Color(0xFF1769AA)),
+          serviceCard(icon:Icons.account_balance_wallet_outlined,title:'Saldo',subtitle:'Informasi saldo dan riwayat simpanan anggota.',status:'Segera Hadir',available:false,onTap:()=>showComingSoon('Saldo Anggota','Fitur saldo simpanan sedang disiapkan. Saldo akan ditampilkan setelah pencatatan simpanan dan mutasi anggota terhubung ke sistem.'),accent:const Color(0xFF167A68)),
+          serviceCard(icon:Icons.assignment_outlined,title:'Pengajuan',subtitle:'Ajukan pinjaman dan pantau proses persetujuannya.',status:'Buka Layanan',available:true,onTap:()=>_goTab(1),accent:const Color(0xFF1769AA)),
           serviceCard(icon:Icons.savings_outlined,title:'Deposito',subtitle:'Informasi penempatan dana dan jangka waktu deposito.',status:'Segera Hadir',onTap:()=>showComingSoon('Deposito Anggota','Layanan deposito belum dibuka. Informasi produk, jangka waktu, imbal hasil, pencairan, dan ketentuan akan ditampilkan setelah disiapkan dan disahkan oleh koperasi.'),accent:const Color(0xFFB17A18)),
         ],
       ),
