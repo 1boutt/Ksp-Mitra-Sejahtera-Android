@@ -168,15 +168,15 @@ jobs:
           echo "APK signature verified against the persistent KSP keystore."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ksp-Mitra-Sejahtera-Beta-118
+          name: Ksp-Mitra-Sejahtera-Beta-119
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
-      - name: Publish Beta 118 release
+      - name: Publish Beta 119 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-beta+118
-          name: Ksp Mitra Sejahtera Beta 118
+          tag_name: v1.0.0-beta+119
+          name: Ksp Mitra Sejahtera Beta 119
           body: Standalone KSP Android application. Keep this release signing key for all future updates.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: true

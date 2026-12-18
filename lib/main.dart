@@ -1902,10 +1902,17 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       Container(height:215,padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF26365A),Color(0xFF9D526A),Color(0xFFEF8A68)]),borderRadius:BorderRadius.circular(23)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(padding:const EdgeInsets.symmetric(horizontal:13,vertical:9),decoration:BoxDecoration(color:gold,borderRadius:BorderRadius.circular(25)),child:const Text('LAYANAN ANGGOTA',style:TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF432B14)))),const Spacer(),const Text('Bersama membangun kesejahteraan anggota.',style:TextStyle(fontSize:22,height:1.15,fontWeight:FontWeight.w900,color:Colors.white)),const SizedBox(height:8),const Text('Ajukan pinjaman, pantau pembayaran, dan dapatkan informasi layanan koperasi dalam satu aplikasi.',style:TextStyle(fontSize:12.5,color:Colors.white))])),
       const SizedBox(height:20),
       Row(children:[
-        quick(Icons.account_balance_wallet_outlined,'Saldo',red,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
+        quick(Icons.account_balance_wallet_outlined,'Saldo Tabungan',red,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
         quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
         quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),()=>_goTab(2)),
         quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))
+      ]),
+      const SizedBox(height:14),
+      Row(children:[
+        quick(Icons.badge_outlined,'Kartu Anggota',const Color(0xFF23845B),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
+        quick(Icons.savings_outlined,'Simpanan',const Color(0xFF8B5AA6),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberSavingsPage()))),
+        const Expanded(child:SizedBox()),
+        const Expanded(child:SizedBox()),
       ]),
       const SizedBox(height:22),
       Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
@@ -1916,14 +1923,17 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       item(Icons.shopping_bag_outlined,'Pesanan Saya','Pantau pesanan dan pengiriman',()=>_goTab(9)),
       item(Icons.notifications_active_outlined,'Pesan & Notifikasi','Informasi dari koperasi',()=>_goTab(8)),
       item(Icons.phone_android_outlined,'Katalog Produk','Lihat produk tersedia',()=>_goTab(2)),
-      item(Icons.savings_outlined,'Simpanan','Informasi simpanan',()=>_showUnavailableService('Simpanan','Produk simpanan belum tersedia.')),
+      item(Icons.badge_outlined,'Kartu Anggota','Lihat identitas anggota',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
+      item(Icons.savings_outlined,'Simpanan','Lihat jumlah simpanan anggota',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberSavingsPage()))),
       item(Icons.people_outline,'Anggota','Informasi akun anggota',()=>_goTab(4)),
     ]));
   }
   Widget _activityHub()=>Container(color:const Color(0xFFFFF8F4),child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Aktivitas',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Color(0xFF172B50))),
     const SizedBox(height:12),
-    _homeTile(Icons.account_balance_wallet_outlined,'Saldo','Saldo, Top Up, dan Tarik Saldo',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
+    _homeTile(Icons.account_balance_wallet_outlined,'Saldo Tabungan','Saldo, Top Up, dan Tarik Saldo',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
+    _homeTile(Icons.badge_outlined,'Kartu Anggota','Lihat identitas anggota',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
+    _homeTile(Icons.savings_outlined,'Simpanan','Lihat jumlah simpanan anggota',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberSavingsPage()))),
     _homeTile(Icons.payments_outlined,'Ajukan Pinjaman','Durasi 1, 3, atau 6 bulan',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
     _homeTile(Icons.phone_android_outlined,'Kredit HP','Katalog dan cicilan handphone',()=>_goTab(2)),
     _homeTile(Icons.fact_check_outlined,'Status Pengajuan','Lihat status verifikasi',()=>_goTab(6)),
@@ -2114,7 +2124,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     )));
   }
 
-  @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
+  @override Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvoked:(didPop){if(!didPop)unawaited(_handleBack());},child:Scaffold(
     appBar:tab==0?null:AppBar(title:const Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
     body:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage(),
     floatingActionButton:tab==0?FloatingActionButton.extended(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin')):null,
@@ -4190,7 +4200,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   ]);
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
-  Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleAdminBack,child:Scaffold(
+  Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvoked:(didPop){if(!didPop)unawaited(_handleAdminBack());},child:Scaffold(
     appBar:AppBar(title:Text(tab==8?'Ksp Mitra Sejahtera':tab==4?'Live Chat - Ksp Mitra Sejahtera':tab==10?'Company Profile - Ksp Mitra Sejahtera':tab==11?'Settlement - Ksp Mitra Sejahtera':tab==12?'Pembelian Tunai - Ksp Mitra Sejahtera':tab==13?'Pembatalan & Refund - Ksp Mitra Sejahtera':tab==14?'Saldo & Pinjaman - Ksp Mitra Sejahtera':tab==2?'Ksp Mitra Sejahtera - Metode Pembayaran':tab==3?'Ksp Mitra Sejahtera - Konfirmasi Uang Muka':tab==9?'Ksp Mitra Sejahtera - Kode Referral':showArchivedApplications?'Ksp Mitra Sejahtera - Arsip':'Ksp Mitra Sejahtera - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==8 ? _adminDashboard() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==13 ? const AdminRefundsPage() : tab==14 ? const AdminMemberFinancePage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
@@ -4758,6 +4768,62 @@ Widget brandedBackground(Widget child)=>Stack(children:[
 
 String money(dynamic value) => NumberFormat.currency(locale:'id_ID',symbol:'Rp ',decimalDigits:0).format((value as num?) ?? 0);
 
+class MemberCardPage extends StatefulWidget {
+  const MemberCardPage({super.key});
+  @override State<MemberCardPage> createState()=>_MemberCardPageState();
+}
+class _MemberCardPageState extends State<MemberCardPage> {
+  late Future<Map<String,dynamic>?> profile;
+  @override void initState(){super.initState();profile=_load();}
+  Future<Map<String,dynamic>?> _load()=>supabase.from('profiles').select('full_name').eq('id',supabase.auth.currentUser!.id).maybeSingle();
+  Future<void> _refresh() async {setState(()=>profile=_load());await profile;}
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('Kartu Anggota')),
+    body:RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.all(16),children:[
+      Card(color:const Color(0xFF17345D),child:Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Row(children:[Icon(Icons.badge_outlined,color:Color(0xFFFFC857),size:34),SizedBox(width:10),Expanded(child:Text('KARTU ANGGOTA',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,letterSpacing:1.1)))]),
+        const SizedBox(height:28),
+        const Text('NAMA ANGGOTA',style:TextStyle(color:Colors.white70,fontSize:11)),
+        const SizedBox(height:6),
+        FutureBuilder<Map<String,dynamic>?>(future:profile,builder:(context,snapshot){
+          if(snapshot.connectionState!=ConnectionState.done)return const LinearProgressIndicator();
+          if(snapshot.hasError)return const Text('Data anggota belum dapat dimuat.',style:TextStyle(color:Colors.white));
+          return Text((snapshot.data?['full_name']??'-').toString(),style:const TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.bold));
+        }),
+      ]))),
+    ])),
+  );
+}
+
+class MemberSavingsPage extends StatefulWidget {
+  const MemberSavingsPage({super.key});
+  @override State<MemberSavingsPage> createState()=>_MemberSavingsPageState();
+}
+class _MemberSavingsPageState extends State<MemberSavingsPage> {
+  late Future<Map<String,dynamic>?> wallet;
+  String get uid=>supabase.auth.currentUser!.id;
+  @override void initState(){super.initState();wallet=_load();}
+  Future<Map<String,dynamic>?> _load()=>supabase.from('member_wallets').select('balance').eq('customer_id',uid).maybeSingle();
+  Future<void> _refresh() async {setState(()=>wallet=_load());await wallet;}
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('Simpanan')),
+    body:RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.all(16),children:[
+      FutureBuilder<Map<String,dynamic>?>(future:wallet,builder:(context,snapshot){
+        final balance=(snapshot.data?['balance'] as num?)??0;
+        return Card(color:const Color(0xFF17345D),child:Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Icon(Icons.savings_outlined,color:Color(0xFFFFC857),size:38),
+          const SizedBox(height:12),
+          const Text('JUMLAH SIMPANAN ANGGOTA',style:TextStyle(color:Colors.white70,fontSize:11)),
+          const SizedBox(height:8),
+          if(snapshot.connectionState!=ConnectionState.done)const CircularProgressIndicator(color:Colors.white)
+          else if(snapshot.hasError)const Text('Jumlah simpanan belum dapat dimuat.',style:TextStyle(color:Colors.white))
+          else Text(money(balance),style:const TextStyle(color:Colors.white,fontSize:28,fontWeight:FontWeight.bold)),
+        ])));
+      }),
+    ])),
+  );
+}
+
 class MemberWalletPage extends StatefulWidget {
   const MemberWalletPage({super.key});
   @override State<MemberWalletPage> createState()=>_MemberWalletPageState();
@@ -4793,8 +4859,8 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
     for(final c in [amount,method,ref,bank,owner,number]){c.dispose();}
   }
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Saldo Anggota')),body:RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.all(16),children:[
-    FutureBuilder<Map<String,dynamic>?>(future:wallet,builder:(ctx,snap){final balance=(snap.data?['balance'] as num?)??0;return Card(color:const Color(0xFF17345D),child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('SALDO ANDA',style:TextStyle(color:Colors.white70)),const SizedBox(height:8),Text(money(balance),style:const TextStyle(color:Colors.white,fontSize:28,fontWeight:FontWeight.bold)),const Text('Saldo diperbarui setelah transaksi disetujui Admin.',style:TextStyle(color:Colors.white70,fontSize:11))])));}),
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Saldo Tabungan')),body:RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.all(16),children:[
+    FutureBuilder<Map<String,dynamic>?>(future:wallet,builder:(ctx,snap){final balance=(snap.data?['balance'] as num?)??0;return Card(color:const Color(0xFF17345D),child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('SALDO TABUNGAN',style:TextStyle(color:Colors.white70)),const SizedBox(height:8),Text(money(balance),style:const TextStyle(color:Colors.white,fontSize:28,fontWeight:FontWeight.bold)),const Text('Saldo diperbarui setelah transaksi disetujui Admin.',style:TextStyle(color:Colors.white70,fontSize:11))])));}),
     const SizedBox(height:12),Row(children:[Expanded(child:FilledButton.icon(onPressed:()=>_request('topup'),icon:const Icon(Icons.add),label:const Text('Top Up Saldo'))),const SizedBox(width:8),Expanded(child:OutlinedButton.icon(onPressed:()=>_request('withdrawal'),icon:const Icon(Icons.south_west),label:const Text('Tarik Saldo')))]),
     const SizedBox(height:20),const Text('Riwayat Permintaan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
     FutureBuilder<List<Map<String,dynamic>>>(
