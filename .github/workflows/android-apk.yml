@@ -131,8 +131,7 @@ jobs:
           import re
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
-          if 'create("kspPersistentRelease")' in s:
-              raise SystemExit("Persistent KSP signing config already exists")
+          print("Existing signing references:", [line.strip() for line in s.splitlines() if "kspPersistentRelease" in line])
           imports = "import java.util.Properties\\nimport java.io.FileInputStream\\n"
           s = imports + s
           plugins = re.search(r"(?ms)^plugins\\s*\\{.*?^\\}", s)
