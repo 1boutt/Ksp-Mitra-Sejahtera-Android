@@ -802,7 +802,7 @@ class KspMitraSejahteraUpdateService {
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          title: Text(installed.packageName == 'id.kspmitra.sejahtera' ? 'Ksp Mitra Sejahtera tersedia' : 'Pembaruan Ksp Mitra Sejahtera tersedia'),
+          title: Text(installed.packageName == 'id.ksp.mitrasejahtera' ? 'Ksp Mitra Sejahtera tersedia' : 'Pembaruan Ksp Mitra Sejahtera tersedia'),
           content: Text(
             'Versi terbaru ${versionParts![0]} sudah tersedia. '
             'Perbarui aplikasi agar fitur dan keamanan tetap terbaru.',
@@ -814,7 +814,7 @@ class KspMitraSejahteraUpdateService {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(installed.packageName == 'id.kspmitra.sejahtera' ? 'Pasang Ksp Mitra Sejahtera' : 'Update Sekarang'),
+              child: Text(installed.packageName == 'id.ksp.mitrasejahtera' ? 'Pasang Ksp Mitra Sejahtera' : 'Update Sekarang'),
             ),
           ],
         ),
@@ -1073,7 +1073,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   }
 
   Future<void> _handleAuthLink(Uri uri) async {
-    if (uri.scheme != 'kreditku' || uri.host != 'auth-callback') return;
+    if (uri.scheme != 'kspmitra' || uri.host != 'auth-callback') return;
     if(uri.queryParameters['type']=='recovery') {
       if(mounted) setState(()=>_recoveringPassword=true);
       return;
