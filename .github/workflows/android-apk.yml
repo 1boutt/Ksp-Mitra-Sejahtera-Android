@@ -26,12 +26,24 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
+          import re, shutil
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
           s = re.sub(r'namespace = "[^"]+"', 'namespace = "id.kspmitra.sejahtera"', s)
           s = re.sub(r'applicationId = "[^"]+"', 'applicationId = "id.kspmitra.sejahtera"', s)
           p.write_text(s)
+          # Keep the Kotlin entrypoint package aligned with the independent KSP application ID.
+          kotlin_root = Path("android/app/src/main/kotlin")
+          candidates = list(kotlin_root.rglob("MainActivity.kt"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected one MainActivity.kt, found {len(candidates)}")
+          activity = candidates[0]
+          activity_text = re.sub(r'^package\s+[^\n]+', 'package id.kspmitra.sejahtera', activity.read_text(), count=1, flags=re.M)
+          target = kotlin_root / "id/kspmitra/sejahtera/MainActivity.kt"
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text(activity_text)
+          if activity != target:
+              activity.unlink()
           m = Path("android/app/src/main/AndroidManifest.xml")
           s = m.read_text()
           s = re.sub(r'android:label="[^"]+"', 'android:label="Ksp Mitra Sejahtera"', s, count=1)
@@ -57,6 +69,11 @@ jobs:
               <path android:fillColor="#FFFFFF" android:pathData="M73,36c-5,-4 -17,-5 -17,2c0,9 26,4 26,22c0,19 -27,22 -43,10l7,-10c10,8 23,7 23,0c0,-8 -26,-5 -26,-22c0,-17 23,-21 38,-12z"/>
           </vector>""")
           PY
+
+      - name: Install dependencies and analyze Dart code
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
 
       - name: Configure persistent KSP signing
         env:
@@ -106,8 +123,6 @@ jobs:
 
       - name: Build and verify signed APK
         run: |
-          flutter pub get
-          flutter analyze --no-fatal-infos
           flutter build apk --release
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
