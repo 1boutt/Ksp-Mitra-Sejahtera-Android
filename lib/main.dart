@@ -1932,10 +1932,6 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   Widget _activityHub()=>Container(color:const Color(0xFFFFF8F4),child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Aktivitas',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Color(0xFF172B50))),
     const SizedBox(height:12),
-    _homeTile(Icons.account_balance_wallet_outlined,'Saldo Tabungan','Saldo, Top Up, dan Tarik Saldo',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
-    _homeTile(Icons.badge_outlined,'Kartu Anggota','Lihat identitas anggota',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
-    _homeTile(Icons.savings_outlined,'Simpanan','Lihat jumlah simpanan anggota',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
-    _homeTile(Icons.payments_outlined,'Ajukan Pinjaman','Durasi 1, 3, atau 6 bulan',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
     _homeTile(Icons.phone_android_outlined,'Kredit HP','Katalog dan cicilan handphone',()=>_goTab(2)),
     _homeTile(Icons.fact_check_outlined,'Status Pengajuan','Lihat status verifikasi',()=>_goTab(6)),
     _homeTile(Icons.receipt_long_outlined,'Tagihan & Riwayat','Pembayaran dan kuitansi',()=>_goTab(7)),
