@@ -629,6 +629,7 @@ class KspMitraSejahteraUpdateService {
       'https://api.github.com/repos/1boutt/Ksp-Mitra-Sejahtera-Android/releases?per_page=100';
   static const _latestReleasePage =
       'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases/latest';
+  static const MethodChannel _installerChannel = MethodChannel('kspmitra/installer');
   static bool _dialogShown = false;
   static bool _checking = false;
   static bool _downloading = false;
@@ -833,6 +834,22 @@ class KspMitraSejahteraUpdateService {
       );
       if (shouldUpdate != true || !context.mounted) return;
 
+      // Android 8+ requires explicit per-app permission before an APK installer
+      // activity can be launched. Ask for it before downloading the APK.
+      final canInstall = await _installerChannel.invokeMethod<bool>('canInstallPackages') ?? false;
+      if (!canInstall) {
+        await _installerChannel.invokeMethod<void>('requestInstallPermission');
+        _lastPromptedBuild = 0;
+        _lastDownloadAttemptAt = null;
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Aktifkan izin “Izinkan dari sumber ini” untuk Ksp Mitra Sejahtera. Setelah diaktifkan, kembali ke aplikasi untuk melanjutkan update.'),
+            duration: Duration(seconds: 7),
+          ));
+        }
+        return;
+      }
+
       _lastPromptedBuild = latestBuild;
       _lastDownloadAttemptAt = DateTime.now();
       _downloading = true;
@@ -942,17 +959,17 @@ class KspMitraSejahteraUpdateService {
         if (!context.mounted) return;
         Navigator.of(context, rootNavigator: true).pop();
         progressDialogOpen = false;
-        final result = await OpenFilex.open(
-          file.path,
-          type: 'application/vnd.android.package-archive',
-        );
-        if (result.type != ResultType.done && context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(
-              'APK berhasil diunduh, tetapi pemasang Android belum terbuka. '
-              'Aktifkan izin memasang aplikasi dari sumber ini. ${result.message}',
-            )),
-          );
+        final launched = await _installerChannel.invokeMethod<bool>(
+          'installApk',
+          {'path': file.path},
+        ) ?? false;
+        if (!launched && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('APK berhasil diunduh, tetapi pemasang Android tidak dapat dibuka. Aktifkan izin pemasangan aplikasi lalu coba update kembali.'),
+            duration: Duration(seconds: 8),
+          ));
+          _lastPromptedBuild = 0;
+          _lastDownloadAttemptAt = null;
         }
       } catch (error) {
         debugPrint('Ksp Mitra Sejahtera updater download failed: $error');
@@ -4626,16 +4643,22 @@ class KspMitraSejahteraLogo extends StatelessWidget {
 class KspMitraSejahteraMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas,Size size) {
-    final textPainter=TextPainter(
-      text:const TextSpan(text:'FG',style:TextStyle(
-        color:Colors.white,fontSize:66,fontWeight:FontWeight.w900,
-        letterSpacing:-7,fontFamily:'sans-serif',
-      )),
-      textDirection:ui.TextDirection.ltr,
-      textAlign:TextAlign.center,
-    )..layout(maxWidth:100);
+    final ringPaint = Paint()
+      ..color = const Color(0xFFD9A441)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.2;
     canvas.save();
     canvas.scale(size.width/100,size.height/100);
+    canvas.drawCircle(const Offset(50,50),45,ringPaint);
+    final textPainter=TextPainter(
+      text:const TextSpan(children:[
+        TextSpan(text:'K',style:TextStyle(color:Color(0xFFD9A441),fontSize:39,fontWeight:FontWeight.w900,letterSpacing:-3,fontFamily:'sans-serif')),
+        TextSpan(text:'M',style:TextStyle(color:Colors.white,fontSize:39,fontWeight:FontWeight.w900,letterSpacing:-3,fontFamily:'sans-serif')),
+        TextSpan(text:'S',style:TextStyle(color:Color(0xFFD9A441),fontSize:39,fontWeight:FontWeight.w900,letterSpacing:-3,fontFamily:'sans-serif')),
+      ]),
+      textDirection:ui.TextDirection.ltr,
+      textAlign:TextAlign.center,
+    )..layout(maxWidth:88);
     textPainter.paint(canvas,Offset((100-textPainter.width)/2,(100-textPainter.height)/2-2));
     canvas.restore();
   }
