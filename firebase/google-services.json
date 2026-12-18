@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1054058225060",
+    "project_id": "ksp-mitra-sejahtera",
+    "storage_bucket": "ksp-mitra-sejahtera.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1054058225060:android:1cade791ba8322d2187531",
+        "android_client_info": {
+          "package_name": "id.ksp.mitrasejahtera"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDa5RcBwRPaarhbxAJKgCWk6qxq5raJkno"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
