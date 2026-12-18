@@ -1778,18 +1778,15 @@ class CustomerPage extends StatefulWidget {
 class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver {
   int tab=0;
   final List<int> _tabHistory=[];
-  DateTime? _lastBackPressed;
   void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;_lastBackPressed=null;});}
   Future<bool> _handleBack() async {
     if(_tabHistory.isNotEmpty){
       setState(()=>tab=_tabHistory.removeLast());
-      _lastBackPressed=null;
       return false;
     }
     if(tab!=0){
       setState(()=>tab=0);
-      _lastBackPressed=null;
-      return false;
+        return false;
     }
     _lastBackPressed=null;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
