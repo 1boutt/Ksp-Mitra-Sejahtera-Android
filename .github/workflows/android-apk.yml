@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ksp-beta119-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
