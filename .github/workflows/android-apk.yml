@@ -132,9 +132,9 @@ jobs:
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
           print("Existing signing references:", [line.strip() for line in s.splitlines() if "kspPersistentRelease" in line])
-          imports = "import java.util.Properties\\nimport java.io.FileInputStream\\n"
+          imports = "import java.util.Properties\nimport java.io.FileInputStream\n"
           s = imports + s
-          plugins = re.search(r"(?ms)^plugins\\s*\\{.*?^\\}", s)
+          plugins = re.search(r"(?ms)^plugins\s*\{.*?^\}", s)
           if not plugins:
               raise SystemExit("Android Gradle plugins block not found")
           signing_values = '''
@@ -160,11 +160,11 @@ jobs:
                   }
               }
           '''
-          s = s.replace(build_types, signing_block + "\\n" + build_types, 1)
+          s = s.replace(build_types, signing_block + "\n" + build_types, 1)
           release_open = "        release {"
           if release_open not in s:
               raise SystemExit("release build type block not found")
-          s = s.replace(release_open, release_open + '\\n            signingConfig = signingConfigs.getByName("kspPersistentRelease")', 1)
+          s = s.replace(release_open, release_open + '\n            signingConfig = signingConfigs.getByName("kspPersistentRelease")', 1)
           p.write_text(s)
           PY
           KEYSTORE_CERT_SHA256="$(keytool -exportcert -keystore "$RUNNER_TEMP/ksp-release.jks" -storepass "$KSP_KEYSTORE_PASSWORD" -alias "$KSP_KEY_ALIAS" | sha256sum | awk '{print tolower($1)}')"
