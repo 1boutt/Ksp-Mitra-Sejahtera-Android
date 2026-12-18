@@ -4752,7 +4752,19 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     FutureBuilder<Map<String,dynamic>?>(future:wallet,builder:(ctx,snap){final balance=(snap.data?['balance'] as num?)??0;return Card(color:const Color(0xFF17345D),child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('SALDO ANDA',style:TextStyle(color:Colors.white70)),const SizedBox(height:8),Text(money(balance),style:const TextStyle(color:Colors.white,fontSize:28,fontWeight:FontWeight.bold)),const Text('Saldo diperbarui setelah transaksi disetujui Admin.',style:TextStyle(color:Colors.white70,fontSize:11))])));}),
     const SizedBox(height:12),Row(children:[Expanded(child:FilledButton.icon(onPressed:()=>_request('topup'),icon:const Icon(Icons.add),label:const Text('Top Up Saldo'))),const SizedBox(width:8),Expanded(child:OutlinedButton.icon(onPressed:()=>_request('withdrawal'),icon:const Icon(Icons.south_west),label:const Text('Tarik Saldo')))]),
     const SizedBox(height:20),const Text('Riwayat Permintaan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
-        return Column(children:rows.map((r)=>Card(child:ListTile(title:Text((r['request_type']=='topup'?'Top Up ':'Tarik Saldo ')+money(r['amount'])),subtitle:Text('Status: '+r['status'].toString()+(r['admin_note'].toString().isEmpty?'':'\n'+r['admin_note'].toString()))))).toList());
+    FutureBuilder<List<Map<String,dynamic>>>(
+      future:requests,
+      builder:(ctx,snap){
+        if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+        if(snap.hasError)return const Text('Riwayat belum dapat dimuat.');
+        final rows=snap.data??[];
+        if(rows.isEmpty)return const Text('Belum ada transaksi.');
+        return Column(children:rows.map((r)=>Card(child:ListTile(
+          title:Text((r['request_type']=='topup'?'Top Up ':'Tarik Saldo ')+money(r['amount'])),
+          subtitle:Text('Status: '+r['status'].toString()+(r['admin_note'].toString().isEmpty?'':'\n'+r['admin_note'].toString())),
+        ))).toList());
+      },
+    ),
   ])));
 }
 
@@ -4785,7 +4797,19 @@ class _CashLoanPageState extends State<CashLoanPage>{
     FutureBuilder<Map<String,dynamic>?>(future:account,builder:(ctx,snap){final limit=(snap.data?['cash_loan_limit'] as num?)??0,used=(snap.data?['cash_loan_used'] as num?)??0;return Card(color:const Color(0xFF17345D),child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('LIMIT PINJAMAN',style:TextStyle(color:Colors.white70)),const SizedBox(height:8),Text(money((limit-used).clamp(0,double.infinity)),style:const TextStyle(color:Colors.white,fontSize:27,fontWeight:FontWeight.bold)),Text('Total limit: '+money(limit),style:const TextStyle(color:Colors.white70)),const SizedBox(height:10),SizedBox(width:double.infinity,child:FilledButton(onPressed:snap.connectionState==ConnectionState.done?()=>_apply(snap.data):null,child:const Text('Ajukan Pinjaman')))])));}),
     const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Pilihan durasi pinjaman: 1 bulan, 3 bulan, atau 6 bulan. Limit ditetapkan Admin.'))),
     const SizedBox(height:16),const Text('Riwayat Pengajuan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
-        return Column(children:rows.map((r)=>Card(child:ListTile(title:Text(money(r['requested_amount'])),subtitle:Text(r['tenor_months'].toString()+' bulan • Status: '+r['status'].toString()+(r['admin_note'].toString().isEmpty?'':'\n'+r['admin_note'].toString()))))).toList());
+    FutureBuilder<List<Map<String,dynamic>>>(
+      future:applications,
+      builder:(ctx,snap){
+        if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+        if(snap.hasError)return const Text('Riwayat gagal dimuat.');
+        final rows=snap.data??[];
+        if(rows.isEmpty)return const Text('Belum ada pengajuan pinjaman.');
+        return Column(children:rows.map((r)=>Card(child:ListTile(
+          title:Text(money(r['requested_amount'])),
+          subtitle:Text(r['tenor_months'].toString()+' bulan • Status: '+r['status'].toString()+(r['admin_note'].toString().isEmpty?'':'\n'+r['admin_note'].toString())),
+        ))).toList());
+      },
+    ),
   ])));
 }
 
