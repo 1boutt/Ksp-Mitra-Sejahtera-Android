@@ -2122,7 +2122,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       NavigationDestination(icon:Icon(Icons.format_list_bulleted_rounded),selectedIcon:Icon(Icons.format_list_bulleted_rounded),label:'Aktivitas'),
       NavigationDestination(icon:Icon(Icons.person_outline_rounded),selectedIcon:Icon(Icons.person_rounded),label:'Akun'),
     ]),
-  )));
+  ));
 }
 
 class PreVerificationPage extends StatefulWidget {
