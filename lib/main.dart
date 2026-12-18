@@ -1278,14 +1278,14 @@ class _LoginPageState extends State<LoginPage> {
     }
     final referral = referralCode.text.trim().toUpperCase();
     if (referral.isEmpty) {
-      setState(() => error = 'Kode marketing/referral wajib diisi untuk melanjutkan pendaftaran.');
+      setState(() => error = 'Kode referral wajib diisi untuk melanjutkan pendaftaran.');
       return;
     }
     setState(() { busy = true; error = null; });
     try {
       final validReferral = await supabase.rpc('validate_marketing_referral_code', params: {'p_code': referral});
       if (validReferral != true) {
-        if (mounted) setState(() { busy = false; error = 'Kode marketing tidak valid atau sudah tidak aktif. Periksa kembali kode dari marketing Anda.'; });
+        if (mounted) setState(() { busy = false; error = 'Kode referral tidak valid atau sudah tidak aktif. Periksa kembali kode Anda.'; });
         return;
       }
       // Check phone availability before creating the Auth user so the database
@@ -1462,8 +1462,8 @@ class _LoginPageState extends State<LoginPage> {
             controller: referralCode,
             textCapitalization: TextCapitalization.characters,
             decoration: const InputDecoration(
-              labelText: 'Kode marketing / referral *',
-              hintText: 'Masukkan kode dari marketing',
+              labelText: 'Kode Referral *',
+              hintText: 'Masukkan kode referral Anda',
               helperText: 'Wajib diisi agar pendaftaran dapat dilanjutkan',
               border: OutlineInputBorder(),
             ),
@@ -4138,7 +4138,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       _adminMenu(Icons.account_balance_outlined,'Metode Pembayaran','Atur rekening dan QRIS',7),
       _adminMenu(Icons.verified_user_outlined,'Verifikasi Pelanggan','Periksa data pelanggan',6),
       _adminMenu(Icons.support_agent_outlined,'Akun CS','Kelola akun Customer Service',5),
-      _adminMenu(Icons.qr_code_2,'Kode Marketing','Lihat dan bagikan kode referral',9),
+      _adminMenu(Icons.qr_code_2,'Kode Referral','Lihat dan bagikan kode referral',9),
       _adminMenu(Icons.receipt_long_outlined,'Settlement','Riwayat pembayaran pelanggan',11),
       _adminMenu(Icons.shopping_bag_outlined,'Pembelian Tunai','Kelola pesanan langsung',12),
       _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran pelanggan',3),
@@ -4149,7 +4149,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF4FF),Colors.white])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(tab==8?'Ksp Mitra Sejahtera':tab==4?'Live Chat - Ksp Mitra Sejahtera':tab==10?'Company Profile - Ksp Mitra Sejahtera':tab==11?'Settlement - Ksp Mitra Sejahtera':tab==12?'Pembelian Tunai - Ksp Mitra Sejahtera':tab==13?'Pembatalan & Refund - Ksp Mitra Sejahtera':tab==2?'Ksp Mitra Sejahtera - Metode Pembayaran':tab==3?'Ksp Mitra Sejahtera - Konfirmasi Uang Muka':tab==9?'Ksp Mitra Sejahtera - Kode Marketing':showArchivedApplications?'Ksp Mitra Sejahtera - Arsip':'Ksp Mitra Sejahtera - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:Text(tab==8?'Ksp Mitra Sejahtera':tab==4?'Live Chat - Ksp Mitra Sejahtera':tab==10?'Company Profile - Ksp Mitra Sejahtera':tab==11?'Settlement - Ksp Mitra Sejahtera':tab==12?'Pembelian Tunai - Ksp Mitra Sejahtera':tab==13?'Pembatalan & Refund - Ksp Mitra Sejahtera':tab==2?'Ksp Mitra Sejahtera - Metode Pembayaran':tab==3?'Ksp Mitra Sejahtera - Konfirmasi Uang Muka':tab==9?'Ksp Mitra Sejahtera - Kode Referral':showArchivedApplications?'Ksp Mitra Sejahtera - Arsip':'Ksp Mitra Sejahtera - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==8 ? _adminDashboard() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==13 ? const AdminRefundsPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
@@ -4243,12 +4243,12 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       }).toList()));
     }) : tab==9 ? FutureBuilder<List<Map<String,dynamic>>>(future:marketingCodes,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
-      if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Kode marketing gagal dimuat.'),TextButton.icon(onPressed:()=>setState(()=>marketingCodes=loadMarketingCodes()),icon:const Icon(Icons.refresh),label:const Text('Coba lagi'))])));
+      if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Kode referral gagal dimuat.'),TextButton.icon(onPressed:()=>setState(()=>marketingCodes=loadMarketingCodes()),icon:const Icon(Icons.refresh),label:const Text('Coba lagi'))])));
       final rows=snap.data??[];
       return RefreshIndicator(onRefresh:()async{setState(()=>marketingCodes=loadMarketingCodes());await marketingCodes;},child:ListView(padding:const EdgeInsets.all(12),children:[
-        const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Bagikan kode ini kepada marketing. Pelanggan wajib memasukkan salah satu kode aktif saat membuat akun Ksp Mitra Sejahtera.',style:TextStyle(fontWeight:FontWeight.w500)))),
+        const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Gunakan kode referral aktif saat membuat akun Ksp Mitra Sejahtera.',style:TextStyle(fontWeight:FontWeight.w500)))),
         ...rows.map((r)=>Card(child:ListTile(
-          leading:const CircleAvatar(child:Icon(Icons.campaign_outlined)),
+          leading:const CircleAvatar(child:Icon(Icons.card_giftcard)),
           title:Text((r['code']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold,letterSpacing:1.2)),
           subtitle:Text(r['is_active']==true?'Instant Approval partner limit : ${r['application_limit']??0} Pengajuan • Terpakai ${r['used_count']??0}':'Nonaktif'),
           trailing:IconButton(tooltip:'Salin kode',icon:const Icon(Icons.copy),onPressed:()async{await Clipboard.setData(ClipboardData(text:r['code'].toString()));if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Kode '+r['code'].toString()+' disalin.')));}),
