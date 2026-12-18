@@ -1894,7 +1894,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         children:[
           serviceCard(icon:Icons.account_balance_wallet_outlined,title:'Saldo',subtitle:'Informasi saldo dan riwayat simpanan anggota.',status:'Segera Hadir',available:false,onTap:()=>showComingSoon('Saldo Anggota','Fitur saldo simpanan sedang disiapkan. Saldo akan ditampilkan setelah pencatatan simpanan dan mutasi anggota terhubung ke sistem.'),accent:const Color(0xFF167A68)),
           serviceCard(icon:Icons.assignment_outlined,title:'Pengajuan',subtitle:'Ajukan pinjaman dan pantau proses persetujuannya.',status:'Buka Layanan',available:true,onTap:()=>_goTab(1),accent:const Color(0xFF1769AA)),
-          serviceCard(icon:Icons.savings_outlined,title:'Deposito',subtitle:'Informasi penempatan dana dan jangka waktu deposito.',status:'Segera Hadir',onTap:()=>showComingSoon('Deposito Anggota','Layanan deposito belum dibuka. Informasi produk, jangka waktu, imbal hasil, pencairan, dan ketentuan akan ditampilkan setelah disiapkan dan disahkan oleh koperasi.'),accent:const Color(0xFFB17A18)),
+          serviceCard(icon:Icons.savings_outlined,title:'Deposito',subtitle:'Informasi penempatan dana dan jangka waktu deposito.',status:'Segera Hadir',available:false,onTap:()=>showComingSoon('Deposito Anggota','Layanan deposito belum dibuka. Informasi produk, jangka waktu, imbal hasil, pencairan, dan ketentuan akan ditampilkan setelah disiapkan dan disahkan oleh koperasi.'),accent:const Color(0xFFB17A18)),
         ],
       ),
       const SizedBox(height:18),
