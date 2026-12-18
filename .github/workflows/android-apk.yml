@@ -131,8 +131,8 @@ jobs:
           import re
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
-          if "kspRelease" in s:
-              raise SystemExit("Unexpected pre-existing KSP signing config")
+          if 'create("kspPersistentRelease")' in s:
+              raise SystemExit("Persistent KSP signing config already exists")
           imports = "import java.util.Properties\\nimport java.io.FileInputStream\\n"
           s = imports + s
           plugins = re.search(r"(?ms)^plugins\\s*\\{.*?^\\}", s)
@@ -153,7 +153,7 @@ jobs:
               raise SystemExit("buildTypes block not found")
           signing_block = '''
               signingConfigs {
-                  create("kspRelease") {
+                  create("kspPersistentRelease") {
                       keyAlias = kspSigning["keyAlias"] as String
                       keyPassword = kspSigning["keyPassword"] as String
                       storeFile = file(kspSigning["storeFile"] as String)
@@ -165,7 +165,7 @@ jobs:
           release_open = "        release {"
           if release_open not in s:
               raise SystemExit("release build type block not found")
-          s = s.replace(release_open, release_open + '\\n            signingConfig = signingConfigs.getByName("kspRelease")', 1)
+          s = s.replace(release_open, release_open + '\\n            signingConfig = signingConfigs.getByName("kspPersistentRelease")', 1)
           p.write_text(s)
           PY
           KEYSTORE_CERT_SHA256="$(keytool -exportcert -keystore "$RUNNER_TEMP/ksp-release.jks" -storepass "$KSP_KEYSTORE_PASSWORD" -alias "$KSP_KEY_ALIAS" | sha256sum | awk '{print tolower($1)}')"
