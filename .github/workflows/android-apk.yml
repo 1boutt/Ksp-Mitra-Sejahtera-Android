@@ -119,7 +119,9 @@ jobs:
           test -n "$KSP_KEY_ALIAS"
           test -n "$KSP_KEY_PASSWORD"
           echo "$KSP_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ksp-release.jks"
-          keytool -list -keystore "$RUNNER_TEMP/ksp-release.jks" -storepass "$KSP_KEYSTORE_PASSWORD" -alias "$KSP_KEY_ALIAS" >/dev/null
+          test -s "$RUNNER_TEMP/ksp-release.jks"
+          echo "Keystore file decoded."
+          keytool -list -v -keystore "$RUNNER_TEMP/ksp-release.jks" -storepass "$KSP_KEYSTORE_PASSWORD" -alias "$KSP_KEY_ALIAS"
           cat > android/key.properties <<EOF
           storePassword=$KSP_KEYSTORE_PASSWORD
           keyPassword=$KSP_KEY_PASSWORD
