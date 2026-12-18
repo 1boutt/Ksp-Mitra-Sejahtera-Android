@@ -131,18 +131,18 @@ jobs:
           import re
           p=Path("android/app/build.gradle.kts")
           s=p.read_text()
-          s="import java.util.Properties\\nimport java.io.FileInputStream\\n"+s
+          s="import java.util.Properties\nimport java.io.FileInputStream\n"+s
           block='''
           val kspSigning = Properties()
           val kspSigningFile = rootProject.file("key.properties")
           kspSigning.load(FileInputStream(kspSigningFile))
           '''
-          plugins=re.search(r'(?m)^plugins\\s*\\{[^}]*\\}',s)
+          plugins=re.search(r'(?m)^plugins\s*\\{[^}]*\\}',s)
           if not plugins: raise SystemExit("Gradle plugins block not found")
           s=s[:plugins.end()]+block+s[plugins.end():]
-          android=re.search(r'(?m)^android\\s*\\{',s)
+          android=re.search(r'(?m)^android\s*\\{',s)
           if not android: raise SystemExit("Gradle android block not found")
-          build_types=re.search(r'(?m)^(\\s*)buildTypes\\s*\\{',s[android.end():])
+          build_types=re.search(r'(?m)^(\s*)buildTypes\s*\\{',s[android.end():])
           if not build_types: raise SystemExit("Gradle buildTypes block not found")
           insert_at=android.end()+build_types.start()
           signing_config='''
@@ -156,13 +156,13 @@ jobs:
               }
           '''
           s=s[:insert_at]+signing_config+s[insert_at:]
-          build_types=re.search(r'(?m)^\\s*buildTypes\\s*\\{',s[android.end():])
-          release=re.search(r'(?m)^(\\s*)release\\s*\\{',s[android.end()+build_types.start():])
+          build_types=re.search(r'(?m)^\s*buildTypes\s*\\{',s[android.end():])
+          release=re.search(r'(?m)^(\s*)release\s*\\{',s[android.end()+build_types.start():])
           if not release: raise SystemExit("Release build type block not found")
           pos=android.end()+build_types.start()+release.start()
           indent=release.group(1)
           opening=release.group(0)
-          replacement=opening+'\\n'+indent+'    signingConfig = signingConfigs.getByName("kspRelease")'
+          replacement=opening+'\n'+indent+'    signingConfig = signingConfigs.getByName("kspRelease")'
           s=s[:pos]+replacement+s[pos+len(opening):]
           p.write_text(s)
           PY
