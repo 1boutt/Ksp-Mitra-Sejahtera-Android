@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: ksp-beta123-${{ github.ref }}
+  group: ksp-beta122-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
