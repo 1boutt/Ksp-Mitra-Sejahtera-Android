@@ -735,12 +735,12 @@ class KspMitraSejahteraUpdateService {
 
       // GitHub's /releases/latest endpoint can return an older release when
       // releases are published out of order. Select the greatest build number
-      // from all published, non-draft, non-prerelease releases instead.
+      // from all published, non-draft releases, including beta/pre-releases.
       Map<String, dynamic>? release;
       List<String>? versionParts;
       var latestBuild = 0;
       for (final item in decoded.whereType<Map<String, dynamic>>()) {
-        if (item['draft'] == true || item['prerelease'] == true) continue;
+        if (item['draft'] == true) continue;
         final tag = (item['tag_name'] ?? '')
             .toString()
             .replaceFirst(RegExp(r'^v'), '');
@@ -1824,59 +1824,86 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
   Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});await Future.wait([products,verification,hasOpenCredit,hasApprovedProductApplication,approvedApplication]);}
   Widget _home(){
-    const cyan=Color(0xFF08AED4);
-    return ListView(padding:const EdgeInsets.fromLTRB(14,10,14,28),children:[
-      const PartnerMerchantBanner(),
-      const SizedBox(height:16),
-      const PromoBanner(),
-      const SizedBox(height:12),
-      const ApplicationPromoBanner(),
-      const SizedBox(height:16),
+    const navy=Color(0xFF102A4C);
+    const gold=Color(0xFFD9A441);
+    Widget serviceCard({
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required String status,
+      required VoidCallback? onTap,
+      Color accent=navy,
+    }) => Card(
+      elevation:1,
+      clipBehavior:Clip.antiAlias,
+      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),
+      child:InkWell(
+        onTap:onTap,
+        child:Padding(
+          padding:const EdgeInsets.all(15),
+          child:Column(
+            crossAxisAlignment:CrossAxisAlignment.start,
+            children:[
+              Container(width:46,height:46,decoration:BoxDecoration(color:accent.withOpacity(.10),borderRadius:BorderRadius.circular(14)),child:Icon(icon,color:accent,size:26)),
+              const Spacer(),
+              Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800,color:navy)),
+              const SizedBox(height:5),
+              Text(subtitle,style:const TextStyle(fontSize:11.5,height:1.35,color:Colors.black54)),
+              const SizedBox(height:10),
+              Container(
+                padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),
+                decoration:BoxDecoration(color:onTap==null?const Color(0xFFFFF4DC):const Color(0xFFE7F5EC),borderRadius:BorderRadius.circular(20)),
+                child:Text(status,style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,color:onTap==null?const Color(0xFF9A6A13):const Color(0xFF247044))),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    void showComingSoon(String title,String detail){
+      showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+        title:Text(title),content:Text(detail),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Mengerti'))],
+      ));
+    }
+    return ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
       Container(
-        decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFFFFFFFF),Color(0xFFE0FAFF)]),borderRadius:BorderRadius.circular(22)),
-        padding:const EdgeInsets.fromLTRB(16,16,16,18),
+        padding:const EdgeInsets.all(20),
+        decoration:BoxDecoration(
+          gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF102A4C),Color(0xFF145A82)]),
+          borderRadius:BorderRadius.circular(22),
+          boxShadow:[BoxShadow(color:navy.withOpacity(.16),blurRadius:16,offset:const Offset(0,7))],
+        ),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('Saatnya miliki HP impianmu!',style:TextStyle(fontSize:23,fontWeight:FontWeight.w800,color:cyan,height:1.2)),
+          Row(children:[const Icon(Icons.account_balance_rounded,color:gold,size:25),const SizedBox(width:9),const Expanded(child:Text('KOPERASI MITRA SEJAHTERA',style:TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w900,letterSpacing:1))),const Icon(Icons.verified_user_outlined,color:Colors.white70,size:20)]),
+          const SizedBox(height:18),
+          const Text('Layanan Keuangan Anggota',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900,height:1.15)),
           const SizedBox(height:8),
-          const Text('Beli HP baru impianmu sekarang di Ksp Mitra Sejahtera. Atau ajukan HP impianmu dengan cicilan yang sesuai ketentuan.',style:TextStyle(fontSize:14.5,height:1.45,color:Color(0xFF555B60))),
-          const SizedBox(height:14),
-          SizedBox(width:double.infinity,child:FilledButton.icon(
-            onPressed:()=>_goTab(1),
-            icon:const Icon(Icons.shopping_bag_outlined),
-            label:const Text('Lihat Produk',style:TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
-            style:FilledButton.styleFrom(backgroundColor:cyan,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
-          )),
+          const Text('Kelola layanan simpanan dan pengajuan pinjaman Anda dalam satu aplikasi.',style:TextStyle(color:Colors.white70,fontSize:13,height:1.45)),
         ]),
       ),
-      const SizedBox(height:26),
-      const Text('Belanja HP impianmu di Ksp Mitra Sejahtera',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:cyan)),
-      const SizedBox(height:14),
-      ...[
-        ['Pilih HP incaranmu di Ksp Mitra Sejahtera.',Icons.phone_android],
-        ['Klik fitur Ajukan dan isi datamu untuk verifikasi.',Icons.assignment_turned_in_outlined],
-        ['Jika datamu telah disetujui, pilih gadget incaranmu.',Icons.verified_user_outlined],
-        ['Pilih nominal uang muka dan tenor. Lalu konfirmasi pembelian HP dan tanda tangan.',Icons.draw_outlined],
-        ['Pilih pembelian tunai atau ajukan cicilan sesuai kebutuhanmu.',Icons.payments_outlined],
-      ].asMap().entries.map((entry)=>Card(
-        margin:const EdgeInsets.only(bottom:14),
-        elevation:2,
-        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24)),
-        child:Padding(padding:const EdgeInsets.fromLTRB(18,20,18,22),child:Column(children:[
-          Container(width:42,height:42,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:cyan,width:2)),child:Center(child:Text('${entry.key+1}',style:const TextStyle(color:cyan,fontSize:20,fontWeight:FontWeight.bold)))),
-          const SizedBox(height:14),
-          Container(width:132,height:112,decoration:BoxDecoration(color:const Color(0xFFE1FAFC),borderRadius:BorderRadius.circular(24)),child:Icon(entry.value[1] as IconData,size:66,color:cyan)),
-          const SizedBox(height:16),
-          Text(entry.value[0] as String,textAlign:TextAlign.center,style:const TextStyle(fontSize:16,height:1.5,color:Color(0xFF4E5358))),
-        ])),
-      )),
+      const SizedBox(height:22),
+      const Text('Layanan Utama',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:navy)),
+      const SizedBox(height:5),
+      const Text('Pilih layanan Koperasi Mitra Sejahtera.',style:TextStyle(fontSize:12.5,color:Colors.black54)),
       const SizedBox(height:12),
-      Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xFFF4F5F6),borderRadius:BorderRadius.circular(28)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const Text('Kenapa Ajukan Cicilan HP di Ksp Mitra Sejahtera?',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:cyan)),
-        const SizedBox(height:14),
-        _benefitCard('Tenor Fleksibel','Cicilan jadi ringan dengan tenor panjang hingga 24 bulan. Bunga ringan juga bikin kamu lebih tenang.',Icons.calendar_month_outlined),
-        _benefitCard('Bunga Rendah','Cek rincian bunga, uang muka, tenor, dan total pembayaran sebelum menyetujui pengajuan. Semua informasi ditampilkan secara transparan.',Icons.percent),
-        _benefitCard('Aman & Terpercaya','Pengajuan diproses melalui mitra kami sesuai hasil pemeriksaan dan ketentuan yang berlaku.',Icons.verified_user_outlined),
-      ])),
+      GridView.count(
+        shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),
+        crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:1.03,
+        children:[
+          serviceCard(icon:Icons.account_balance_wallet_outlined,title:'Saldo',subtitle:'Informasi saldo dan riwayat simpanan anggota.',status:'Segera Hadir',onTap:()=>showComingSoon('Saldo Anggota','Fitur saldo simpanan sedang disiapkan. Saldo akan ditampilkan setelah pencatatan simpanan dan mutasi anggota terhubung ke sistem.'),accent:const Color(0xFF167A68)),
+          serviceCard(icon:Icons.assignment_outlined,title:'Pengajuan',subtitle:'Ajukan pinjaman dan pantau proses persetujuannya.',status:'Buka Layanan',onTap:()=>_goTab(1),accent:const Color(0xFF1769AA)),
+          serviceCard(icon:Icons.savings_outlined,title:'Deposito',subtitle:'Informasi penempatan dana dan jangka waktu deposito.',status:'Segera Hadir',onTap:()=>showComingSoon('Deposito Anggota','Layanan deposito belum dibuka. Informasi produk, jangka waktu, imbal hasil, pencairan, dan ketentuan akan ditampilkan setelah disiapkan dan disahkan oleh koperasi.'),accent:const Color(0xFFB17A18)),
+        ],
+      ),
+      const SizedBox(height:18),
+      Card(color:const Color(0xFFF2F6FA),elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16)),child:const Padding(
+        padding:EdgeInsets.all(15),
+        child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Icon(Icons.info_outline,color:Color(0xFF145A82)),SizedBox(width:10),
+          Expanded(child:Text('Gunakan aplikasi untuk memantau layanan anggota. Informasi saldo, biaya, jangka waktu, dan kewajiban pinjaman akan ditampilkan secara transparan sesuai data resmi koperasi.',style:TextStyle(fontSize:12,height:1.45,color:Color(0xFF465463)))),
+        ]),
+      )),
     ]);
   }
   Widget _benefitCard(String title,String detail,IconData icon)=>Card(
