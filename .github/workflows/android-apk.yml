@@ -131,7 +131,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/build.gradle.kts")
-          p.write_text("import java.util.Properties\\nimport java.io.FileInputStream\\n" + p.read_text())
+          p.write_text("import java.util.Properties\nimport java.io.FileInputStream\n" + p.read_text())
           PY
           cat >> android/app/build.gradle.kts <<'GRADLE'
           val kspSigning = Properties().apply {
