@@ -1905,8 +1905,6 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       ]),
 
       const SizedBox(height:22),
-      Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
-      Card(color:const Color(0xFFFFF1E7),child:ListTile(onTap:()=>_goTab(6),leading:const Icon(Icons.assignment_turned_in_outlined,color:Color(0xFFB36A00),size:35),title:const Text('Pantau Pengajuan Anda',style:TextStyle(fontWeight:FontWeight.w900,color:navy)),subtitle:const Text('Periksa status verifikasi dan perkembangan pengajuan.'),trailing:const Icon(Icons.arrow_forward,color:red))),
       const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),
       item(Icons.fact_check_outlined,'Status Pengajuan','Lihat hasil pemeriksaan',()=>_goTab(6)),
       item(Icons.receipt_long_outlined,'Riwayat Pembayaran','Tagihan dan kuitansi',()=>_goTab(7)),
