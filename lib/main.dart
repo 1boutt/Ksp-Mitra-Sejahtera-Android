@@ -631,7 +631,10 @@ class KspMitraSejahteraUpdateService {
       'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases/latest';
   static bool _dialogShown = false;
   static bool _checking = false;
+  static bool _downloading = false;
+  static int _lastPromptedBuild = 0;
   static DateTime? _lastSuccessfulCheckAt;
+  static DateTime? _lastDownloadAttemptAt;
 
   // Fallback when GitHub's unauthenticated API is temporarily unavailable.
   static Future<Map<String, dynamic>?> _fetchLatestReleaseFallback() async {
@@ -681,7 +684,8 @@ class KspMitraSejahteraUpdateService {
     if (!Platform.isAndroid ||
         !context.mounted ||
         _dialogShown ||
-        _checking) {
+        _checking ||
+        _downloading) {
       return;
     }
 
@@ -766,6 +770,14 @@ class KspMitraSejahteraUpdateService {
       );
       if (latestBuild <= installedBuild) {
         _lastSuccessfulCheckAt = DateTime.now();
+        _lastPromptedBuild = 0;
+        _lastDownloadAttemptAt = null;
+        return;
+      }
+      // Avoid repeating a failed update prompt every minute. Retry after ten minutes.
+      if (_lastPromptedBuild == latestBuild &&
+          _lastDownloadAttemptAt != null &&
+          DateTime.now().difference(_lastDownloadAttemptAt!) < const Duration(minutes: 10)) {
         return;
       }
       if (!context.mounted) return;
@@ -821,17 +833,16 @@ class KspMitraSejahteraUpdateService {
       );
       if (shouldUpdate != true || !context.mounted) return;
 
+      _lastPromptedBuild = latestBuild;
+      _lastDownloadAttemptAt = DateTime.now();
+      _downloading = true;
       showDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => const AlertDialog(
           content: Row(
             children: [
-              SizedBox(
-                width: 26,
-                height: 26,
-                child: CircularProgressIndicator(strokeWidth: 3),
-              ),
+              SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3)),
               SizedBox(width: 16),
               Expanded(child: Text('Mengunduh pembaruan Ksp Mitra Sejahtera...')),
             ],
@@ -840,62 +851,80 @@ class KspMitraSejahteraUpdateService {
       );
 
       var progressDialogOpen = true;
+      http.Client? client;
       try {
-        final download = await http.get(parsedUrl).timeout(
-          const Duration(minutes: 5),
-        );
-        if (download.statusCode != 200) {
-          throw Exception('Unduhan gagal (HTTP ${download.statusCode}).');
+        // Stream the APK to disk; do not buffer the complete ~60 MB file in RAM.
+        client = http.Client();
+        final request = http.Request('GET', parsedUrl)
+          ..followRedirects = true
+          ..headers.addAll({
+            'Accept': 'application/octet-stream',
+            'Cache-Control': 'no-cache',
+            'User-Agent': 'KSP-Mitra-Sejahtera-Android-Updater',
+          });
+        final response = await client.send(request).timeout(const Duration(minutes: 10));
+        if (response.statusCode != 200) {
+          throw Exception('Unduhan gagal (HTTP ${response.statusCode}).');
         }
 
-        final bytes = download.bodyBytes;
-        if (bytes.length < 4 ||
-            bytes[0] != 0x50 ||
-            bytes[1] != 0x4B ||
-            bytes[2] != 0x03 ||
-            bytes[3] != 0x04) {
+        final expectedLength = response.contentLength ?? -1;
+        final directory = await getTemporaryDirectory();
+        final file = File('${directory.path}/kspmitra-update-$latestBuild.apk');
+        if (await file.exists()) await file.delete();
+        final sink = file.openWrite();
+        try {
+          await response.stream.timeout(const Duration(minutes: 10)).pipe(sink);
+        } catch (_) {
+          await sink.close();
+          rethrow;
+        }
+
+        final actualLength = await file.length();
+        if (actualLength < 1024 * 1024 ||
+            (expectedLength > 0 && actualLength != expectedLength)) {
+          await file.delete();
+          throw Exception('Unduhan tidak lengkap ($actualLength dari $expectedLength byte).');
+        }
+
+        final handle = await file.open();
+        final signature = await handle.read(4);
+        await handle.close();
+        if (signature.length < 4 ||
+            signature[0] != 0x50 || signature[1] != 0x4B ||
+            signature[2] != 0x03 || signature[3] != 0x04) {
+          await file.delete();
           throw Exception('File yang diterima bukan APK yang valid.');
         }
-
-        final directory = await getTemporaryDirectory();
-        final file = File(
-          '${directory.path}/kspmitra-update-$latestBuild.apk',
-        );
-        await file.writeAsBytes(bytes, flush: true);
 
         if (!context.mounted) return;
         Navigator.of(context, rootNavigator: true).pop();
         progressDialogOpen = false;
-
         final result = await OpenFilex.open(
           file.path,
           type: 'application/vnd.android.package-archive',
         );
         if (result.type != ResultType.done && context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'APK sudah diunduh, tetapi pemasang Android belum terbuka. '
-                'Pastikan izin memasang aplikasi dari sumber ini diaktifkan. '
-                '${result.message}',
-              ),
-            ),
+            SnackBar(content: Text(
+              'APK berhasil diunduh, tetapi pemasang Android belum terbuka. '
+              'Aktifkan izin memasang aplikasi dari sumber ini. ${result.message}',
+            )),
           );
         }
       } catch (error) {
+        debugPrint('Ksp Mitra Sejahtera updater download failed: $error');
         if (context.mounted) {
-          if (progressDialogOpen) {
-            Navigator.of(context, rootNavigator: true).pop();
-          }
+          if (progressDialogOpen) Navigator.of(context, rootNavigator: true).pop();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                'Pembaruan gagal diunduh. Periksa internet lalu coba lagi. '
-                '($error)',
-              ),
+              content: Text('Unduhan update gagal. Coba lagi beberapa menit kemudian. ($error)'),
+              duration: const Duration(seconds: 8),
             ),
           );
         }
+      } finally {
+        client?.close();
+        _downloading = false;
       }
     } catch (error, stackTrace) {
       debugPrint('Ksp Mitra Sejahtera updater check error: $error\n$stackTrace');
