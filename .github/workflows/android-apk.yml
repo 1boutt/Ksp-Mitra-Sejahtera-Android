@@ -161,7 +161,7 @@ jobs:
           flutter build apk --release
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk | tee "$RUNNER_TEMP/apk-signature.txt"
-          APK_CERT_SHA256="$(awk -F': ' '/V2 Signer: certificate SHA-256 digest:/ {print tolower($2); exit}' "$RUNNER_TEMP/apk-signature.txt" | tr -d ':[:space:]')"
+          APK_CERT_SHA256="$(awk -F': ' '/V2 Signer: certificate SHA-256 digest:/ {print tolower($2); exit}' "$RUNNER_TEMP/apk-signature.txt" | tr -d '[:space:]:')"
           KEYSTORE_CERT_SHA256="$(cat "$RUNNER_TEMP/ksp-keystore-fingerprint")"
           test -n "$APK_CERT_SHA256"
           test "$APK_CERT_SHA256" = "$KEYSTORE_CERT_SHA256"
