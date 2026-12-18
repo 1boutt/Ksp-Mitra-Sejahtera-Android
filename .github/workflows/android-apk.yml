@@ -128,28 +128,28 @@ jobs:
           EOF
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
-          print("Existing signing references:", [line.strip() for line in s.splitlines() if "kspPersistentRelease" in line])
-          imports = "import java.util.Properties\nimport java.io.FileInputStream\n"
-          s = imports + s
-          plugins = re.search(r"(?ms)^plugins\s*\{.*?^\}", s)
-          if not plugins:
-              raise SystemExit("Android Gradle plugins block not found")
+          s = "import java.util.Properties\nimport java.io.FileInputStream\n" + s
+          plugin_start = s.find("plugins {")
+          if plugin_start < 0:
+              raise SystemExit("plugins block missing: " + s[:500])
+          plugin_end = s.find("\n}", plugin_start)
+          if plugin_end < 0:
+              raise SystemExit("plugins block closing brace missing")
+          plugin_end += 2
           signing_values = '''
           val kspSigning = Properties()
           val kspSigningFile = rootProject.file("key.properties")
           kspSigning.load(FileInputStream(kspSigningFile))
           '''
-          s = s[:plugins.end()] + signing_values + s[plugins.end():]
-          android_open = "android {"
-          if android_open not in s:
-              raise SystemExit("Android block not found")
-          android_pos = s.index(android_open) + len(android_open)
-          build_types = "    buildTypes {"
-          if build_types not in s[android_pos:]:
-              raise SystemExit("buildTypes block not found")
+          s = s[:plugin_end] + signing_values + s[plugin_end:]
+          android_start = s.find("android {")
+          if android_start < 0:
+              raise SystemExit("android block missing")
+          build_types = s.find("buildTypes {", android_start)
+          if build_types < 0:
+              raise SystemExit("buildTypes block missing")
           signing_block = '''
               signingConfigs {
                   create("kspPersistentRelease") {
@@ -160,11 +160,13 @@ jobs:
                   }
               }
           '''
-          s = s.replace(build_types, signing_block + "\n" + build_types, 1)
-          release_open = "        release {"
-          if release_open not in s:
-              raise SystemExit("release build type block not found")
-          s = s.replace(release_open, release_open + '\n            signingConfig = signingConfigs.getByName("kspPersistentRelease")', 1)
+          s = s[:build_types] + signing_block + s[build_types:]
+          release_open = "release {"
+          release_pos = s.find(release_open, build_types)
+          if release_pos < 0:
+              raise SystemExit("release build type missing")
+          release_end = release_pos + len(release_open)
+          s = s[:release_end] + '\n            signingConfig = signingConfigs.getByName("kspPersistentRelease")' + s[release_end:]
           p.write_text(s)
           PY
           KEYSTORE_CERT_SHA256="$(keytool -exportcert -keystore "$RUNNER_TEMP/ksp-release.jks" -storepass "$KSP_KEYSTORE_PASSWORD" -alias "$KSP_KEY_ALIAS" | sha256sum | awk '{print tolower($1)}')"
