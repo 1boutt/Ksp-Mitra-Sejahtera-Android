@@ -160,15 +160,15 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Ksp-Mitra-Sejahtera-Beta-110
+          name: Ksp-Mitra-Sejahtera-Beta-111
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
-      - name: Publish Beta 110 release
+      - name: Publish Beta 111 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-beta+110
-          name: Ksp Mitra Sejahtera Beta 110
+          tag_name: v1.0.0-beta+111
+          name: Ksp Mitra Sejahtera Beta 111
           body: Standalone KSP Android application. Keep this release signing key for all future updates.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: true
