@@ -1485,51 +1485,38 @@ class _LoginPageState extends State<LoginPage> {
       const KspMitraSejahteraLogo(size: 76),
       const SizedBox(height: 8),
       const Text(
-        'Beli HP baru impianmu sekarang di Ksp Mitra Sejahtera.',
+        'Layanan pinjaman dan simpanan anggota Ksp Mitra Sejahtera.',
         textAlign: TextAlign.center,
         style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF145DA0), fontSize: 15),
       ),
       const SizedBox(height: 16),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: SizedBox(
-          height: 116,
-          width: double.infinity,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.network(
-                'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?auto=format&fit=crop&w=1200&q=85',
-                fit: BoxFit.cover,
-                loadingBuilder: (context, child, progress) => progress == null
-                    ? child
-                    : Container(
-                        color: const Color(0xFF145DA0),
-                        child: const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
-                      ),
-                errorBuilder: (context, error, stack) => Container(color: const Color(0xFF145DA0)),
-              ),
-              Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [Color(0xDD082D69), Color(0x332B72C7)],
-                  ),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.all(14),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Upgrade HP impianmu bareng Ksp Mitra Sejahtera!',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17, height: 1.2),
-                  ),
-                ),
-              ),
-            ],
+      Container(
+        height: 116,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF102A4C), Color(0xFF145DA0), Color(0xFF23845B)],
           ),
+        ),
+        child: Stack(
+          children: [
+            Positioned(right: 12, top: 10, child: Icon(Icons.savings_rounded, size: 90, color: Colors.white.withOpacity(.12))),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: const [
+                  Text('PINJAMAN & SIMPANAN', style: TextStyle(color: Color(0xFFFFC857), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                  SizedBox(height: 7),
+                  Text('Kelola keuangan anggota dengan lebih mudah.', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17, height: 1.2)),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
       const SizedBox(height: 22),
@@ -1932,10 +1919,10 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   Widget _activityHub()=>Container(color:const Color(0xFFFFF8F4),child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Aktivitas',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Color(0xFF172B50))),
     const SizedBox(height:12),
-    _homeTile(Icons.phone_android_outlined,'Kredit HP','Katalog dan cicilan handphone',()=>_goTab(2)),
-    _homeTile(Icons.fact_check_outlined,'Status Pengajuan','Lihat status verifikasi',()=>_goTab(6)),
-    _homeTile(Icons.receipt_long_outlined,'Tagihan & Riwayat','Pembayaran dan kuitansi',()=>_goTab(7)),
-    _homeTile(Icons.shopping_bag_outlined,'Pesanan Saya','Pantau pesanan',()=>_goTab(9)),
+    _homeTile(Icons.payments_outlined,'Pinjaman','Ajukan dan pantau layanan pinjaman',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
+    _homeTile(Icons.savings_outlined,'Saldo Tabungan','Lihat saldo dan riwayat simpanan',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
+    _homeTile(Icons.badge_outlined,'Kartu Anggota','Lihat kartu keanggotaan koperasi',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
+    _homeTile(Icons.receipt_long_outlined,'Riwayat Pembayaran','Tagihan dan kuitansi',()=>_goTab(7)),
     _homeTile(Icons.notifications_outlined,'Notifikasi','Informasi koperasi',()=>_goTab(8)),
   ]));
   Widget _applicationHub()=>ListView(padding:const EdgeInsets.all(16),children:[
