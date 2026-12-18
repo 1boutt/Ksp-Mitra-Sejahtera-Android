@@ -624,7 +624,7 @@ class KspMitraSejahteraApp extends StatelessWidget {
 }
 
 
-class Ksp Mitra SejahteraUpdateService {
+class KspMitraSejahteraUpdateService {
   static const _releaseApi =
       'https://api.github.com/repos/1boutt/Ksp-Mitra-Sejahtera-Android/releases?per_page=100';
   static const _latestReleasePage =
@@ -802,7 +802,7 @@ class Ksp Mitra SejahteraUpdateService {
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          title: Text(installed.packageName == 'id.kreditku.kreditku' ? 'Ksp Mitra Sejahtera tersedia' : 'Pembaruan Ksp Mitra Sejahtera tersedia'),
+          title: Text(installed.packageName == 'id.kspmitra.sejahtera' ? 'Ksp Mitra Sejahtera tersedia' : 'Pembaruan Ksp Mitra Sejahtera tersedia'),
           content: Text(
             'Versi terbaru ${versionParts![0]} sudah tersedia. '
             'Perbarui aplikasi agar fitur dan keamanan tetap terbaru.',
@@ -814,7 +814,7 @@ class Ksp Mitra SejahteraUpdateService {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(installed.packageName == 'id.kreditku.kreditku' ? 'Pasang Ksp Mitra Sejahtera' : 'Update Sekarang'),
+              child: Text(installed.packageName == 'id.kspmitra.sejahtera' ? 'Pasang Ksp Mitra Sejahtera' : 'Update Sekarang'),
             ),
           ],
         ),
@@ -931,20 +931,20 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (mounted) await Ksp Mitra SejahteraUpdateService.checkAndPrompt(context);
+      if (mounted) await KspMitraSejahteraUpdateService.checkAndPrompt(context);
       if (!mounted) return;
       // Retry quickly after startup, then keep checking while foregrounded.
       _updateRetryTimer?.cancel();
       _updateRetryTimer = Timer(const Duration(seconds: 12), () {
-        if (mounted) Ksp Mitra SejahteraUpdateService.checkAndPrompt(context);
+        if (mounted) KspMitraSejahteraUpdateService.checkAndPrompt(context);
       });
       _updateSecondRetryTimer?.cancel();
       _updateSecondRetryTimer = Timer(const Duration(seconds: 40), () {
-        if (mounted) Ksp Mitra SejahteraUpdateService.checkAndPrompt(context);
+        if (mounted) KspMitraSejahteraUpdateService.checkAndPrompt(context);
       });
       _updatePeriodicTimer?.cancel();
       _updatePeriodicTimer = Timer.periodic(const Duration(minutes: 1), (_) {
-        if (mounted) Ksp Mitra SejahteraUpdateService.checkAndPrompt(context);
+        if (mounted) KspMitraSejahteraUpdateService.checkAndPrompt(context);
       });
       if (mounted) await _requestFirstInstallPermissions();
       if (mounted) await _checkNotificationPermission();
@@ -970,7 +970,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
-      Ksp Mitra SejahteraUpdateService.checkAndPrompt(context);
+      KspMitraSejahteraUpdateService.checkAndPrompt(context);
       _checkNotificationPermission(requestIfUndetermined: false);
     }
   }
@@ -1392,7 +1392,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final children = <Widget>[
-      const Ksp Mitra SejahteraLogo(size: 76),
+      const KspMitraSejahteraLogo(size: 76),
       const SizedBox(height: 8),
       const Text(
         'Beli HP baru impianmu sekarang di Ksp Mitra Sejahtera.',
@@ -2295,7 +2295,7 @@ class _CustomerContractApprovalPageState extends State<CustomerContractApprovalP
     return Scaffold(appBar:AppBar(title:const Text('Kontrak Cicilan Digital')),
       body:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(16),children:[
         Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Center(child:Ksp Mitra SejahteraLogo(size:70)),const SizedBox(height:12),
+          const Center(child:KspMitraSejahteraLogo(size:70)),const SizedBox(height:12),
           const Center(child:Text('KONTRAK PEMBIAYAAN CICILAN',style:TextStyle(fontWeight:FontWeight.w900,fontSize:17),textAlign:TextAlign.center)),
           const Divider(height:24),
           _line('Nomor pengajuan',(snapshot['order_number']??c['application_id']??'-').toString()),
@@ -2571,7 +2571,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:const Row(children:[Icon(Icons.receipt_long,color:Color(0xFF145DA0)),SizedBox(width:8),Text('Kuitansi Digital')]),
       content:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
-        const Center(child:Ksp Mitra SejahteraLogo(size:54)),const SizedBox(height:12),
+        const Center(child:KspMitraSejahteraLogo(size:54)),const SizedBox(height:12),
         Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),const Divider(),
         _receiptLine('No. kuitansi',receiptNo),_receiptLine('Nominal',amount),
         _receiptLine('Metode',method),_receiptLine('Tanggal',date),_receiptLine('Status',status),
@@ -4106,7 +4106,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType: (label=='Merek' || label=='Model') ? TextInputType.text : const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   Widget _adminDashboard()=>ListView(padding:const EdgeInsets.all(16),children:[
     Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF8FF),Color(0xFFFFFFFF)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Row(children:[
-      const Ksp Mitra SejahteraLogo(size:66),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const KspMitraSejahteraLogo(size:66),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('Ksp Mitra Sejahtera',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF073D79),height:1.15)),
         SizedBox(height:2),Text('By TipZy',style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
         SizedBox(height:5),Text('Dashboard Admin',style:TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
@@ -4504,7 +4504,7 @@ class CompanyProfilePage extends StatelessWidget {
           colors: [Color(0xFF073D79), Color(0xFF1679C8), Color(0xFF52A9E8)])),
         child: Column(children: [
           const SizedBox(height: 22),
-          const Ksp Mitra SejahteraLogo(size: 70),
+          const KspMitraSejahteraLogo(size: 70),
           const SizedBox(height: 12),
           const Text('FRESHIN GADGET', textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .5)),
@@ -4552,10 +4552,10 @@ class CompanyProfilePage extends StatelessWidget {
   );
 }
 
-class Ksp Mitra SejahteraLogo extends StatelessWidget {
+class KspMitraSejahteraLogo extends StatelessWidget {
   final double size;
   final bool showText;
-  const Ksp Mitra SejahteraLogo({super.key,this.size=64,this.showText=true});
+  const KspMitraSejahteraLogo({super.key,this.size=64,this.showText=true});
   @override
   Widget build(BuildContext context)=>Column(mainAxisSize:MainAxisSize.min,children:[
     Container(
@@ -4565,7 +4565,7 @@ class Ksp Mitra SejahteraLogo extends StatelessWidget {
         borderRadius:BorderRadius.circular(size*0.22),
       ),
       padding:EdgeInsets.all(size*0.10),
-      child:CustomPaint(painter:Ksp Mitra SejahteraMarkPainter()),
+      child:CustomPaint(painter:KspMitraSejahteraMarkPainter()),
     ),
     if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Column(mainAxisSize:MainAxisSize.min,children:[
       Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:size*0.22,fontWeight:FontWeight.w900,color:const Color(0xFF102A4C),letterSpacing:-0.3)),
@@ -4574,7 +4574,7 @@ class Ksp Mitra SejahteraLogo extends StatelessWidget {
   ]);
 }
 
-class Ksp Mitra SejahteraMarkPainter extends CustomPainter {
+class KspMitraSejahteraMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas,Size size) {
     final textPainter=TextPainter(
@@ -4590,12 +4590,12 @@ class Ksp Mitra SejahteraMarkPainter extends CustomPainter {
     textPainter.paint(canvas,Offset((100-textPainter.width)/2,(100-textPainter.height)/2-2));
     canvas.restore();
   }
-  @override bool shouldRepaint(covariant Ksp Mitra SejahteraMarkPainter oldDelegate)=>false;
+  @override bool shouldRepaint(covariant KspMitraSejahteraMarkPainter oldDelegate)=>false;
 }
 
-class _Ksp Mitra SejahteraAdPhoto extends StatelessWidget {
+class _KspMitraSejahteraAdPhoto extends StatelessWidget {
   final int index;
-  const _Ksp Mitra SejahteraAdPhoto({required this.index});
+  const _KspMitraSejahteraAdPhoto({required this.index});
 
   // High-resolution smartphone product photos served by Unsplash.
   static const List<String> _photos = [
@@ -4637,9 +4637,9 @@ class _Ksp Mitra SejahteraAdPhoto extends StatelessWidget {
     ),
   );
 }
-class _Ksp Mitra SejahteraAdSlide extends StatelessWidget {
+class _KspMitraSejahteraAdSlide extends StatelessWidget {
   final String eyebrow,title,detail; final int imageIndex; final Color accent; final List<String> marks;
-  const _Ksp Mitra SejahteraAdSlide({required this.eyebrow,required this.title,required this.detail,required this.imageIndex,required this.accent,required this.marks});
+  const _KspMitraSejahteraAdSlide({required this.eyebrow,required this.title,required this.detail,required this.imageIndex,required this.accent,required this.marks});
   Widget _pill(String label)=>Container(
     padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),
     decoration:BoxDecoration(color:Colors.white.withOpacity(.96),borderRadius:BorderRadius.circular(9)),
@@ -4665,7 +4665,7 @@ class _Ksp Mitra SejahteraAdSlide extends StatelessWidget {
           Wrap(spacing:5,runSpacing:5,children:marks.map(_pill).toList()),
         ])),
         const SizedBox(width:9),
-        Expanded(flex:4,child:SizedBox(height:178,child:_Ksp Mitra SejahteraAdPhoto(index:imageIndex))),
+        Expanded(flex:4,child:SizedBox(height:178,child:_KspMitraSejahteraAdPhoto(index:imageIndex))),
       ])),
     ])),
   );
@@ -4680,11 +4680,11 @@ class _PromoBannerState extends State<PromoBanner> {
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Column(children:[
     SizedBox(height:250,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      const _Ksp Mitra SejahteraAdSlide(eyebrow:'Belanja tunai',title:'HP baru, semangat baru!' ,detail:'Lagi ngincer HP baru? Pilih favoritmu, checkout dengan praktis, dan tunggu gadget impianmu sampai!' ,imageIndex:0,accent:Color(0xFFFF8A00),marks:['Beli sekarang','Checkout praktis']),
-      const _Ksp Mitra SejahteraAdSlide(eyebrow:'Promo gadget',title:'Upgrade gadget favoritmu!',detail:'Banyak pilihan smartphone buat nemenin aktivitasmu. Temukan yang paling cocok, lalu gas checkout!' ,imageIndex:1,accent:Color(0xFFFFA000),marks:['Pilihan produk','Belanja praktis']),
-      const _Ksp Mitra SejahteraAdSlide(eyebrow:'Belanja gampang',title:'Pilih. Checkout. Beres!',detail:'Isi alamat, pilih kurir favorit, lanjutkan pembayaran. Simpel, praktis, tinggal tunggu paket datang!' ,imageIndex:2,accent:Color(0xFFFF7A00),marks:['Alamat pengiriman','Pembayaran mudah']),
-      const _Ksp Mitra SejahteraAdSlide(eyebrow:'Cicilan gadget',title:'Gas ajukan HP impianmu!' ,detail:'Ajukan HP impianmu sekarang! Pengajuanmu akan diproses oleh mitra kami. Pantau terus statusnya di Ksp Mitra Sejahtera.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Ajukan cicilan','Pantau status']),
-      const _Ksp Mitra SejahteraAdSlide(eyebrow:'Pilihan cicilan',title:'Mulai ajukan sekarang',detail:'Pilih HP favoritmu, lengkapi pengajuan, lalu pantau prosesnya. Yuk, mulai langkah punya gadget impianmu!',imageIndex:4,accent:Color(0xFF145DA0),marks:['Pilih HP','Ajukan sekarang']),
+      const _KspMitraSejahteraAdSlide(eyebrow:'Belanja tunai',title:'HP baru, semangat baru!' ,detail:'Lagi ngincer HP baru? Pilih favoritmu, checkout dengan praktis, dan tunggu gadget impianmu sampai!' ,imageIndex:0,accent:Color(0xFFFF8A00),marks:['Beli sekarang','Checkout praktis']),
+      const _KspMitraSejahteraAdSlide(eyebrow:'Promo gadget',title:'Upgrade gadget favoritmu!',detail:'Banyak pilihan smartphone buat nemenin aktivitasmu. Temukan yang paling cocok, lalu gas checkout!' ,imageIndex:1,accent:Color(0xFFFFA000),marks:['Pilihan produk','Belanja praktis']),
+      const _KspMitraSejahteraAdSlide(eyebrow:'Belanja gampang',title:'Pilih. Checkout. Beres!',detail:'Isi alamat, pilih kurir favorit, lanjutkan pembayaran. Simpel, praktis, tinggal tunggu paket datang!' ,imageIndex:2,accent:Color(0xFFFF7A00),marks:['Alamat pengiriman','Pembayaran mudah']),
+      const _KspMitraSejahteraAdSlide(eyebrow:'Cicilan gadget',title:'Gas ajukan HP impianmu!' ,detail:'Ajukan HP impianmu sekarang! Pengajuanmu akan diproses oleh mitra kami. Pantau terus statusnya di Ksp Mitra Sejahtera.',imageIndex:3,accent:Color(0xFF087E9B),marks:['Ajukan cicilan','Pantau status']),
+      const _KspMitraSejahteraAdSlide(eyebrow:'Pilihan cicilan',title:'Mulai ajukan sekarang',detail:'Pilih HP favoritmu, lengkapi pengajuan, lalu pantau prosesnya. Yuk, mulai langkah punya gadget impianmu!',imageIndex:4,accent:Color(0xFF145DA0),marks:['Pilih HP','Ajukan sekarang']),
     ])),
     const SizedBox(height:7),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
@@ -4700,9 +4700,9 @@ class _ApplicationPromoBannerState extends State<ApplicationPromoBanner> {
   @override void dispose(){timer?.cancel();controller.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>Column(children:[
     SizedBox(height:212,child:PageView(controller:controller,onPageChanged:(v)=>setState(()=>page=v),children:[
-      const _Ksp Mitra SejahteraAdSlide(eyebrow:'Ajukan cicilan',title:'HP impianmu makin dekat',detail:'Ajukan HP impianmu sekarang! Pengajuanmu akan diproses oleh mitra kami. Pantau terus statusnya di Ksp Mitra Sejahtera.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
-      const _Ksp Mitra SejahteraAdSlide(eyebrow:'Pengajuan transparan',title:'Pantau prosesnya',detail:'Update pengajuan langsung di aplikasi. Cek statusnya kapan saja, biar kamu nggak ketinggalan kabar dari mitra kami.',imageIndex:6,accent:Color(0xFF087E9B),marks:['Status terkini','Info jelas']),
-      const _Ksp Mitra SejahteraAdSlide(eyebrow:'Saatnya punya HP baru',title:'Ajukan cicilan di Ksp Mitra Sejahtera',detail:'Pilih HP favoritmu dan ajukan cicilan sesuai ketentuan yang berlaku.',imageIndex:7,accent:Color(0xFF1765A8),marks:['Pilih produk','Ajukan cicilan']),
+      const _KspMitraSejahteraAdSlide(eyebrow:'Ajukan cicilan',title:'HP impianmu makin dekat',detail:'Ajukan HP impianmu sekarang! Pengajuanmu akan diproses oleh mitra kami. Pantau terus statusnya di Ksp Mitra Sejahtera.',imageIndex:5,accent:Color(0xFF06AFCB),marks:['Isi data','Tunggu verifikasi']),
+      const _KspMitraSejahteraAdSlide(eyebrow:'Pengajuan transparan',title:'Pantau prosesnya',detail:'Update pengajuan langsung di aplikasi. Cek statusnya kapan saja, biar kamu nggak ketinggalan kabar dari mitra kami.',imageIndex:6,accent:Color(0xFF087E9B),marks:['Status terkini','Info jelas']),
+      const _KspMitraSejahteraAdSlide(eyebrow:'Saatnya punya HP baru',title:'Ajukan cicilan di Ksp Mitra Sejahtera',detail:'Pilih HP favoritmu dan ajukan cicilan sesuai ketentuan yang berlaku.',imageIndex:7,accent:Color(0xFF1765A8),marks:['Pilih produk','Ajukan cicilan']),
     ])),
     const SizedBox(height:7),
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(3,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
@@ -4710,7 +4710,7 @@ class _ApplicationPromoBannerState extends State<ApplicationPromoBanner> {
 }
 
 Widget brandedBackground(Widget child)=>Stack(children:[
-  Positioned.fill(child:Center(child:IgnorePointer(child:Opacity(opacity:0.07,child:const Ksp Mitra SejahteraLogo(size:205))))),
+  Positioned.fill(child:Center(child:IgnorePointer(child:Opacity(opacity:0.07,child:const KspMitraSejahteraLogo(size:205))))),
   Positioned.fill(child:child),
 ]);
 
