@@ -4326,7 +4326,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
          NavigationDestination(icon:Icon(Icons.business_outlined),selectedIcon:Icon(Icons.business),label:'Perusahaan'),
        ],
     ),
-  );
+  ));
 }
 
 
@@ -4708,7 +4708,7 @@ class _KspMitraSejahteraAdSlide extends StatelessWidget {
         Expanded(flex:4,child:SizedBox(height:178,child:_KspMitraSejahteraAdPhoto(index:imageIndex))),
       ])),
     ])),
-  ));
+  );
 }
 class PromoBanner extends StatefulWidget {
   const PromoBanner({super.key});
