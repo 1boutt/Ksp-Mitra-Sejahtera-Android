@@ -1892,26 +1892,39 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     return false;
   }
   Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});await Future.wait([products,verification,hasOpenCredit,hasApprovedProductApplication,approvedApplication]);}
+  void _showUnavailableService(String title,String detail){
+    showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:Text(title),content:Text(detail),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Mengerti'))]));
+  }
   Widget _home(){
-    const navy=Color(0xFF172B50),red=Color(0xFFD7192D);
+    const navy=Color(0xFF172B50),red=Color(0xFFD7192D),gold=Color(0xFFFFB51B);
     Widget quick(IconData icon,String label,Color color,VoidCallback action)=>Expanded(child:InkWell(onTap:action,child:Column(children:[Container(width:58,height:58,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(17)),child:Icon(icon,color:Colors.white,size:29)),const SizedBox(height:8),Text(label,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:navy))])));
     Widget item(IconData icon,String title,String detail,VoidCallback action)=>Card(elevation:0,child:ListTile(onTap:action,leading:Icon(icon,color:red),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800,color:navy)),subtitle:Text(detail),trailing:const Icon(Icons.chevron_right)));
     return Container(color:const Color(0xFFFFF8F4),child:ListView(padding:const EdgeInsets.fromLTRB(16,10,16,28),children:[
+      Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:navy)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Colors.black54))])),IconButton(onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_none,color:red,size:29))]),
+      const SizedBox(height:12),
+      Card(elevation:0,child:const Padding(padding:EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Nomor izin koperasi',style:TextStyle(fontSize:11,color:Colors.black54)),SizedBox(height:5),Text('Informasi perizinan resmi',style:TextStyle(fontWeight:FontWeight.w800,color:navy)),Text('Nomor izin ditampilkan setelah data resmi dimasukkan.',style:TextStyle(fontSize:10,color:Colors.black54))]))),
+      const SizedBox(height:15),
+      Container(height:215,padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF26365A),Color(0xFF9D526A),Color(0xFFEF8A68)]),borderRadius:BorderRadius.circular(23)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(padding:const EdgeInsets.symmetric(horizontal:13,vertical:9),decoration:BoxDecoration(color:gold,borderRadius:BorderRadius.circular(25)),child:const Text('LAYANAN ANGGOTA',style:TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF432B14)))),const Spacer(),const Text('Bersama membangun kesejahteraan anggota.',style:TextStyle(fontSize:22,height:1.15,fontWeight:FontWeight.w900,color:Colors.white)),const SizedBox(height:8),const Text('Ajukan pinjaman, pantau pembayaran, dan dapatkan informasi layanan koperasi dalam satu aplikasi.',style:TextStyle(fontSize:12.5,color:Colors.white))])),
+      const SizedBox(height:20),
       Row(children:[
-        quick(Icons.account_balance_wallet_outlined,'Saldo Tabungan',red,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
+        quick(Icons.account_balance_wallet_outlined,'Saldo',red,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
         quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
-        quick(Icons.badge_outlined,'Kartu Anggota',const Color(0xFF23845B),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
+        quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),()=>_goTab(2)),
         quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))
       ]),
-
-      const SizedBox(height:18),
-      const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),
+      const SizedBox(height:22),
+      Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
+      Card(color:const Color(0xFFFFF1E7),child:ListTile(onTap:()=>_goTab(6),leading:const Icon(Icons.assignment_turned_in_outlined,color:Color(0xFFB36A00),size:35),title:const Text('Pantau Pengajuan Anda',style:TextStyle(fontWeight:FontWeight.w900,color:navy)),subtitle:const Text('Periksa status verifikasi dan perkembangan pengajuan.'),trailing:const Icon(Icons.arrow_forward,color:red))),
+      const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),
       item(Icons.fact_check_outlined,'Status Pengajuan','Lihat hasil pemeriksaan',()=>_goTab(6)),
       item(Icons.receipt_long_outlined,'Riwayat Pembayaran','Tagihan dan kuitansi',()=>_goTab(7)),
       item(Icons.shopping_bag_outlined,'Pesanan Saya','Pantau pesanan dan pengiriman',()=>_goTab(9)),
       item(Icons.notifications_active_outlined,'Pesan & Notifikasi','Informasi dari koperasi',()=>_goTab(8)),
       item(Icons.phone_android_outlined,'Katalog Produk','Lihat produk tersedia',()=>_goTab(2)),
-      item(Icons.people_outline,'Anggota','Informasi akun anggota',()=>_goTab(4)),
+      item(Icons.account_balance_wallet_outlined,'Saldo','Saldo, Top Up Saldo, dan Tarik Saldo',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
+      item(Icons.payments_outlined,'Ajukan Pinjaman','Ajukan pinjaman dan pilih durasi 1, 3, atau 6 bulan',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
+      item(Icons.phone_android_outlined,'Kredit HP','Katalog dan cicilan handphone',()=>_goTab(2)),
+      item(Icons.savings_outlined,'Deposito','Informasi produk deposito',()=>_showUnavailableService('Deposito','Produk deposito belum tersedia.')),
     ]));
   }
   Widget _activityHub()=>Container(color:const Color(0xFFFFF8F4),child:ListView(padding:const EdgeInsets.all(16),children:[
