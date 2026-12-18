@@ -1934,7 +1934,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     const SizedBox(height:12),
     _homeTile(Icons.account_balance_wallet_outlined,'Saldo Tabungan','Saldo, Top Up, dan Tarik Saldo',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
     _homeTile(Icons.badge_outlined,'Kartu Anggota','Lihat identitas anggota',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
-    _homeTile(Icons.savings_outlined,'Simpanan','Lihat jumlah simpanan anggota',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberSavingsPage()))),
+    _homeTile(Icons.savings_outlined,'Simpanan','Lihat jumlah simpanan anggota',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
     _homeTile(Icons.payments_outlined,'Ajukan Pinjaman','Durasi 1, 3, atau 6 bulan',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
     _homeTile(Icons.phone_android_outlined,'Kredit HP','Katalog dan cicilan handphone',()=>_goTab(2)),
     _homeTile(Icons.fact_check_outlined,'Status Pengajuan','Lihat status verifikasi',()=>_goTab(6)),
