@@ -359,7 +359,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
         if (status == 'paid') _statusTimer?.cancel();
       }
     } catch (error) {
-      debugPrint('Freshin payment status check failed: $error');
+      debugPrint('Ksp payment status check failed: $error');
     } finally {
       _checkingStatus = false;
     }
