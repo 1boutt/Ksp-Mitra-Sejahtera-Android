@@ -39,7 +39,7 @@ jobs:
               raise SystemExit(f"Expected one MainActivity.kt, found {len(candidates)}")
           activity = candidates[0]
           activity_text = re.sub(r'^package\s+[^\n]+', 'package id.ksp.mitrasejahtera', activity.read_text(), count=1, flags=re.M)
-          target = kotlin_root / "id/kspmitra/sejahtera/MainActivity.kt"
+          target = kotlin_root / "id/ksp/mitrasejahtera/MainActivity.kt"
           target.parent.mkdir(parents=True, exist_ok=True)
           target.write_text(activity_text)
           if activity != target:
@@ -83,7 +83,7 @@ jobs:
               pos = s.find("plugins {")
               if pos < 0: raise SystemExit("Gradle settings plugins block missing")
               pos += len("plugins {")
-              s = s[:pos] + '\\n    id("com.google.gms.google-services") version "4.4.4" apply false' + s[pos:]
+              s = s[:pos] + '\n    id("com.google.gms.google-services") version "4.4.4" apply false' + s[pos:]
               settings.write_text(s)
           app = Path("android/app/build.gradle.kts")
           s = app.read_text()
@@ -91,13 +91,13 @@ jobs:
               pos = s.find("plugins {")
               if pos < 0: raise SystemExit("App Gradle plugins block missing")
               pos += len("plugins {")
-              s = s[:pos] + '\\n    id("com.google.gms.google-services")' + s[pos:]
+              s = s[:pos] + '\n    id("com.google.gms.google-services")' + s[pos:]
               app.write_text(s)
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           s = manifest.read_text()
           if "android.permission.POST_NOTIFICATIONS" not in s:
               pos = s.find(">", s.find("<manifest"))
-              s = s[:pos+1] + '\\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' + s[pos+1:]
+              s = s[:pos+1] + '\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' + s[pos+1:]
               manifest.write_text(s)
           PY
 
