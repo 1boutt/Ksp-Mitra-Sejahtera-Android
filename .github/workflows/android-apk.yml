@@ -20,7 +20,7 @@ jobs:
           cache: true
 
       - name: Generate Android project
-        run: flutter create --platforms=android --org id.kspmitra --project-name ksp_mitra_sejahtera .
+        run: flutter create --platforms=android --org id.ksp --project-name mitrasejahtera .
 
       - name: Set KSP Android identity and launcher
         run: |
@@ -29,8 +29,8 @@ jobs:
           import re, shutil
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
-          s = re.sub(r'namespace = "[^"]+"', 'namespace = "id.kspmitra.sejahtera"', s)
-          s = re.sub(r'applicationId = "[^"]+"', 'applicationId = "id.kspmitra.sejahtera"', s)
+          s = re.sub(r'namespace = "[^"]+"', 'namespace = "id.ksp.mitrasejahtera"', s)
+          s = re.sub(r'applicationId = "[^"]+"', 'applicationId = "id.ksp.mitrasejahtera"', s)
           p.write_text(s)
           # Keep the Kotlin entrypoint package aligned with the independent KSP application ID.
           kotlin_root = Path("android/app/src/main/kotlin")
@@ -38,7 +38,7 @@ jobs:
           if len(candidates) != 1:
               raise SystemExit(f"Expected one MainActivity.kt, found {len(candidates)}")
           activity = candidates[0]
-          activity_text = re.sub(r'^package\s+[^\n]+', 'package id.kspmitra.sejahtera', activity.read_text(), count=1, flags=re.M)
+          activity_text = re.sub(r'^package\s+[^\n]+', 'package id.ksp.mitrasejahtera', activity.read_text(), count=1, flags=re.M)
           target = kotlin_root / "id/kspmitra/sejahtera/MainActivity.kt"
           target.parent.mkdir(parents=True, exist_ok=True)
           target.write_text(activity_text)
@@ -68,6 +68,37 @@ jobs:
               <path android:fillColor="#D9A441" android:pathData="M20,27h12v20l20,-20h16L46,50l24,31H54L37,59l-5,5v17H20z"/>
               <path android:fillColor="#FFFFFF" android:pathData="M73,36c-5,-4 -17,-5 -17,2c0,9 26,4 26,22c0,19 -27,22 -43,10l7,-10c10,8 23,7 23,0c0,-8 -26,-5 -26,-22c0,-17 23,-21 38,-12z"/>
           </vector>""")
+          PY
+
+      - name: Configure Firebase Cloud Messaging
+        run: |
+          set -euo pipefail
+          test -s firebase/google-services.json
+          cp firebase/google-services.json android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+          settings = Path("android/settings.gradle.kts")
+          s = settings.read_text()
+          if 'id("com.google.gms.google-services")' not in s:
+              pos = s.find("plugins {")
+              if pos < 0: raise SystemExit("Gradle settings plugins block missing")
+              pos += len("plugins {")
+              s = s[:pos] + '\\n    id("com.google.gms.google-services") version "4.4.4" apply false' + s[pos:]
+              settings.write_text(s)
+          app = Path("android/app/build.gradle.kts")
+          s = app.read_text()
+          if 'id("com.google.gms.google-services")' not in s:
+              pos = s.find("plugins {")
+              if pos < 0: raise SystemExit("App Gradle plugins block missing")
+              pos += len("plugins {")
+              s = s[:pos] + '\\n    id("com.google.gms.google-services")' + s[pos:]
+              app.write_text(s)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          s = manifest.read_text()
+          if "android.permission.POST_NOTIFICATIONS" not in s:
+              pos = s.find(">", s.find("<manifest"))
+              s = s[:pos+1] + '\\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' + s[pos+1:]
+              manifest.write_text(s)
           PY
 
       - name: Install dependencies and analyze Dart code
