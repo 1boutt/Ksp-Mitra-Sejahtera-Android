@@ -904,7 +904,7 @@ class KspMitraSejahteraUpdateService {
             receivedBytes += chunk.length;
             if (expectedLength > 0) {
               final fraction = receivedBytes / expectedLength;
-              downloadProgress.value = fraction.clamp(0.0, 1.0);
+              downloadProgress.value = fraction.clamp(0.0, 1.0).toDouble();
               downloadStatus.value =
                   '${(receivedBytes / (1024 * 1024)).toStringAsFixed(1)} / '
                   '${(expectedLength / (1024 * 1024)).toStringAsFixed(1)} MB '
