@@ -1778,7 +1778,7 @@ class CustomerPage extends StatefulWidget {
 class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver {
   int tab=0;
   final List<int> _tabHistory=[];
-  void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;_lastBackPressed=null;});}
+  void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;});}
   Future<bool> _handleBack() async {
     if(_tabHistory.isNotEmpty){
       setState(()=>tab=_tabHistory.removeLast());
@@ -1788,7 +1788,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       setState(()=>tab=0);
         return false;
     }
-    _lastBackPressed=null;
+    
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
       content:Text('Anda sudah berada di menu Beranda. Aplikasi tetap terbuka.'),
       duration:Duration(seconds:2),
