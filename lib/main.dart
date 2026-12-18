@@ -1893,7 +1893,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
   Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});await Future.wait([products,verification,hasOpenCredit,hasApprovedProductApplication,approvedApplication]);}
   Widget _home(){
-    const navy=Color(0xFF172B50),red=Color(0xFFD7192D),gold=Color(0xFFFFB51B);
+    const navy=Color(0xFF172B50),red=Color(0xFFD7192D);
     Widget quick(IconData icon,String label,Color color,VoidCallback action)=>Expanded(child:InkWell(onTap:action,child:Column(children:[Container(width:58,height:58,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(17)),child:Icon(icon,color:Colors.white,size:29)),const SizedBox(height:8),Text(label,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:navy))])));
     Widget item(IconData icon,String title,String detail,VoidCallback action)=>Card(elevation:0,child:ListTile(onTap:action,leading:Icon(icon,color:red),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800,color:navy)),subtitle:Text(detail),trailing:const Icon(Icons.chevron_right)));
     return Container(color:const Color(0xFFFFF8F4),child:ListView(padding:const EdgeInsets.fromLTRB(16,10,16,28),children:[
