@@ -65,8 +65,10 @@ jobs:
           (d / "ksp_launcher.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
               <path android:fillColor="#102A4C" android:pathData="M0,0h108v108h-108z"/>
-              <path android:fillColor="#D9A441" android:pathData="M20,27h12v20l20,-20h16L46,50l24,31H54L37,59l-5,5v17H20z"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M73,36c-5,-4 -17,-5 -17,2c0,9 26,4 26,22c0,19 -27,22 -43,10l7,-10c10,8 23,7 23,0c0,-8 -26,-5 -26,-22c0,-17 23,-21 38,-12z"/>
+              <path android:strokeColor="#D9A441" android:strokeWidth="3" android:fillColor="#00000000" android:pathData="M54,8a46,46 0,1 0,0.1 0"/>
+              <path android:fillColor="#D9A441" android:pathData="M15,31h8v18l17,-18h11L32,51l20,26H41L27,57l-4,4v16h-8z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M47,31h7l11,15 11,-15h7v46h-8V44L65,58 55,44v33h-8z"/>
+              <path android:fillColor="#D9A441" android:pathData="M91,35c-5,-4 -15,-5 -15,2c0,7 18,4 18,17c0,15 -20,18 -31,8l5,-7c8,6 17,6 17,0c0,-6 -18,-4 -18,-17c0,-13 17,-16 28,-9z"/>
           </vector>""")
           PY
 
@@ -95,10 +97,95 @@ jobs:
               app.write_text(s)
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           s = manifest.read_text()
-          if "android.permission.POST_NOTIFICATIONS" not in s:
-              pos = s.find(">", s.find("<manifest"))
-              s = s[:pos+1] + '\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' + s[pos+1:]
-              manifest.write_text(s)
+          for permission in ["android.permission.POST_NOTIFICATIONS", "android.permission.REQUEST_INSTALL_PACKAGES"]:
+              if permission not in s:
+                  pos = s.find(">", s.find("<manifest"))
+                  s = s[:pos+1] + f'\n    <uses-permission android:name="{permission}"/>' + s[pos+1:]
+          provider = """
+              <provider
+                  android:name="androidx.core.content.FileProvider"
+                  android:authorities="${applicationId}.fileprovider"
+                  android:exported="false"
+                  android:grantUriPermissions="true">
+                  <meta-data
+                      android:name="android.support.FILE_PROVIDER_PATHS"
+                      android:resource="@xml/ksp_file_paths" />
+              </provider>
+          """
+          if "androidx.core.content.FileProvider" not in s:
+              s = s.replace("</application>", provider + "\\n</application>")
+          manifest.write_text(s)
+          xml = Path("android/app/src/main/res/xml")
+          xml.mkdir(parents=True, exist_ok=True)
+          (xml / "ksp_file_paths.xml").write_text("""<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="cache" path="."/></paths>""")
+          kotlin = Path("android/app/src/main/kotlin/id/ksp/mitrasejahtera/MainActivity.kt")
+          kotlin.parent.mkdir(parents=True, exist_ok=True)
+          kotlin.write_text("""package id.ksp.mitrasejahtera
+
+          import android.content.Intent
+          import android.net.Uri
+          import android.os.Build
+          import android.provider.Settings
+          import androidx.core.content.FileProvider
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugin.common.MethodChannel
+          import java.io.File
+
+          class MainActivity : FlutterActivity() {
+              private val installerChannel = "kspmitra/installer"
+
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, installerChannel)
+                      .setMethodCallHandler { call, result ->
+                          try {
+                              when (call.method) {
+                                  "canInstallPackages" -> {
+                                      result.success(Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                                          packageManager.canRequestPackageInstalls())
+                                  }
+                                  "requestInstallPermission" -> {
+                                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                                          !packageManager.canRequestPackageInstalls()) {
+                                          val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                              Uri.parse("package:$packageName"))
+                                          startActivity(intent)
+                                      }
+                                      result.success(true)
+                                  }
+                                  "installApk" -> {
+                                      val path = call.argument<String>("path")
+                                      if (path.isNullOrBlank()) {
+                                          result.error("INVALID_PATH", "Lokasi APK tidak valid.", null)
+                                      } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                                          !packageManager.canRequestPackageInstalls()) {
+                                          result.success(false)
+                                      } else {
+                                          val apk = File(path)
+                                          if (!apk.exists() || !apk.isFile) {
+                                              result.error("APK_NOT_FOUND", "File APK tidak ditemukan.", null)
+                                          } else {
+                                              val uri = FileProvider.getUriForFile(this,
+                                                  "$packageName.fileprovider", apk)
+                                              val intent = Intent(Intent.ACTION_VIEW).apply {
+                                                  setDataAndType(uri, "application/vnd.android.package-archive")
+                                                  addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                              }
+                                              startActivity(intent)
+                                              result.success(true)
+                                          }
+                                      }
+                                  }
+                                  else -> result.notImplemented()
+                              }
+                          } catch (error: Exception) {
+                              result.error("INSTALLER_ERROR", error.message, null)
+                          }
+                      }
+              }
+          }
+          """)
           PY
 
       - name: Install dependencies and analyze Dart code
