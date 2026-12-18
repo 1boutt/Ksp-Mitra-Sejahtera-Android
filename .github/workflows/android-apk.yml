@@ -128,17 +128,22 @@ jobs:
           keyAlias=$KSP_KEY_ALIAS
           storeFile=$RUNNER_TEMP/ksp-release.jks
           EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle.kts")
+          p.write_text("import java.util.Properties\\nimport java.io.FileInputStream\\n" + p.read_text())
+          PY
           cat >> android/app/build.gradle.kts <<'GRADLE'
-          val kspSigning = java.util.Properties().apply {
-              load(java.io.FileInputStream(rootProject.file("key.properties")))
+          val kspSigning = Properties().apply {
+              load(FileInputStream(rootProject.file("key.properties")))
           }
           android {
               signingConfigs {
                   create("kspPersistentRelease") {
-                      keyAlias = kspSigning["keyAlias"] as String
-                      keyPassword = kspSigning["keyPassword"] as String
-                      storeFile = file(kspSigning["storeFile"] as String)
-                      storePassword = kspSigning["storePassword"] as String
+                      keyAlias = kspSigning.getProperty("keyAlias")
+                      keyPassword = kspSigning.getProperty("keyPassword")
+                      storeFile = file(kspSigning.getProperty("storeFile"))
+                      storePassword = kspSigning.getProperty("storePassword")
                   }
               }
               buildTypes {
