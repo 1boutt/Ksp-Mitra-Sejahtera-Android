@@ -119,6 +119,7 @@ jobs:
           test -n "$KSP_KEY_ALIAS" || (echo "Missing KSP_KEY_ALIAS secret"; exit 1)
           test -n "$KSP_KEY_PASSWORD" || (echo "Missing KSP_KEY_PASSWORD secret"; exit 1)
           echo "$KSP_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ksp-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/ksp-release.jks" -storepass "$KSP_KEYSTORE_PASSWORD" -alias "$KSP_KEY_ALIAS" >/dev/null
           cat > android/key.properties <<EOF
           storePassword=$KSP_KEYSTORE_PASSWORD
           keyPassword=$KSP_KEY_PASSWORD
@@ -127,48 +128,75 @@ jobs:
           EOF
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p=Path("android/app/build.gradle.kts")
           s=p.read_text()
-          s="import java.util.Properties\nimport java.io.FileInputStream\n"+s
+          s="import java.util.Properties\\nimport java.io.FileInputStream\\n"+s
           block='''
           val kspSigning = Properties()
           val kspSigningFile = rootProject.file("key.properties")
           kspSigning.load(FileInputStream(kspSigningFile))
           '''
-          s=s.replace("plugins {", "plugins {", 1)
-          end=s.find("}",s.find("plugins {"))
-          s=s[:end+1]+"\n"+block+s[end+1:]
-          s=s.replace("    buildTypes {", """
+          plugins=re.search(r'(?m)^plugins\\s*\\{[^}]*\\}',s)
+          if not plugins: raise SystemExit("Gradle plugins block not found")
+          s=s[:plugins.end()]+block+s[plugins.end():]
+          android=re.search(r'(?m)^android\\s*\\{',s)
+          if not android: raise SystemExit("Gradle android block not found")
+          build_types=re.search(r'(?m)^(\\s*)buildTypes\\s*\\{',s[android.end():])
+          if not build_types: raise SystemExit("Gradle buildTypes block not found")
+          insert_at=android.end()+build_types.start()
+          signing_config='''
               signingConfigs {
-                  create("release") {
+                  create("kspRelease") {
                       keyAlias = kspSigning["keyAlias"] as String
                       keyPassword = kspSigning["keyPassword"] as String
                       storeFile = file(kspSigning["storeFile"] as String)
                       storePassword = kspSigning["storePassword"] as String
                   }
               }
-              buildTypes {""",1)
-          s=s.replace('        release {','        release {\n            signingConfig = signingConfigs.getByName("release")',1)
+          '''
+          s=s[:insert_at]+signing_config+s[insert_at:]
+          build_types=re.search(r'(?m)^\\s*buildTypes\\s*\\{',s[android.end():])
+          release=re.search(r'(?m)^(\\s*)release\\s*\\{',s[android.end()+build_types.start():])
+          if not release: raise SystemExit("Release build type block not found")
+          pos=android.end()+build_types.start()+release.start()
+          indent=release.group(1)
+          opening=release.group(0)
+          replacement=opening+'\\n'+indent+'    signingConfig = signingConfigs.getByName("kspRelease")'
+          s=s[:pos]+replacement+s[pos+len(opening):]
           p.write_text(s)
           PY
-
+          KEYSTORE_CERT_SHA256="$(keytool -exportcert -keystore "$RUNNER_TEMP/ksp-release.jks" -storepass "$KSP_KEYSTORE_PASSWORD" -alias "$KSP_KEY_ALIAS" | sha256sum | awk '{print tolower($1)}')"
+          echo "KSP keystore certificate SHA-256: $KEYSTORE_CERT_SHA256"
+          echo "$KEYSTORE_CERT_SHA256" > "$RUNNER_TEMP/ksp-keystore-fingerprint"
       - name: Build and verify signed APK
         run: |
+          set -euo pipefail
           flutter build apk --release
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
+          "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk | tee "$RUNNER_TEMP/apk-signature.txt"
+          APK_CERT_SHA256="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' "$RUNNER_TEMP/apk-signature.txt" | tr -d ':[:space:]')"
+          KEYSTORE_CERT_SHA256="$(cat "$RUNNER_TEMP/ksp-keystore-fingerprint")"
+          test -n "$APK_CERT_SHA256"
+          if [ "$APK_CERT_SHA256" != "$KEYSTORE_CERT_SHA256" ]; then
+            echo "ERROR: APK was not signed with the configured persistent KSP keystore."
+            echo "Keystore: $KEYSTORE_CERT_SHA256"
+            echo "APK:      $APK_CERT_SHA256"
+            exit 1
+          fi
+          echo "APK signature matches the persistent KSP keystore."
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Ksp-Mitra-Sejahtera-Beta-115
+          name: Ksp-Mitra-Sejahtera-Beta-117
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
-      - name: Publish Beta 116 release
+      - name: Publish Beta 117 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-beta+116
-          name: Ksp Mitra Sejahtera Beta 116
+          tag_name: v1.0.0-beta+117
+          name: Ksp Mitra Sejahtera Beta 117
           body: Standalone KSP Android application. Keep this release signing key for all future updates.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: true
