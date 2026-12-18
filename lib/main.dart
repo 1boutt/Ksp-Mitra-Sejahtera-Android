@@ -244,9 +244,9 @@ class _FirebasePushLifecycleObserver extends WidgetsBindingObserver {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Firebase Cloud Messaging is disabled until the dedicated KSP Firebase app is configured.
+  await Firebase.initializeApp();
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
-  // Firebase Cloud Messaging is disabled until the dedicated KSP Firebase app is configured.
+  await FirebasePushService.initialize();
   runApp(const KspMitraSejahteraApp());
 }
 
@@ -644,7 +644,7 @@ class KspMitraSejahteraUpdateService {
         headers: const {
           'Cache-Control': 'no-cache, no-store, max-age=0',
           'Pragma': 'no-cache',
-          'User-Agent': 'Freshin-Gadget-Android-Updater',
+          'User-Agent': 'KSP-Mitra-Sejahtera-Android-Updater',
         },
       ).timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return null;
@@ -708,7 +708,7 @@ class KspMitraSejahteraUpdateService {
             'X-GitHub-Api-Version': '2022-11-28',
             'Cache-Control': 'no-cache, no-store, max-age=0',
             'Pragma': 'no-cache',
-            'User-Agent': 'Freshin-Gadget-Android-Updater',
+            'User-Agent': 'KSP-Mitra-Sejahtera-Android-Updater',
           },
         ).timeout(const Duration(seconds: 8));
         final body = response.statusCode == 200
@@ -859,7 +859,7 @@ class KspMitraSejahteraUpdateService {
 
         final directory = await getTemporaryDirectory();
         final file = File(
-          '${directory.path}/kreditku-update-$latestBuild.apk',
+          '${directory.path}/kspmitra-update-$latestBuild.apk',
         );
         await file.writeAsBytes(bytes, flush: true);
 
@@ -1128,7 +1128,7 @@ Future<void> showPaymentImageDialog(BuildContext context, String path, String ti
       FilledButton.icon(onPressed: () async {
         try {
           final bytes = await supabase.storage.from('product-images').download(path);
-          await Gal.putImageBytes(bytes, name: 'FreshinGadget_image');
+          await Gal.putImageBytes(bytes, name: 'KspMitraSejahtera_image');
           if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gambar berhasil disimpan ke galeri.')));
         } catch (_) {
           if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gambar belum dapat diunduh. Periksa koneksi dan izin galeri.')));
@@ -1524,7 +1524,7 @@ class _LoginPageState extends State<LoginPage> {
       ],
       const SizedBox(height: 22),
       const Text(
-        'FRESHIN GADGET',
+        'KSP MITRA SEJAHTERA',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Color(0xFF145DA0)),
       ),
@@ -1693,7 +1693,7 @@ class PartnerMerchantBanner extends StatelessWidget {
           Container(
             padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
             decoration:BoxDecoration(color:Colors.white.withOpacity(.17),borderRadius:BorderRadius.circular(20),border:Border.all(color:Colors.white30)),
-            child:const Text('FRESHIN GADGET • MITRA RESMI',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
+            child:const Text('KSP MITRA SEJAHTERA • MITRA RESMI',style:TextStyle(color:Colors.white,fontSize:9.5,fontWeight:FontWeight.w800,letterSpacing:.8)),
           ),
           const Spacer(),
           const Icon(Icons.verified_rounded,color:Colors.white,size:20),
@@ -2071,7 +2071,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
 
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
-    appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('By TipZy',style:TextStyle(fontSize:10,fontWeight:FontWeight.w600,color:Color(0xFF1685B9)))]),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:10,fontWeight:FontWeight.w600,color:Color(0xFF1685B9)))]),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
     body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
     floatingActionButton:tab==0?FloatingActionButton.extended(
       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
@@ -2567,7 +2567,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     return {'contracts':all,'active_contracts':all.where((c)=>verifiedApps.contains(c['application_id'].toString())).toList(),'down_payments':downPayments,'payments':paymentRows};
   }
   Future<void> showDigitalReceipt({required String title,required String receiptNo,required String amount,required String method,required String date,required String status}) async {
-    final receipt='KUITANSI DIGITAL FRESHIN GADGET\n'+title+'\nNo. kuitansi: '+receiptNo+'\nNominal: '+amount+'\nMetode: '+method+'\nTanggal: '+date+'\nStatus: '+status+'\nTerima kasih telah melakukan pembayaran.';
+    final receipt='KUITANSI DIGITAL KSP MITRA SEJAHTERA\n'+title+'\nNo. kuitansi: '+receiptNo+'\nNominal: '+amount+'\nMetode: '+method+'\nTanggal: '+date+'\nStatus: '+status+'\nTerima kasih telah melakukan pembayaran.';
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:const Row(children:[Icon(Icons.receipt_long,color:Color(0xFF145DA0)),SizedBox(width:8),Text('Kuitansi Digital')]),
       content:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
@@ -2990,7 +2990,7 @@ class _CustomerProfileState extends State<CustomerProfile> {
       _section('Alamat pengiriman',Icons.location_on_outlined,[const Text('Isi alamat lengkap agar pengiriman pesanan berjalan lancar.'),const SizedBox(height:10),TextField(controller:shippingAddress,maxLines:3,decoration:const InputDecoration(labelText:'Alamat pengiriman',hintText:'Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:saveShippingAddress,icon:const Icon(Icons.save),label:const Text('Simpan alamat')))]),
       _section('Syarat dan ketentuan',Icons.gavel_outlined,[const Text('Harap membayar cicilan tepat waktu. Keterlambatan pembayaran dapat dikenakan denda sesuai ketentuan kontrak.'),const SizedBox(height:8),const Text('Peralihan aset yang masih dalam masa kredit dilarang sesuai ketentuan kontrak dan hukum yang berlaku.'),const SizedBox(height:8),CheckboxListTile(contentPadding:EdgeInsets.zero,value:p['terms_accepted']==true,onChanged:p['terms_accepted']==true?null:(v)=>acceptTerms(),controlAffinity:ListTileControlAffinity.leading,title:const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),if(p['terms_accepted']==true)const Text('Persetujuan telah tersimpan.',style:TextStyle(color:Colors.green,fontSize:12))]),
       _section('Bantuan',Icons.support_agent,[ListTile(contentPadding:EdgeInsets.zero,title:const Text('Live Chat Admin Ksp Mitra Sejahtera'),subtitle:const Text('Hubungi Admin melalui aplikasi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))]),
-      const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('FRESHIN GADGET',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.5,color:Color(0xFF145DA0)))),
+      const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('KSP MITRA SEJAHTERA',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.5,color:Color(0xFF145DA0)))),
     ]));
   });
 }
@@ -4108,7 +4108,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF8FF),Color(0xFFFFFFFF)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Row(children:[
       const KspMitraSejahteraLogo(size:66),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('Ksp Mitra Sejahtera',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF073D79),height:1.15)),
-        SizedBox(height:2),Text('By TipZy',style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
+        SizedBox(height:2),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
         SizedBox(height:5),Text('Dashboard Admin',style:TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
         Text('Ringkasan pembayaran dan pengelolaan',style:TextStyle(fontSize:11,color:Colors.black54)),
         SizedBox(height:5),
@@ -4506,10 +4506,10 @@ class CompanyProfilePage extends StatelessWidget {
           const SizedBox(height: 22),
           const KspMitraSejahteraLogo(size: 70),
           const SizedBox(height: 12),
-          const Text('FRESHIN GADGET', textAlign: TextAlign.center,
+          const Text('KSP MITRA SEJAHTERA', textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .5)),
           const SizedBox(height: 2),
-          const Text('By TipZy',style:TextStyle(color:Colors.white70,fontSize:11,fontWeight:FontWeight.w600,letterSpacing:.3)),
+          const Text('Koperasi Mitra Sejahtera',style:TextStyle(color:Colors.white70,fontSize:11,fontWeight:FontWeight.w600,letterSpacing:.3)),
           const SizedBox(height: 5),
           const Text('Company Profile', style: TextStyle(color: Colors.white70, fontSize: 13)),
           const SizedBox(height: 20),
@@ -4569,7 +4569,7 @@ class KspMitraSejahteraLogo extends StatelessWidget {
     ),
     if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Column(mainAxisSize:MainAxisSize.min,children:[
       Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:size*0.22,fontWeight:FontWeight.w900,color:const Color(0xFF102A4C),letterSpacing:-0.3)),
-      const SizedBox(height:2),Text('By TipZy',style:TextStyle(fontSize:size*0.105,fontWeight:FontWeight.w600,color:const Color(0xFF1685B9),letterSpacing:.25)),
+      const SizedBox(height:2),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:size*0.105,fontWeight:FontWeight.w600,color:const Color(0xFF1685B9),letterSpacing:.25)),
     ])),
   ]);
 }
@@ -4654,7 +4654,7 @@ class _KspMitraSejahteraAdSlide extends StatelessWidget {
       Positioned(left:-24,bottom:-54,child:Container(width:160,height:160,decoration:const BoxDecoration(color:Color(0x44FFFFFF),shape:BoxShape.circle))),
       Padding(padding:const EdgeInsets.fromLTRB(16,14,12,12),child:Row(children:[
         Expanded(flex:6,child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
-          Text('FRESHIN GADGET',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w900,fontSize:9,letterSpacing:.5)),
+          Text('KSP MITRA SEJAHTERA',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w900,fontSize:9,letterSpacing:.5)),
           const SizedBox(height:7),
           Text(eyebrow.toUpperCase(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFB36A00),fontWeight:FontWeight.w900,fontSize:10,letterSpacing:.6)),
           const SizedBox(height:5),
