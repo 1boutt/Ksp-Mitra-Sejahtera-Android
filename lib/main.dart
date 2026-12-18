@@ -2044,25 +2044,14 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
 
   @override Widget build(BuildContext context)=>WillPopScope(onWillPop:_handleBack,child:Scaffold(
-    appBar:AppBar(title:const Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:10,fontWeight:FontWeight.w600,color:Color(0xFF1685B9)))]),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==0?_home():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
-    floatingActionButton:tab==0?FloatingActionButton.extended(
-      onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
-      icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin'),
-    ):null,
-    bottomNavigationBar:NavigationBar(
-      height:70,
-      labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,
-      selectedIndex: const [0,1,2,9,4].contains(tab) ? [0,1,2,9,4].indexOf(tab) : 0,
-      onDestinationSelected:(index)=>_goTab([0,1,2,9,4][index]),
-      destinations:const [
-        NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Beranda'),
-        NavigationDestination(icon:Icon(Icons.assignment_outlined),selectedIcon:Icon(Icons.assignment),label:'Pengajuan'),
-        NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android),label:'Produk'),
-        NavigationDestination(icon:Icon(Icons.shopping_bag_outlined),selectedIcon:Icon(Icons.shopping_bag),label:'Belanjaku'),
-        NavigationDestination(icon:Icon(Icons.person_outline),selectedIcon:Icon(Icons.person),label:'Profil'),
-      ],
-    ),
+    appBar:tab==0?null:AppBar(title:const Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    body:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage(),
+    floatingActionButton:tab==0?FloatingActionButton.extended(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin')):null,
+    bottomNavigationBar:NavigationBar(height:70,backgroundColor:Colors.white,labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,selectedIndex:tab==0?0:tab==4?2:1,onDestinationSelected:(index)=>_goTab([0,10,4][index]),destinations:const [
+      NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:'Beranda'),
+      NavigationDestination(icon:Icon(Icons.format_list_bulleted_rounded),selectedIcon:Icon(Icons.format_list_bulleted_rounded),label:'Aktivitas'),
+      NavigationDestination(icon:Icon(Icons.person_outline_rounded),selectedIcon:Icon(Icons.person_rounded),label:'Akun'),
+    ]),
   ));
 }
 
