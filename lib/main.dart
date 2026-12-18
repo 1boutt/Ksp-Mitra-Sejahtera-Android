@@ -1907,14 +1907,6 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       )),
     ]);
   }
-  Widget _benefitCard(String title,String detail,IconData icon)=>Card(
-    margin:const EdgeInsets.only(top:12),
-    shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22)),
-    child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[Icon(icon,color:const Color(0xFF08AED4),size:25),const SizedBox(width:10),Expanded(child:Text(title,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:Color(0xFF08AED4))))]),
-      const SizedBox(height:12),Text(detail,style:const TextStyle(fontSize:15.5,height:1.55,color:Color(0xFF555B60))),
-    ])),
-  );
   Widget _applicationHub()=>ListView(padding:const EdgeInsets.all(16),children:[
     const ApplicationPromoBanner(),
     const SizedBox(height:12),
