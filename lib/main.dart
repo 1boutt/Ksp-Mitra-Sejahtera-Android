@@ -4337,7 +4337,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           Text((r['phone']??p['phone']??'').toString()),
           Text('Jenis kelamin: ${(r['gender']??'-').toString()} • Agama: ${(r['religion']??'-').toString()}'),
           Text('Pendidikan: ${(r['education']??'-').toString()}'),
-          Text('Pekerjaan: ${r['occupation']} • Gaji: ${money(r['monthly_salary'])}'),
+          Text(((r['monthly_salary'] as num?)??0)>0?'Pekerjaan: ${r['occupation']} • Gaji: ${money(r['monthly_salary'])}':'Pekerjaan: ${r['occupation']}'),
           Text('Perusahaan: ${r['company_name']??'-'}'),
           Text('Alamat perusahaan: ${r['company_address']??'-'}'),
           Text('Jalan: ${r['company_street']??'-'} • RT/RW: ${r['company_rt_rw']??'-'}'),
