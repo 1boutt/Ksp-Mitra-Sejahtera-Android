@@ -1904,8 +1904,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))
       ]),
 
-      const SizedBox(height:22),
-      const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),
+      const SizedBox(height:18),
+      const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),
       item(Icons.fact_check_outlined,'Status Pengajuan','Lihat hasil pemeriksaan',()=>_goTab(6)),
       item(Icons.receipt_long_outlined,'Riwayat Pembayaran','Tagihan dan kuitansi',()=>_goTab(7)),
       item(Icons.shopping_bag_outlined,'Pesanan Saya','Pantau pesanan dan pengiriman',()=>_goTab(9)),
