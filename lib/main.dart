@@ -5003,7 +5003,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
         final payload=<String,dynamic>{'customer_id':uid,'request_type':type,'amount':value};
         if(type=='withdrawal')payload.addAll({'bank_name':bank.text.trim(),'bank_account_name':owner.text.trim(),'bank_account_number':number.text.trim()});
         await supabase.from('member_wallet_requests').insert(payload);
-        if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan dikirim ke Admin.')));}
+        if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan berhasil dikirim.')));}
       }
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
     for(final c in [amount,method,ref,bank,owner,number]){c.dispose();}
@@ -5222,7 +5222,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
           'company_kecamatan':kec.text.trim(),'company_city':city.text.trim(),
           'company_postal_code':postal.text.trim(),'status':'submitted'
         });
-        if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan berhasil dikirim kepada Admin untuk direview.')));}
+        if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan berhasil dikirim untuk diperiksa.')));}
       }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pengajuan gagal dikirim: '+e.toString().replaceFirst('Exception: ',''))));}
     }
     for(final x in [salary,company,street,rt,kel,kec,city,postal]){x.dispose();}
@@ -5236,9 +5236,9 @@ class _CashLoanPageState extends State<CashLoanPage>{
         const Text('Detail Pinjaman',style:TextStyle(fontSize:19,fontWeight:FontWeight.w800)),const SizedBox(height:12),
         Text('Nominal pinjaman: '+money(loan['amount'])),
         Text('Tenor pinjaman: '+loan['tenor_months'].toString()+' bulan'),
-        Text('Jumlah angsuran per bulan: '+(rows.isEmpty?'Menunggu persetujuan Admin':money(rows.first['amount']))),
+        Text('Jumlah angsuran per bulan: '+(rows.isEmpty?'Menunggu persetujuan':money(rows.first['amount']))),
         const SizedBox(height:12),const Text('Tanggal pembayaran setiap bulan',style:TextStyle(fontWeight:FontWeight.w800)),
-        if(rows.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:12),child:Text('Jadwal angsuran akan muncul setelah Admin menyetujui pencairan.')),
+        if(rows.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:12),child:Text('Jadwal akan muncul setelah pinjaman Anda berhasil.')),
         Flexible(child:ListView(shrinkWrap:true,children:rows.map((r)=>Card(child:ListTile(
           title:Text('Angsuran ke-'+r['installment_no'].toString()+' • '+money(r['amount'])),
           subtitle:Text(DateFormat('dd/MM/yyyy').format(DateTime.parse(r['due_date'].toString()))+' • '+(r['status']=='paid'?'Lunas':'Belum dibayar')),
@@ -5276,7 +5276,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
         TextField(controller:owner,decoration:const InputDecoration(labelText:'Nama rekening',border:OutlineInputBorder())),
         const SizedBox(height:12),
         TextField(controller:number,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nomor rekening',border:OutlineInputBorder())),
-        const Padding(padding:EdgeInsets.only(top:12),child:Text('Bunga pinjaman 3%. Admin akan memproses pencairan setelah pengajuan diterima.',style:TextStyle(fontWeight:FontWeight.w600))),
+        const Padding(padding:EdgeInsets.only(top:12),child:Text('Bunga pinjaman 3%. Pencairan akan diproses setelah pengajuan diterima.',style:TextStyle(fontWeight:FontWeight.w600))),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Cairkan'))],
     )));
@@ -5288,7 +5288,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
         'interest_rate':3,'bank_name':bank.text.trim(),'bank_account_name':owner.text.trim(),
         'bank_account_number':number.text.trim(),'status':'requested'
       });
-      if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan pencairan dikirim kepada Admin untuk diproses.')));}
+      if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan pencairan berhasil dikirim untuk diproses.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
     for(final x in [bank,owner,number]){x.dispose();}
   }
@@ -5331,7 +5331,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
         final rows=snap.data??[];if(rows.isEmpty)return const Text('Belum ada pengajuan pinjaman.');
         return Column(children:rows.map((r){
           final status=r['status'].toString(),approved=status=='approved',rejected=status=='rejected';
-          final message=approved?'Selamat !!\\nPengajuan Limit pinjaman Anda telah di setujui dengan Nominal '+money(r['requested_amount']??0):rejected?'Pengajuan limit pinjaman Anda belum disetujui.':'Pengajuan limit pinjaman Anda sedang diperiksa Admin.';
+          final message=approved?'Selamat !!\\nPengajuan Limit pinjaman Anda telah di setujui dengan Nominal '+money(r['requested_amount']??0):rejected?'Pengajuan limit pinjaman Anda belum disetujui.':'Pengajuan limit pinjaman Anda sedang diperiksa.';
           return Card(child:ListTile(leading:Icon(approved?Icons.check_circle:rejected?Icons.cancel_outlined:Icons.hourglass_top,color:approved?const Color(0xFF23845B):rejected?Colors.red:Colors.orange,size:30),title:Text(message,style:const TextStyle(fontWeight:FontWeight.w600))));
         }).toList());
       }),
@@ -5343,7 +5343,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
         final rows=snap.data??[];if(rows.isEmpty)return const Text('Belum ada pencairan pinjaman.');
         return Column(children:rows.map((r)=>Card(child:ListTile(
           leading:Icon(r['status']=='disbursed'?Icons.check_circle:Icons.hourglass_top,color:r['status']=='disbursed'?const Color(0xFF23845B):Colors.orange,size:28),
-          title:Text(r['status']=='disbursed'?'Selamat Pencairan Limit anda sebesar '+money(r['amount'])+' telah berhasil.':r['status']=='rejected'?'Pencairan limit Anda ditolak.':'Pencairan limit Anda sedang diproses Admin.'),
+          title:Text(r['status']=='disbursed'?'Selamat Pencairan Limit anda sebesar '+money(r['amount'])+' telah berhasil.':r['status']=='rejected'?'Pencairan limit Anda ditolak.':'Pencairan limit Anda sedang diproses.'),
           subtitle:Text((r['disbursed_at']==null?'':DateFormat('dd/MM/yyyy').format(DateTime.parse(r['disbursed_at'].toString()).toLocal())+' • ')+(r['transaction_number']??'').toString()),
           onTap:()=>_showLoanDetail(r),
         ))).toList());
