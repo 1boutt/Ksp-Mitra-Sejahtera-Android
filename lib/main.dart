@@ -4947,7 +4947,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
       );
     });
     if(ok==true){try{
-      final value=double.parse(amount.text.replaceAll(RegExp(r'[^0-9.]'),''));
+      final value=double.parse(amount.text.replaceAll(RegExp(r'[^0-9]'),''));
       if(value<=0)throw Exception('Nominal tidak valid.');
       if(type=='topup'){
         _showTopupLoading('Harap tunggu anda sedang di alihkan ke halaman pembayaran');
@@ -5104,7 +5104,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
 
   Future<void> _apply() async{
     final company=TextEditingController(),street=TextEditingController(),rt=TextEditingController(),kel=TextEditingController(),kec=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
-    String occupation='Karyawan';
+    String? occupation;
     int currentStep=0;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>Dialog(
       child:SizedBox(width:520,height:560,child:Column(children:[
@@ -5113,6 +5113,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
           type:StepperType.horizontal,currentStep:currentStep,
           onStepContinue:(){
             if(currentStep==0){
+              if(occupation==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pilih pekerjaan terlebih dahulu.')));return;}
               if(company.text.trim().isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Nama perusahaan atau usaha wajib diisi.')));return;}
               setDialog(()=>currentStep=1);
             }else{
@@ -5129,10 +5130,10 @@ class _CashLoanPageState extends State<CashLoanPage>{
           ])),
           steps:[
             Step(isActive:currentStep>=0,title:const Text('Pekerjaan'),content:Column(children:[
-              DropdownButtonFormField<String>(value:occupation,decoration:const InputDecoration(labelText:'Pekerjaan'),items:const [
+              DropdownButtonFormField<String>(value:occupation,decoration:const InputDecoration(labelText:'Pekerjaan'),hint:const Text('Pilih pekerjaan'),items:const [
                 DropdownMenuItem(value:'Karyawan',child:Text('Karyawan')),
                 DropdownMenuItem(value:'Usaha',child:Text('Usaha')),
-              ],onChanged:(v)=>setDialog(()=>occupation=v??'Karyawan')),
+              ],onChanged:(v)=>setDialog(()=>occupation=v)),
               TextField(controller:company,decoration:const InputDecoration(labelText:'Nama Perusahaan / Nama Usaha')),
             ])),
             Step(isActive:currentStep>=1,title:const Text('Alamat'),content:Column(children:[
@@ -5150,7 +5151,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
     if(ok==true){try{
       await supabase.from('cash_loan_applications').insert({
         'customer_id':uid,'purpose':'Pengajuan verifikasi pekerjaan dan penetapan limit pinjaman',
-        'occupation_type':occupation,'company_name':company.text.trim(),'company_street':street.text.trim(),
+        'occupation_type':occupation!,'company_name':company.text.trim(),'company_street':street.text.trim(),
         'company_rt_rw':rt.text.trim(),'company_kelurahan':kel.text.trim(),'company_kecamatan':kec.text.trim(),
         'company_city':city.text.trim(),'company_postal_code':postal.text.trim(),'status':'submitted'
       });
@@ -5294,7 +5295,7 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
         actions:[
           TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),
           FilledButton(onPressed:(){
-            final value=double.tryParse(controller.text.replaceAll(RegExp(r'[^0-9.]'),''));
+            final value=double.tryParse(controller.text.replaceAll(RegExp(r'[^0-9]'),''));
             if(value==null||value<=0){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Masukkan limit lebih dari nol.')));return;}
             Navigator.pop(ctx,value);
           },child:const Text('Setujui & Tetapkan Limit')),
