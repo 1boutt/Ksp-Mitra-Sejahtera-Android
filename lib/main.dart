@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+110
+// Ksp Mitra Sejahtera release 1.0.0+140
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -2647,6 +2647,7 @@ class CustomerHistory extends StatefulWidget {
 }
 class _CustomerHistoryState extends State<CustomerHistory> {
   late Future<List<Map<String,dynamic>>> apps;
+  late Future<Map<String,dynamic>> cicilanData;
   RealtimeChannel? channel;
   RealtimeChannel? paymentChannel;
   RealtimeChannel? dokuChannel;
@@ -2701,8 +2702,15 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     final all=List<Map<String,dynamic>>.from(result[0] as List);
     final downPayments=List<Map<String,dynamic>>.from(result[1] as List);
     final paymentRows=List<Map<String,dynamic>>.from(result[2] as List);
+    List<Map<String,dynamic>> tipzyPayments=[];
+    try {
+      tipzyPayments=List<Map<String,dynamic>>.from(await supabase.from('tipzy_payment_transactions')
+        .select('id,application_id,transaction_type,status,created_at,payment_channel,amount')
+        .eq('customer_id',supabase.auth.currentUser!.id).eq('transaction_type','down_payment')
+        .order('created_at',ascending:false));
+    } catch (_) {}
     final verifiedApps=downPayments.where((p)=>p['status']=='verified').map((p)=>p['application_id'].toString()).toSet();
-    return {'contracts':all,'active_contracts':all.where((c)=>verifiedApps.contains(c['application_id'].toString())).toList(),'down_payments':downPayments,'payments':paymentRows};
+    return {'contracts':all,'active_contracts':all.where((c)=>verifiedApps.contains(c['application_id'].toString())).toList(),'down_payments':downPayments,'payments':paymentRows,'tipzy_payments':tipzyPayments};
   }
   Future<void> showDigitalReceipt({required String title,required String receiptNo,required String amount,required String method,required String date,required String status}) async {
     final receipt='KUITANSI DIGITAL KSP MITRA SEJAHTERA\n'+title+'\nNo. kuitansi: '+receiptNo+'\nNominal: '+amount+'\nMetode: '+method+'\nTanggal: '+date+'\nStatus: '+status+'\nTerima kasih telah melakukan pembayaran.';
@@ -2726,6 +2734,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   void initState() {
     super.initState();
     apps = applications();
+    cicilanData = _loadCicilanData();
     channel = supabase.channel('customer-applications-live')
       .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'credit_applications',
         callback: (payload) {
@@ -2733,7 +2742,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           final next = (payload.newRecord['status'] ?? '').toString();
           final before = previousStatuses[id];
           if (mounted) {
-            setState(() => apps = applications());
+            setState(() { apps = applications(); cicilanData = _loadCicilanData(); });
             if (next == 'approved' && before != 'approved') {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted) showDialog<void>(context: context, builder: (ctx) => AlertDialog(
@@ -2747,15 +2756,15 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         }).subscribe();
     paymentChannel = supabase.channel('customer-down-payment-live')
       .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'down_payment_submissions',
-        callback: (_) { if (mounted) setState(() => apps = applications()); }).subscribe();
+        callback: (_) { if (mounted) setState(() { apps = applications(); cicilanData = _loadCicilanData(); }); }).subscribe();
     dokuChannel = supabase.channel('customer-doku-payment-live')
       .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'doku_payment_transactions',
         filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'customer_id', value: supabase.auth.currentUser!.id),
-        callback: (_) { if (mounted) setState(() => apps = applications()); }).subscribe();
+        callback: (_) { if (mounted) setState(() { apps = applications(); cicilanData = _loadCicilanData(); }); }).subscribe();
     tipzyChannel = supabase.channel('customer-tipzy-payment-live')
       .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'tipzy_payment_transactions',
         filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'customer_id', value: supabase.auth.currentUser!.id),
-        callback: (_) { if (mounted) setState(() => apps = applications()); }).subscribe();
+        callback: (_) { if (mounted) setState(() { apps = applications(); cicilanData = _loadCicilanData(); }); }).subscribe();
   }
   @override
   void dispose() {
@@ -2778,7 +2787,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     if(yes!=true)return;
     try {
       await supabase.from('credit_applications').update({'status':'cancelled','cancellation_source':'customer'}).eq('id',row['id']).eq('status','approved');
-      if(mounted){setState(()=>apps=applications());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan berhasil dibatalkan.')));}
+      if(mounted){setState(() { apps=applications(); cicilanData=_loadCicilanData(); });ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan berhasil dibatalkan.')));}
     } catch (_) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan belum dapat dibatalkan.'))); }
   }
   Future<void> payDownPayment(Map<String,dynamic> row) async {
@@ -2798,7 +2807,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           return;
         }
       }
-      await _showDownPaymentMethodChooser(row);
+      await _showDownPaymentMethodChooser({...row,'proposed_down_payment':contract['down_payment']??row['proposed_down_payment']});
     } on PostgrestException catch(e) {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembayaran belum dapat dibuat: ${e.message}')));
     } catch(e) {
@@ -2857,7 +2866,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           transactionType:transactionType,applicationId:applicationId,installmentId:installmentId,
         ),
       )));
-      if(mounted){setState(()=>apps=applications());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui otomatis setelah Tipzy mengirim konfirmasi.')));}
+      if(mounted){setState(() { apps=applications(); cicilanData=_loadCicilanData(); });ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui otomatis setelah Tipzy mengirim konfirmasi.')));}
     }catch(e){
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));
     }
@@ -2900,7 +2909,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     if(choice=='wallet'){
       try{
         await supabase.rpc('member_pay_credit_down_payment',params:{'p_application_id':application['id']});
-        if(mounted){setState(()=>apps=applications());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Uang muka berhasil dibayar menggunakan saldo simpanan.')));}
+        if(mounted){setState(() { apps=applications(); cicilanData=_loadCicilanData(); });ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Uang muka berhasil dibayar menggunakan saldo simpanan.')));}
       }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
       return;
     }
@@ -2941,7 +2950,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(length: 2, child: Column(children: [
-    const TabBar(tabs: [Tab(text:'Pengajuan'), Tab(text:'Cicilan')]),
+    const TabBar(tabs: [Tab(text:'Pengajuan'), Tab(text:'Cicilan & Transaksi')]),
     Expanded(child: TabBarView(children: [
       FutureBuilder<List<Map<String,dynamic>>>(future: apps, builder:(context,snap) {
         if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
@@ -3008,7 +3017,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           );
         }).toList()));
       }),
-      FutureBuilder<Map<String,dynamic>>(future: _loadCicilanData(), builder:(context,snap) {
+      FutureBuilder<Map<String,dynamic>>(future: cicilanData, builder:(context,snap) {
         if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
         if(snap.hasError)return const Center(child:Text('Data cicilan dan pembayaran belum dapat dimuat. Tarik layar ke bawah untuk mencoba lagi.'));
         final data=snap.data??{};
@@ -3016,9 +3025,10 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         final activeContracts=List<Map<String,dynamic>>.from(data['active_contracts']??[]);
         final downPayments=List<Map<String,dynamic>>.from(data['down_payments']??[]);
         final paymentRows=List<Map<String,dynamic>>.from(data['payments']??[]);
-        final hasContent=contracts.isNotEmpty||downPayments.isNotEmpty||paymentRows.isNotEmpty;
+        final tipzyPayments=List<Map<String,dynamic>>.from(data['tipzy_payments']??[]);
+        final hasContent=contracts.isNotEmpty||downPayments.isNotEmpty||paymentRows.isNotEmpty||tipzyPayments.isNotEmpty;
         if(!hasContent)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada kontrak atau riwayat pembayaran. Informasi akan tampil setelah pengajuan disetujui.',textAlign:TextAlign.center)));
-        return RefreshIndicator(onRefresh:() async {setState(()=>apps=applications());},child:ListView(padding:const EdgeInsets.all(12),children:[
+        return RefreshIndicator(onRefresh:() async {setState(() {apps=applications();cicilanData=_loadCicilanData();});await cicilanData;},child:ListView(padding:const EdgeInsets.all(12),children:[
           if(contracts.isNotEmpty)...[
             const Padding(padding:EdgeInsets.all(4),child:Text('Kontrak cicilan digital',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
             ...contracts.map((contract){
@@ -3028,7 +3038,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
                 title:Text((contract['products']?['brand']??'').toString()+' '+(contract['products']?['model']??'').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),
                 subtitle:Text(signed?'Kontrak telah disetujui pelanggan':'Menunggu persetujuan kontrak • '+money(contract['monthly_installment'])+' per bulan'),
                 trailing:const Icon(Icons.chevron_right),
-                onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerContractApprovalPage(contract:contract))).then((_) {if(mounted)setState(()=>apps=applications());}),
+                onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerContractApprovalPage(contract:contract))).then((_) {if(mounted)setState(() { apps=applications(); cicilanData=_loadCicilanData(); });}),
               ));
             }),
           ],
@@ -3042,7 +3052,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
               ]));
             }),
           ],
-          if(downPayments.isNotEmpty||paymentRows.isNotEmpty)...[
+          if(downPayments.isNotEmpty||paymentRows.isNotEmpty||tipzyPayments.isNotEmpty)...[
             const Padding(padding:EdgeInsets.fromLTRB(4,16,4,8),child:Text('Riwayat pembayaran & kuitansi',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
             ...downPayments.map((p){
               Map<String,dynamic>? contract;
@@ -3050,10 +3060,13 @@ class _CustomerHistoryState extends State<CustomerHistory> {
               final verified=p['status']=='verified';
               final created=DateTime.parse(p['created_at'].toString()).toLocal();
               final receiptNo='DP-'+p['application_id'].toString().substring(0,8).toUpperCase();
+              final tipzyMatches=tipzyPayments.where((t)=>t['application_id'].toString()==p['application_id'].toString()).toList();
+              final tipzy=tipzyMatches.isEmpty?null:tipzyMatches.first;
+              final tipzyStatus=tipzy==null?'':(tipzy['status']=='paid'?' • Tipzy lunas':tipzy['status']=='pending'||tipzy['status']=='creating'?' • Tipzy menunggu konfirmasi':tipzy['status']=='failed'?' • Tipzy gagal':'');
               return Card(child:ListTile(
                 leading:Icon(Icons.receipt_long,color:verified?Colors.green:Colors.orange),
                 title:const Text('Pembayaran uang muka'),
-                subtitle:Text((p['payment_method']??'-').toString()+' • '+DateFormat('dd/MM/yyyy HH:mm').format(created)+' • '+(verified?'Terverifikasi':'Menunggu verifikasi')),
+                subtitle:Text((p['payment_method']??'-').toString()+' • '+DateFormat('dd/MM/yyyy HH:mm').format(created)+' • '+(verified?'Terverifikasi':'Menunggu verifikasi')+tipzyStatus+(tipzy==null?'':' • '+money(tipzy['amount']))),
                 trailing:verified?IconButton(tooltip:'Lihat kuitansi',icon:const Icon(Icons.visibility_outlined),onPressed:()=>showDigitalReceipt(title:'Pembayaran uang muka',receiptNo:receiptNo,amount:money(contract?['down_payment']),method:(p['payment_method']??'-').toString(),date:DateFormat('dd/MM/yyyy HH:mm').format(created),status:'Terverifikasi')):const Icon(Icons.hourglass_top),
               ));
             }),
