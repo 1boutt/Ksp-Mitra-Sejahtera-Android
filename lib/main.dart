@@ -4908,14 +4908,17 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
   }
   Future<List<Map<String,dynamic>>> _requests() async {
     final withdrawals=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select().eq('customer_id',uid).eq('request_type','withdrawal').order('created_at',ascending:false));
-    final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('id,transaction_number,amount,status,created_at,payment_channel').eq('customer_id',uid).order('created_at',ascending:false));
+    final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('*').eq('customer_id',uid).order('created_at',ascending:false));
     return [...topups.map((r)=>{...r,'request_type':'topup','admin_note':''}),...withdrawals].toList()..sort((a,b)=>DateTime.parse(b['created_at'].toString()).compareTo(DateTime.parse(a['created_at'].toString())));
   }
   Future<void> _refresh() async{setState(_load);await Future.wait([wallet,requests]);}
   Future<void> _showTransactionDetail(Map<String,dynamic> r) async {
+    final isTopup=r['request_type']=='topup';
+    final status=(r['status']??'').toString().toLowerCase();
+    final canReopen=isTopup&&(status=='pending'||status=='creating');
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:Text(r['request_type']=='topup'?'Detail Top Up Simpanan':'Detail Tarik Simpanan'),
-      content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+      title:Text(isTopup?'Detail Top Up Simpanan':'Detail Tarik Simpanan'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('Nominal: '+money(r['amount'])),Text('Status: '+r['status'].toString()),
         Text('Tanggal: '+DateFormat('dd/MM/yyyy HH:mm').format(DateTime.parse(r['created_at'].toString()).toLocal())),
         if(r['transaction_number']!=null)Text('Nomor transaksi: '+r['transaction_number'].toString()),
@@ -4923,15 +4926,47 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
         if((r['admin_note']??'').toString().isNotEmpty)Text('Catatan: '+r['admin_note'].toString()),
         if((r['bank_name']??'').toString().isNotEmpty)Text('Bank: '+r['bank_name'].toString()),
         if((r['bank_account_number']??'').toString().isNotEmpty)Text('Nomor rekening: '+r['bank_account_number'].toString()),
-      ]),
-      actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
+        if(canReopen)const Padding(padding:EdgeInsets.only(top:12),child:Text('Pembayaran belum dikonfirmasi. Buka kembali detail metode pembayaran dari transaksi ini.',style:TextStyle(fontSize:12,color:Colors.black54))),
+      ])),
+      actions:[
+        if(canReopen)TextButton(onPressed:(){Navigator.pop(ctx);_reopenTopupPayment(r);},child:const Text('Buka Pembayaran')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup')),
+      ],
     ));
   }
-  Future<void> _request(String type) async{
-    if(type=='topup'){
-      final resumed=await _resumePendingTipzyTopup();
-      if(resumed)return;
+  Future<void> _reopenTopupPayment(Map<String,dynamic> row) async {
+    try{
+      final id=(row['id']??'').toString();
+      if(id.isEmpty)throw Exception('Nomor transaksi tidak valid.');
+      var tx=Map<String,dynamic>.from(await supabase.from('member_wallet_topup_transactions')
+        .select('*').eq('id',id).eq('customer_id',uid).single());
+      if((tx['tipzy_transaction_id']??'').toString().isNotEmpty){
+        try{
+          await supabase.functions.invoke('ksp-tipzy-check-topup-status',body:{'transaction_id':id});
+          final refreshed=await supabase.from('member_wallet_topup_transactions').select('*')
+            .eq('id',id).eq('customer_id',uid).maybeSingle();
+          if(refreshed!=null)tx=Map<String,dynamic>.from(refreshed);
+        }catch(error){debugPrint('Topup history status refresh failed: $error');}
+      }
+      final status=(tx['status']??'').toString().toLowerCase();
+      if(status=='paid'){
+        if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pembayaran transaksi ini sudah dikonfirmasi.')));}
+        return;
+      }
+      if(status=='expired'||status=='failed'||status=='cancelled'){
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pembayaran transaksi ini sudah kedaluwarsa atau tidak berlaku. Silakan buat top up baru.')));
+        await _refresh();
+        return;
+      }
+      if((tx['payment_url']??'').toString().isEmpty){
+        throw Exception('Detail pembayaran belum tersedia untuk transaksi ini.');
+      }
+      if(mounted)await _openTipzyTopupCheckout(tx);
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
     }
+  }
+  Future<void> _request(String type) async{
     final amount=TextEditingController(),method=TextEditingController(text:'Transfer Bank'),ref=TextEditingController(),bank=TextEditingController(),owner=TextEditingController(),number=TextEditingController();
     final ok=await showDialog<bool>(context:context,builder:(ctx){
       if(type=='topup'){
@@ -4973,46 +5008,6 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
     for(final c in [amount,method,ref,bank,owner,number]){c.dispose();}
   }
-  Future<bool> _resumePendingTipzyTopup() async {
-    try {
-      final pending=await supabase.from('member_wallet_topup_transactions')
-        .select('*').eq('customer_id',uid).inFilter('status',['pending','creating'])
-        .order('created_at',ascending:false).limit(1).maybeSingle();
-      if(pending==null)return false;
-      var tx=Map<String,dynamic>.from(pending);
-      final id=(tx['id']??'').toString();
-      if(id.isEmpty)return false;
-      if((tx['tipzy_transaction_id']??'').toString().isNotEmpty){
-        try{
-          await supabase.functions.invoke('ksp-tipzy-check-topup-status',body:{'transaction_id':id});
-          final refreshed=await supabase.from('member_wallet_topup_transactions').select('*')
-            .eq('id',id).eq('customer_id',uid).maybeSingle();
-          if(refreshed!=null)tx=Map<String,dynamic>.from(refreshed);
-        }catch(error){debugPrint('Resume Tipzy topup status check failed: $error');}
-      }
-      final status=(tx['status']??'').toString().toLowerCase();
-      if(status=='paid'){
-        if(mounted){
-          await _refresh();
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Top up sebelumnya sudah berhasil dikonfirmasi.')));
-        }
-        return true;
-      }
-      if(status=='expired'||status=='cancelled'||status=='failed')return false;
-      final expiry=DateTime.tryParse((tx['expires_at']??'').toString());
-      if(expiry!=null&&expiry.isBefore(DateTime.now().toUtc()))return false;
-      if(status=='creating'&&(tx['payment_url']==null||tx['payment_url'].toString().isEmpty)){
-        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pembayaran sebelumnya masih sedang disiapkan. Tunggu sebentar lalu coba periksa kembali.')));
-        return true;
-      }
-      if(mounted)await _openTipzyTopupCheckout(tx);
-      return true;
-    }catch(error){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembayaran sebelumnya belum dapat dimuat: $error')));
-      return true;
-    }
-  }
-
   Future<void> _openTipzyTopupCheckout(Map<String,dynamic> tx) async {
     final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
     final fallback=Uri.tryParse((tx['payment_url']??'').toString());
@@ -5160,10 +5155,10 @@ class _CashLoanPageState extends State<CashLoanPage>{
     String? occupation;
     int currentStep=0;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>Dialog(
-      child:SizedBox(width:520,height:560,child:Column(children:[
+      child:SizedBox(width:MediaQuery.sizeOf(ctx).width*0.92,height:MediaQuery.sizeOf(ctx).height*0.78,child:Column(children:[
         const Padding(padding:EdgeInsets.fromLTRB(20,18,20,0),child:Align(alignment:Alignment.centerLeft,child:Text('Form Pengajuan dan Verifikasi Pinjaman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)))),
         Expanded(child:SingleChildScrollView(child:Stepper(
-          type:StepperType.horizontal,currentStep:currentStep,
+          type:StepperType.vertical,currentStep:currentStep,
           onStepContinue:(){
             if(currentStep==0){
               if(occupation==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pilih pekerjaan terlebih dahulu.')));return;}
