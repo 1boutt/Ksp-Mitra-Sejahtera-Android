@@ -69,7 +69,7 @@ begin
   select cash_loan_limit,cash_loan_used into v_limit,v_used from public.paylater_accounts where customer_id=v_customer_id for update;
   if not found or v_amount<=0 or v_amount>coalesce(v_limit,0)-coalesce(v_used,0) then raise exception 'Nominal pencairan melebihi sisa limit anggota.'; end if;
   update public.paylater_accounts set cash_loan_used=coalesce(v_used,0)+v_amount,updated_at=now() where customer_id=v_customer_id;
-  v_tx:='KSP-'+upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
+  v_tx:='KSP-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
   v_start:=current_date;
   update public.cash_loan_disbursement_requests set status='disbursed',disbursed_at=now(),reviewed_by=(select auth.uid()),reviewed_at=now(),transaction_number=v_tx
    where id=p_request_id and status='requested';
@@ -99,7 +99,7 @@ begin
   select balance into v_balance from public.member_wallets where customer_id=v_customer for update;
   if not found or coalesce(v_balance,0)<v_amount then raise exception 'Saldo simpanan tidak mencukupi untuk membayar angsuran.'; end if;
   update public.member_wallets set balance=balance-v_amount,updated_at=now() where customer_id=v_customer;
-  v_number:='KSP-'+upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
+  v_number:='KSP-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
   update public.cash_loan_installments set status='paid',paid_at=now(),transaction_number=v_number where id=p_installment_id and status='pending';
   if not found then raise exception 'Angsuran sudah diproses.'; end if;
 end;
