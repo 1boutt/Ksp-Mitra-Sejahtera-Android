@@ -3518,7 +3518,7 @@ class _ApplyPageState extends State<ApplyPage>{
     if(mounted)setState(()=>busy=false);
   }
   Widget _field(TextEditingController c,String label,{TextInputType type=TextInputType.text})=>Padding(padding:const EdgeInsets.only(bottom:9),child:TextField(controller:c,keyboardType:type,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Detail Pembelian')),body:ListView(padding:const EdgeInsets.all(18),children:[
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Pengajuan Cicilan HP')),body:ListView(padding:const EdgeInsets.all(18),children:[
     Text('${widget.product['brand']} ${widget.product['model']}',style:const TextStyle(fontSize:21,fontWeight:FontWeight.bold)),
     Text('Harga HP: '+money(cash)), 
     const SizedBox(height:12),
@@ -3534,7 +3534,6 @@ class _ApplyPageState extends State<ApplyPage>{
      _simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy,(v)=>setState(() { shippingMethod=v; if(v=='Ambil Di Toko') shippingInsurance=false; })),
     if(shippingMethod!=null&&shippingMethod!='Ambil Di Toko')const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     const SizedBox(height:12),
-    if(loadingPaymentMethods)const Padding(padding:EdgeInsets.symmetric(vertical:4),child:LinearProgressIndicator()),
     if(shippingMethod!='Ambil Di Toko')CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')), 
     const SizedBox(height:10),
     DropdownButtonFormField<int>(value:tenor,decoration:const InputDecoration(labelText:'Tenor cicilan',border:OutlineInputBorder()),items:tenors.map((v)=>DropdownMenuItem(value:v,child:Text('$v bulan'))).toList(),onChanged:busy?null:(v)=>setState(()=>tenor=v??tenor)),
@@ -3544,7 +3543,7 @@ class _ApplyPageState extends State<ApplyPage>{
     TextField(controller:note,maxLines:3,decoration:const InputDecoration(labelText:'Catatan (opsional)',border:OutlineInputBorder())),
     CheckboxListTile(contentPadding:EdgeInsets.zero,value:agreedTerms,onChanged:busy?null:(v)=>setState(()=>agreedTerms=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),
     if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),
-    FilledButton(onPressed:busy?null:send,child:Text(busy?'Mengirim...':'Kirim pengajuan pembelian')),
+    FilledButton(onPressed:busy?null:send,child:Text(busy?'Mengirim...':'Ajukan Cicilan')),
   ]));
   @override void dispose(){note.dispose();for(final x in [shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal]){x.dispose();}super.dispose();}
 }
