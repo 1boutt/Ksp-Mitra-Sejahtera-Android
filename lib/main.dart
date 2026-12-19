@@ -5222,6 +5222,17 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pencairan pinjaman dikonfirmasi.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
+  Future<void> _confirmDisbursement(Map<String,dynamic> r) async{
+    try{
+      final amount=(r['disbursed_amount'] as num?)??(r['requested_amount'] as num?)??0;
+      final acc=await supabase.from('paylater_accounts').select('cash_loan_limit,cash_loan_used').eq('customer_id',r['customer_id']).maybeSingle();
+      final limit=(acc?['cash_loan_limit'] as num?)??0,used=(acc?['cash_loan_used'] as num?)??0;
+      if(amount<=0||amount>limit-used)throw Exception('Nominal pencairan melebihi sisa limit anggota.');
+      await supabase.from('cash_loan_applications').update({'status':'disbursed','disbursed_at':DateTime.now().toIso8601String(),'reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',r['id']).eq('status','disbursement_requested');
+      await supabase.from('paylater_accounts').update({'cash_loan_used':used+amount,'updated_at':DateTime.now().toIso8601String()}).eq('customer_id',r['customer_id']);
+      if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pencairan pinjaman dikonfirmasi.')));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
   @override Widget build(BuildContext context)=>DefaultTabController(length:3,child:Column(children:[
     const TabBar(isScrollable:true,tabs:[Tab(text:'Saldo'),Tab(text:'Pinjaman'),Tab(text:'Limit Anggota')]),
     Expanded(child:TabBarView(children:[
