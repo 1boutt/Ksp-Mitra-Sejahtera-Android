@@ -1,73 +1,150 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
-const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
-function extractChannels(body:any){
-  const result=body?.result??body?.data??{};
-  if(Array.isArray(result?.channels))return result.channels;
-  const countries=Array.isArray(result?.countries)?result.countries:[];
-  const indonesia=countries.find((x:any)=>String(x?.code??"").toUpperCase()==="ID");
-  if(Array.isArray(indonesia?.channels))return indonesia.channels;
-  if(Array.isArray(body?.channels))return body.channels;
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+});
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function serviceKey(): string {
+  const direct = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY");
+  if (direct) return direct;
+  const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed === "string") return parsed;
+      for (const key of ["default", "service_role", "serviceRole"]) {
+        if (typeof parsed?.[key] === "string" && parsed[key]) return parsed[key];
+      }
+      if (parsed && typeof parsed === "object") {
+        const candidate = Object.values(parsed).find((value) => typeof value === "string" && value);
+        if (typeof candidate === "string") return candidate;
+      }
+    } catch (_) {}
+  }
+  return "";
+}
+
+function extractChannels(body: any): any[] {
+  const roots = [body?.result, body?.data, body];
+  for (const root of roots) {
+    if (Array.isArray(root)) {
+      const country = root.find((item: any) => ["ID", "IDN", "INDONESIA"].includes(String(item?.code ?? item?.country_code ?? item?.name ?? "").toUpperCase()));
+      if (Array.isArray(country?.channels)) return country.channels;
+      if (root.some((item: any) => item?.code)) return root;
+    }
+    if (Array.isArray(root?.channels)) return root.channels;
+    if (Array.isArray(root?.payment_channels)) return root.payment_channels;
+    if (Array.isArray(root?.available_channels)) return root.available_channels;
+    const countries = Array.isArray(root?.countries) ? root.countries : [];
+    const indonesia = countries.find((item: any) =>
+      ["ID", "IDN", "INDONESIA"].includes(String(item?.code ?? item?.country_code ?? item?.name ?? "").toUpperCase())
+    );
+    if (Array.isArray(indonesia?.channels)) return indonesia.channels;
+  }
   return [];
 }
-Deno.serve(async(req:Request)=>{
- if(req.method!=="POST")return json({error:"Method not allowed"},405);
- try{
-  const auth=req.headers.get("Authorization")??"",jwt=auth.toLowerCase().startsWith("bearer ")?auth.slice(7).trim():"";
-  if(!jwt)return json({error:"Silakan login kembali."},401);
-  const keys=Deno.env.get("SUPABASE_SECRET_KEYS"),serviceKey=keys?JSON.parse(keys).default:Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const url=Deno.env.get("SUPABASE_URL"),apiKey=Deno.env.get("TIPZY_API_KEY");
-  if(!url||!serviceKey||!apiKey)return json({error:"Konfigurasi Tipzy belum tersedia."},503);
-  const admin=createClient(url,serviceKey,{auth:{persistSession:false}});
-  const {data,error}=await admin.auth.getUser(jwt);
-  if(error||!data.user)return json({error:"Sesi login tidak valid."},401);
 
-  let providerError="Tipzy belum merespons.";
-  for(let attempt=0;attempt<3;attempt++){
-   try{
-    const response=await fetch("https://api.tipzy.id/api/v1/gateway/payment-channels",{
-     headers:{"Authorization":"Bearer "+apiKey,"User-Agent":"KspMitraSejahtera/1.0","Accept":"application/json"},
-     signal:AbortSignal.timeout(15000)
+function normalizeChannels(items: any[]): any[] {
+  const seen = new Set<string>();
+  return items.filter((item: any) => item && (item.code || item.channel_code))
+    .map((item: any) => {
+      const code = String(item.code ?? item.channel_code).trim().toUpperCase();
+      return {
+        code,
+        label: String(item.label ?? item.name ?? item.channel_name ?? code),
+        payment_category: item.payment_category ?? item.category ?? null,
+        presentation: item.presentation ?? null,
+        requires_phone: item.requires_phone === true || item.phone_required === true || item.require_phone === true,
+      };
+    })
+    .filter((item: any) => {
+      if (!item.code || seen.has(item.code)) return false;
+      seen.add(item.code);
+      return true;
     });
-    const raw=await response.text();
-    let body:any={};try{body=raw?JSON.parse(raw):{};}catch{body={message:raw.slice(0,300)};}
-    const channels=extractChannels(body);
-    if(response.ok&&(body?.success===true||body?.result?.success===true)&&channels.length){
-     const normalized=channels.filter((c:any)=>c?.code).map((c:any)=>({
-      code:String(c.code),label:String(c.label??c.name??c.code),
-      payment_category:c.payment_category??null,presentation:c.presentation??null,
-      requires_phone:c.requires_phone===true
-     }));
-     if(normalized.length)return json({available:true,source:"tipzy",channels:normalized});
-    }
-    providerError="Tipzy HTTP "+response.status+": "+String(body?.message??body?.error??"Daftar kanal belum tersedia").slice(0,180);
-    console.error("Tipzy payment channels rejected",JSON.stringify({attempt:attempt+1,http_status:response.status,provider_message:providerError}));
-   }catch(e){
-    providerError=e instanceof Error?e.message:"Koneksi Tipzy gagal";
-    console.error("Tipzy payment channels request failed",JSON.stringify({attempt:attempt+1,message:providerError}));
-   }
-   if(attempt<2)await wait(500*(attempt+1));
-  }
+}
 
-  // Use only channels that have already completed successfully for this merchant.
-  const {data:previous,error:historyError}=await admin.from("member_wallet_topup_transactions")
-   .select("payment_channel,payment_instructions").eq("status","paid")
-   .order("created_at",{ascending:false}).limit(30);
-  if(!historyError&&Array.isArray(previous)){
-   const seen=new Set<string>(),fallback:any[]=[];
-   for(const row of previous){
-    const code=String(row.payment_channel??"").trim().toUpperCase();
-    if(!code||seen.has(code))continue;
-    seen.add(code);
-    const instructions=row.payment_instructions&&typeof row.payment_instructions==="object"?row.payment_instructions:{};
-    fallback.push({code,label:String(instructions.payment_channel_label??code),payment_category:instructions.payment_category??null,presentation:instructions.presentation??null,requires_phone:instructions.requires_phone===true});
-   }
-   if(fallback.length)return json({available:true,source:"last_successful_payment",warning:"Daftar Tipzy sedang mengalami gangguan. Menampilkan kanal yang pernah berhasil digunakan.",channels:fallback});
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  try {
+    const authorization = req.headers.get("Authorization") ?? "";
+    const jwt = authorization.toLowerCase().startsWith("bearer ") ? authorization.slice(7).trim() : "";
+    if (!jwt) return json({ error: "Silakan login kembali." }, 401);
+
+    const url = Deno.env.get("SUPABASE_URL") ?? "";
+    const secret = serviceKey();
+    const publicKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || secret;
+    const apiKey = Deno.env.get("TIPZY_API_KEY") ?? "";
+    if (!url || !publicKey || !apiKey) return json({ error: "Konfigurasi pembayaran Tipzy belum tersedia." }, 503);
+
+    const userClient = createClient(url, publicKey, {
+      global: { headers: { Authorization: "Bearer " + jwt } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: authData, error: authError } = await userClient.auth.getUser();
+    if (authError || !authData.user) return json({ error: "Sesi login tidak valid." }, 401);
+
+    let providerError = "Tipzy belum merespons.";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await fetch("https://api.tipzy.id/api/v1/gateway/payment-channels", {
+          headers: { Authorization: "Bearer " + apiKey, "User-Agent": "KspMitraSejahtera/1.0", Accept: "application/json" },
+          signal: AbortSignal.timeout(9000),
+        });
+        const raw = await response.text();
+        let body: any = {};
+        try { body = raw ? JSON.parse(raw) : {}; } catch (_) { body = { message: raw.slice(0, 200) }; }
+        const channels = normalizeChannels(extractChannels(body));
+        if (response.ok && channels.length) return json({ available: true, source: "tipzy", channels });
+        providerError = "Tipzy HTTP " + response.status + ": " + String(body?.message ?? body?.error ?? "Kanal pembayaran belum tersedia").slice(0, 150);
+      } catch (error) {
+        providerError = error instanceof Error ? error.message : "Koneksi Tipzy gagal";
+      }
+      if (attempt === 0) await wait(400);
+    }
+
+    if (secret) {
+      const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+      const fallback: any[] = [];
+      const seen = new Set<string>();
+      const collect = (rows: any[]) => {
+        for (const row of rows ?? []) {
+          const code = String(row.payment_channel ?? "").trim().toUpperCase();
+          if (!code || seen.has(code)) continue;
+          seen.add(code);
+          const instructions = row.payment_instructions && typeof row.payment_instructions === "object" ? row.payment_instructions : {};
+          fallback.push({
+            code,
+            label: String(instructions.payment_channel_label ?? code),
+            payment_category: instructions.payment_category ?? null,
+            presentation: instructions.presentation ?? null,
+            requires_phone: instructions.requires_phone === true,
+          });
+        }
+      };
+      const topups = await admin.from("member_wallet_topup_transactions")
+        .select("payment_channel,payment_instructions").in("status", ["paid", "pending", "creating"])
+        .order("created_at", { ascending: false }).limit(40);
+      if (!topups.error) collect(topups.data ?? []);
+      const creditPayments = await admin.from("tipzy_payment_transactions")
+        .select("payment_channel,payment_instructions").in("status", ["paid", "pending", "creating"])
+        .order("created_at", { ascending: false }).limit(40);
+      if (!creditPayments.error) collect(creditPayments.data ?? []);
+      if (fallback.length) {
+        return json({
+          available: true, source: "recent_successful_or_pending_transactions",
+          warning: "Daftar Tipzy sedang terganggu. Metode yang pernah dipakai tetap ditampilkan untuk dicoba.",
+          channels: fallback,
+        });
+      }
+    }
+
+    console.error("Tipzy payment channel list unavailable", providerError);
+    return json({ available: false, error: "Metode pembayaran Tipzy sedang terganggu. Silakan coba kembali.", provider_status: providerError }, 503);
+  } catch (error) {
+    console.error("ksp-tipzy-payment-channels failed", error instanceof Error ? error.message : "unknown");
+    return json({ error: "Tidak dapat memuat metode pembayaran. Silakan coba kembali." }, 500);
   }
-  return json({available:false,error:"Metode pembayaran Tipzy sedang mengalami gangguan. Silakan coba kembali beberapa saat lagi.",provider_status:providerError},503);
- }catch(e){
-  console.error("ksp-tipzy-payment-channels",e instanceof Error?e.message:"unknown");
-  return json({error:"Tidak dapat memuat metode pembayaran. Silakan coba kembali."},500);
- }
 });
