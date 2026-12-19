@@ -267,6 +267,26 @@ jobs:
           GRADLE
           KEYSTORE_CERT_SHA256="$(keytool -exportcert -keystore "$RUNNER_TEMP/ksp-release.jks" -storepass "$KSP_KEYSTORE_PASSWORD" -alias "$KSP_KEY_ALIAS" | sha256sum | awk '{print tolower($1)}')"
           echo "$KEYSTORE_CERT_SHA256" > "$RUNNER_TEMP/ksp-keystore-fingerprint"
+      - name: Install Android NDK with retry
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          NDK_VERSION="28.2.13676358"
+          rm -rf "$ANDROID_HOME/ndk/$NDK_VERSION"
+          for attempt in 1 2 3; do
+            echo "Installing Android NDK $NDK_VERSION (attempt $attempt/3)"
+            if yes | "$SDKMANAGER" --install "ndk;$NDK_VERSION"; then
+              test -d "$ANDROID_HOME/ndk/$NDK_VERSION"
+              break
+            fi
+            rm -rf "$ANDROID_HOME/ndk/$NDK_VERSION"
+            if [ "$attempt" -eq 3 ]; then
+              echo "NDK installation failed after 3 attempts."
+              exit 1
+            fi
+            sleep 10
+          done
+
       - name: Build and verify signed APK
         run: |
           set -euo pipefail
