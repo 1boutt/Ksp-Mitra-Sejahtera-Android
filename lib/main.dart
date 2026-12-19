@@ -4884,6 +4884,17 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
   String get uid=>supabase.auth.currentUser!.id;
   @override void initState(){super.initState();_load();}
   void _load(){wallet=supabase.from('member_wallets').select().eq('customer_id',uid).maybeSingle();requests=_requests();}
+  void _showTopupLoading(String message){
+    unawaited(showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>PopScope(
+      canPop:false,
+      child:Dialog(child:Padding(padding:const EdgeInsets.symmetric(horizontal:22,vertical:20),child:Row(mainAxisSize:MainAxisSize.min,children:[
+        const SizedBox(width:24,height:24,child:CircularProgressIndicator(strokeWidth:2.5)),
+        const SizedBox(width:16),
+        Flexible(child:Text(message,style:const TextStyle(fontWeight:FontWeight.w600))),
+      ]))),
+    )));
+  }
+  void _hideTopupLoading(){if(mounted)Navigator.of(context,rootNavigator:true).pop();}
   Future<List<Map<String,dynamic>>> _requests() async {
     final withdrawals=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select().eq('customer_id',uid).eq('request_type','withdrawal').order('created_at',ascending:false));
     final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('id,transaction_number,amount,status,created_at,payment_channel').eq('customer_id',uid).order('created_at',ascending:false));
@@ -4917,6 +4928,10 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
       final value=double.parse(amount.text.replaceAll(RegExp(r'[^0-9.]'),''));
       if(value<=0)throw Exception('Nominal tidak valid.');
       if(type=='topup'){
+        _showTopupLoading('Harap tunggu anda sedang di alihkan ke halaman pembayaran');
+        await Future.delayed(const Duration(seconds:2));
+        if(mounted)_hideTopupLoading();
+        if(!mounted)return;
         await _showTipzyTopupChooser(value.round());
         if(mounted)await _refresh();
       }else{
@@ -4952,7 +4967,12 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
         controller.dispose();
         if(phone==null||phone.isEmpty)return;
       }
+      final loadingStarted=DateTime.now();
+      _showTopupLoading('Request halaman pembayaran');
       final created=await supabase.functions.invoke('ksp-tipzy-create-topup',body:{'amount':amount,'payment_channel':selected['code'],'phone':phone});
+      final elapsed=DateTime.now().difference(loadingStarted);
+      if(elapsed<const Duration(seconds:1))await Future.delayed(const Duration(seconds:1)-elapsed);
+      if(mounted)_hideTopupLoading();
       final payload=created.data is Map?Map<String,dynamic>.from(created.data as Map):<String,dynamic>{};
       if(created.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
@@ -4970,7 +4990,12 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
         onChangePaymentMethod:()=>_showTipzyTopupChooser(amount),
       )));
       if(mounted)await _refresh();
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+    }catch(e){
+      if(mounted){
+        if(Navigator.of(context,rootNavigator:true).canPop())_hideTopupLoading();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      }
+    }
   }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Simpanan')),
@@ -5079,7 +5104,17 @@ class AdminMemberFinancePage extends StatefulWidget {
 class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
   late Future<List<Map<String,dynamic>>> wallets,loans,members;
   @override void initState(){super.initState();_load();}
-  void _load(){wallets=supabase.from('member_wallet_requests').select().order('created_at',ascending:false);loans=supabase.from('cash_loan_applications').select().order('created_at',ascending:false);members=supabase.from('profiles').select('id,full_name,phone').eq('role','customer').order('full_name');}
+  void _load(){wallets=_walletEntries();loans=supabase.from('cash_loan_applications').select().order('created_at',ascending:false);members=supabase.from('profiles').select('id,full_name,phone').eq('role','customer').order('full_name');}
+  Future<List<Map<String,dynamic>>> _walletEntries() async {
+    final requests=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select().order('created_at',ascending:false));
+    final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('id,customer_id,transaction_number,amount,status,created_at,payment_channel,paid_at').order('created_at',ascending:false));
+    final entries=[
+      ...requests.map((r)=>{...r,'entry_kind':'request'}),
+      ...topups.map((r)=>{...r,'entry_kind':'topup','request_type':'topup'}),
+    ];
+    entries.sort((a,b)=>DateTime.parse(b['created_at'].toString()).compareTo(DateTime.parse(a['created_at'].toString())));
+    return entries;
+  }
   Future<void> _refresh() async{setState(_load);await Future.wait([wallets,loans,members]);}
   Future<String?> _note() async{final c=TextEditingController();final v=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Catatan Admin'),content:TextField(controller:c,maxLines:3),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,c.text.trim()),child:const Text('Simpan'))]));c.dispose();return v;}
   Future<void> _walletReview(Map<String,dynamic> r,String status) async{final n=await _note();if(n==null)return;try{await supabase.from('member_wallet_requests').update({'status':status,'admin_note':n}).eq('id',r['id']).eq('status','pending');await _refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
@@ -5088,7 +5123,23 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
   @override Widget build(BuildContext context)=>DefaultTabController(length:3,child:Column(children:[
     const TabBar(isScrollable:true,tabs:[Tab(text:'Saldo'),Tab(text:'Pinjaman'),Tab(text:'Limit Anggota')]),
     Expanded(child:TabBarView(children:[
-      FutureBuilder<List<Map<String,dynamic>>>(future:wallets,builder:(ctx,snap){if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(snap.hasError)return const Center(child:Text('Gagal memuat permintaan saldo.'));final rows=snap.data??[];return RefreshIndicator(onRefresh:_refresh,child:ListView(children:rows.map((r)=>Card(child:ListTile(title:Text(r['request_type'].toString()+' • '+money(r['amount'])),subtitle:Text('Anggota: '+r['customer_id'].toString()+'\nStatus: '+r['status'].toString()+'\n'+r['bank_name'].toString()+' '+r['bank_account_number'].toString()),isThreeLine:true,trailing:r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_walletReview(r,v),itemBuilder:(_)=>const[PopupMenuItem(value:'approved',child:Text('Setujui')),PopupMenuItem(value:'rejected',child:Text('Tolak'))]):null))).toList()));}),
+      FutureBuilder<List<Map<String,dynamic>>>(future:wallets,builder:(ctx,snap){
+        if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+        if(snap.hasError)return const Center(child:Text('Gagal memuat transaksi saldo.'));
+        final rows=snap.data??[];
+        return RefreshIndicator(onRefresh:_refresh,child:ListView(children:rows.map((r){
+          final isTopup=r['entry_kind']=='topup';
+          final subtitle=isTopup
+            ? 'Anggota: '+r['customer_id'].toString()+'\\nMetode: '+(r['payment_channel']??'-').toString()+'\\nNo. transaksi: '+(r['transaction_number']??'-').toString()+'\\nStatus: '+r['status'].toString()
+            : 'Anggota: '+r['customer_id'].toString()+'\\nStatus: '+r['status'].toString()+'\\n'+(r['bank_name']??'-').toString()+' '+(r['bank_account_number']??'-').toString();
+          return Card(child:ListTile(
+            leading:CircleAvatar(child:Icon(isTopup?Icons.add_circle_outline:Icons.account_balance_wallet_outlined)),
+            title:Text((isTopup?'Top Up Simpanan':r['request_type'].toString())+' • '+money(r['amount'])),
+            subtitle:Text(subtitle),isThreeLine:true,
+            trailing:!isTopup&&r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_walletReview(r,v),itemBuilder:(_)=>const[PopupMenuItem(value:'approved',child:Text('Setujui')),PopupMenuItem(value:'rejected',child:Text('Tolak'))]):(isTopup&&r['status']=='paid'?const Icon(Icons.check_circle,color:Color(0xFF23845B)):null),
+          ));
+        }).toList()));
+      }),
       FutureBuilder<List<Map<String,dynamic>>>(future:loans,builder:(ctx,snap){if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(snap.hasError)return const Center(child:Text('Gagal memuat pengajuan pinjaman.'));final rows=snap.data??[];return RefreshIndicator(onRefresh:_refresh,child:ListView(children:rows.map((r)=>Card(child:ListTile(title:Text(money(r['requested_amount'])+' • '+r['tenor_months'].toString()+' bulan'),subtitle:Text('Anggota: '+r['customer_id'].toString()+'\nStatus: '+r['status'].toString()),isThreeLine:true,trailing:(r['status']=='submitted'||r['status']=='reviewing')?PopupMenuButton<String>(onSelected:(v)=>_loanReview(r,v),itemBuilder:(_)=>const[PopupMenuItem(value:'reviewing',child:Text('Dalam Review')),PopupMenuItem(value:'approved',child:Text('Setujui')),PopupMenuItem(value:'rejected',child:Text('Tolak'))]):null))).toList()));}),
       FutureBuilder<List<Map<String,dynamic>>>(future:members,builder:(ctx,snap){if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(snap.hasError)return const Center(child:Text('Gagal memuat anggota.'));final rows=snap.data??[];return RefreshIndicator(onRefresh:_refresh,child:ListView(children:rows.map((m)=>ListTile(title:Text(m['full_name'].toString()),subtitle:Text(m['phone'].toString()),trailing:IconButton(onPressed:()=>_limit(m),icon:const Icon(Icons.tune)))).toList()));}),
     ]))
