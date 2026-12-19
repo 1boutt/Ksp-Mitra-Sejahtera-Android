@@ -5331,7 +5331,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
         final rows=snap.data??[];if(rows.isEmpty)return const Text('Belum ada pengajuan pinjaman.');
         return Column(children:rows.map((r){
           final status=r['status'].toString(),approved=status=='approved',rejected=status=='rejected';
-          final message=approved?'Selamat !!\\nPengajuan Limit pinjaman Anda telah di setujui dengan Nominal '+money((r['cash_loan_limit']??r['approved_limit']??0)):rejected?'Pengajuan limit pinjaman Anda belum disetujui.':'Pengajuan limit pinjaman Anda sedang diperiksa Admin.';
+          final message=approved?'Selamat !!\\nPengajuan Limit pinjaman Anda telah di setujui dengan Nominal '+money(r['requested_amount']??0):rejected?'Pengajuan limit pinjaman Anda belum disetujui.':'Pengajuan limit pinjaman Anda sedang diperiksa Admin.';
           return Card(child:ListTile(leading:Icon(approved?Icons.check_circle:rejected?Icons.cancel_outlined:Icons.hourglass_top,color:approved?const Color(0xFF23845B):rejected?Colors.red:Colors.orange,size:30),title:Text(message,style:const TextStyle(fontWeight:FontWeight.w600))));
         }).toList());
       }),
