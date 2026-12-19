@@ -5081,110 +5081,174 @@ class CashLoanPage extends StatefulWidget {
 class _CashLoanPageState extends State<CashLoanPage>{
   late Future<Map<String,dynamic>?> account;
   late Future<List<Map<String,dynamic>>> applications;
+  late Future<List<Map<String,dynamic>>> disbursements;
   late Future<bool> savingsEligible;
   String get uid=>supabase.auth.currentUser!.id;
+
   @override void initState(){super.initState();_load();}
   void _load(){
     account=supabase.from('paylater_accounts').select('cash_loan_limit,cash_loan_used,status').eq('customer_id',uid).maybeSingle();
-    applications=_apps();savingsEligible=_hasSuccessfulSavings();
+    applications=_apps();
+    disbursements=_disbursements();
+    savingsEligible=_hasSuccessfulSavings();
   }
   Future<bool> _hasSuccessfulSavings() async {
     final paid=await supabase.from('member_wallet_topup_transactions').select('id').eq('customer_id',uid).eq('status','paid').limit(1);
     if((paid as List).isNotEmpty)return true;
-    final approved=await supabase.from('member_wallet_requests').select('id').eq('customer_id',uid).eq('status','approved').inFilter('request_type',['deposit','topup']).limit(1);
+    final approved=await supabase.from('member_wallet_requests').select('id').eq('customer_id',uid).eq('status','approved').eq('request_type','topup').limit(1);
     return (approved as List).isNotEmpty;
   }
   Future<List<Map<String,dynamic>>> _apps() async=>List<Map<String,dynamic>>.from(await supabase.from('cash_loan_applications').select().eq('customer_id',uid).order('created_at',ascending:false));
-  Future<void> _refresh() async{setState(_load);await Future.wait([account,applications,savingsEligible]);}
+  Future<List<Map<String,dynamic>>> _disbursements() async=>List<Map<String,dynamic>>.from(await supabase.from('cash_loan_disbursement_requests').select().eq('customer_id',uid).order('created_at',ascending:false));
+  Future<void> _refresh() async{setState(_load);await Future.wait([account,applications,disbursements,savingsEligible]);}
+
   Future<void> _apply() async{
     final company=TextEditingController(),street=TextEditingController(),rt=TextEditingController(),kel=TextEditingController(),kec=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
     String occupation='Karyawan';
-    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
-      title:const Text('Form Pengajuan Pinjaman'),
-      content:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        DropdownButtonFormField<String>(value:occupation,decoration:const InputDecoration(labelText:'Pekerjaan'),items:const [DropdownMenuItem(value:'Karyawan',child:Text('Karyawan')),DropdownMenuItem(value:'Usaha',child:Text('Usaha'))],onChanged:(v)=>setDialog(()=>occupation=v??'Karyawan')),
-        TextField(controller:company,decoration:const InputDecoration(labelText:'Nama Perusahaan / Nama Usaha')),
-        const SizedBox(height:10),const Align(alignment:Alignment.centerLeft,child:Text('Alamat perusahaan',style:TextStyle(fontWeight:FontWeight.w800))),
-        TextField(controller:street,decoration:const InputDecoration(labelText:'Nama jalan')),
-        TextField(controller:rt,decoration:const InputDecoration(labelText:'RT/RW')),
-        TextField(controller:kel,decoration:const InputDecoration(labelText:'Kelurahan')),
-        TextField(controller:kec,decoration:const InputDecoration(labelText:'Kecamatan')),
-        TextField(controller:city,decoration:const InputDecoration(labelText:'Kota')),
-        TextField(controller:postal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Kode pos')),
-      ]))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ajukan sekarang'))],
+    int currentStep=0;
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>Dialog(
+      child:SizedBox(width:520,height:560,child:Column(children:[
+        const Padding(padding:EdgeInsets.fromLTRB(20,18,20,0),child:Align(alignment:Alignment.centerLeft,child:Text('Form Pengajuan dan Verifikasi Pinjaman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)))),
+        Expanded(child:SingleChildScrollView(child:Stepper(
+          type:StepperType.horizontal,currentStep:currentStep,
+          onStepContinue:(){
+            if(currentStep==0){
+              if(company.text.trim().isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Nama perusahaan atau usaha wajib diisi.')));return;}
+              setDialog(()=>currentStep=1);
+            }else{
+              if(street.text.trim().isEmpty||rt.text.trim().isEmpty||kel.text.trim().isEmpty||kec.text.trim().isEmpty||city.text.trim().isEmpty||postal.text.trim().isEmpty){
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Lengkapi seluruh alamat perusahaan atau usaha.')));return;
+              }
+              Navigator.pop(ctx,true);
+            }
+          },
+          onStepCancel:()=>currentStep==0?Navigator.pop(ctx,false):setDialog(()=>currentStep=0),
+          controlsBuilder:(ctx,details)=>Padding(padding:const EdgeInsets.only(top:12),child:Row(children:[
+            FilledButton(onPressed:details.onStepContinue,child:Text(currentStep==1?'Ajukan sekarang':'Lanjut')),
+            const SizedBox(width:8),TextButton(onPressed:details.onStepCancel,child:Text(currentStep==0?'Batal':'Kembali')),
+          ])),
+          steps:[
+            Step(isActive:currentStep>=0,title:const Text('Pekerjaan'),content:Column(children:[
+              DropdownButtonFormField<String>(value:occupation,decoration:const InputDecoration(labelText:'Pekerjaan'),items:const [
+                DropdownMenuItem(value:'Karyawan',child:Text('Karyawan')),
+                DropdownMenuItem(value:'Usaha',child:Text('Usaha')),
+              ],onChanged:(v)=>setDialog(()=>occupation=v??'Karyawan')),
+              TextField(controller:company,decoration:const InputDecoration(labelText:'Nama Perusahaan / Nama Usaha')),
+            ])),
+            Step(isActive:currentStep>=1,title:const Text('Alamat'),content:Column(children:[
+              TextField(controller:street,decoration:const InputDecoration(labelText:'Nama jalan')),
+              TextField(controller:rt,decoration:const InputDecoration(labelText:'RT/RW')),
+              TextField(controller:kel,decoration:const InputDecoration(labelText:'Kelurahan')),
+              TextField(controller:kec,decoration:const InputDecoration(labelText:'Kecamatan')),
+              TextField(controller:city,decoration:const InputDecoration(labelText:'Kota')),
+              TextField(controller:postal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Kode pos')),
+            ])),
+          ],
+        ))),
+      ])),
     )));
     if(ok==true){try{
-      if(company.text.trim().isEmpty||street.text.trim().isEmpty||rt.text.trim().isEmpty||kel.text.trim().isEmpty||kec.text.trim().isEmpty||city.text.trim().isEmpty||postal.text.trim().isEmpty)throw Exception('Lengkapi seluruh data pekerjaan dan alamat perusahaan.');
       await supabase.from('cash_loan_applications').insert({
-        'customer_id':uid,'requested_amount':1,'tenor_months':1,'purpose':'Pengajuan penetapan limit pinjaman',
+        'customer_id':uid,'purpose':'Pengajuan verifikasi pekerjaan dan penetapan limit pinjaman',
         'occupation_type':occupation,'company_name':company.text.trim(),'company_street':street.text.trim(),
         'company_rt_rw':rt.text.trim(),'company_kelurahan':kel.text.trim(),'company_kecamatan':kec.text.trim(),
         'company_city':city.text.trim(),'company_postal_code':postal.text.trim(),'status':'submitted'
       });
-      if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan dikirim ke Admin.')));}
+      if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Data pengajuan berhasil dikirim kepada Admin untuk diperiksa dan penetapan limit.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
     for(final x in [company,street,rt,kel,kec,city,postal]){x.dispose();}
   }
-  Future<void> _disburse(Map<String,dynamic>? a) async{
+
+  Future<void> _disburse(Map<String,dynamic>? a,Map<String,dynamic> application) async{
     final limit=(a?['cash_loan_limit'] as num?)??0,used=(a?['cash_loan_used'] as num?)??0,available=(limit-used).clamp(0,double.infinity);
-    final amount=TextEditingController(),bank=TextEditingController(),owner=TextEditingController(),number=TextEditingController();int duration=1;
+    final amount=TextEditingController(),bank=TextEditingController(),owner=TextEditingController(),number=TextEditingController();
+    int duration=1;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
       title:const Text('Form Pencairan Pinjaman'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Text('Sisa limit: '+money(available)),TextField(controller:amount,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal pencairan (Rp)')),
-        DropdownButtonFormField<int>(value:duration,decoration:const InputDecoration(labelText:'Durasi pinjaman'),items:const [1,3,6,12].map((v)=>DropdownMenuItem(value:v,child:Text('$v bulan'))).toList(),onChanged:(v)=>setDialog(()=>duration=v??1)),
-        TextField(controller:bank,decoration:const InputDecoration(labelText:'Nama bank')),TextField(controller:owner,decoration:const InputDecoration(labelText:'Nama rekening')),
+        Text('Sisa limit tersedia: '+money(available)),
+        TextField(controller:amount,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal pencairan (Rp)')),
+        DropdownButtonFormField<int>(value:duration,decoration:const InputDecoration(labelText:'Durasi pinjaman'),items:const [
+          DropdownMenuItem(value:1,child:Text('1 bulan')),
+          DropdownMenuItem(value:3,child:Text('3 bulan')),
+          DropdownMenuItem(value:6,child:Text('6 bulan')),
+        ],onChanged:(v)=>setDialog(()=>duration=v??1)),
+        TextField(controller:bank,decoration:const InputDecoration(labelText:'Nama bank')),
+        TextField(controller:owner,decoration:const InputDecoration(labelText:'Nama rekening')),
         TextField(controller:number,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nomor rekening')),
-        const Text('Bunga pinjaman 3%.',style:TextStyle(fontWeight:FontWeight.w700)),
+        const Padding(padding:EdgeInsets.only(top:12),child:Text('Bunga pinjaman 3%.',style:TextStyle(fontWeight:FontWeight.w700))),
       ])),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Cairkan'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ajukan pencairan'))],
     )));
     if(ok==true){try{
       final value=double.parse(amount.text.replaceAll(RegExp(r'[^0-9.]'),''));
       if(value<=0||value>available)throw Exception('Nominal pencairan melebihi sisa limit.');
       if(bank.text.trim().isEmpty||owner.text.trim().isEmpty||number.text.trim().isEmpty)throw Exception('Lengkapi data rekening.');
-      await supabase.from('cash_loan_applications').insert({
-        'customer_id':uid,'requested_amount':value,'disbursed_amount':value,'tenor_months':duration,'duration_months':duration,
-        'interest_rate':3,'bank_name':bank.text.trim(),'bank_account_name':owner.text.trim(),'bank_account_number':number.text.trim(),
-        'purpose':'Permintaan pencairan pinjaman','status':'disbursement_requested'
+      await supabase.from('cash_loan_disbursement_requests').insert({
+        'customer_id':uid,'application_id':application['id'],'amount':value,'tenor_months':duration,
+        'interest_rate':3,'bank_name':bank.text.trim(),'bank_account_name':owner.text.trim(),
+        'bank_account_number':number.text.trim(),'status':'requested'
       });
-      if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan pencairan dikirim kepada Admin.')));}
+      if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan pencairan dikirim kepada Admin untuk diproses.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
     for(final x in [amount,bank,owner,number]){x.dispose();}
   }
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Pinjaman')),body:RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.all(16),children:[
-    FutureBuilder<bool>(future:savingsEligible,builder:(ctx,elig){
-      if(elig.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
-      if(elig.hasError)return const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Status transaksi simpanan belum dapat diperiksa. Tarik layar untuk mencoba lagi.')));
-      if(elig.data!=true)return const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('Saat ini anda belum melakukan transaksi simpanan, Lakukan transaksi simpanan untuk membuka fitur pinjaman.')));
-      return FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(ctx,apps){
-        final rows=apps.data??[],latest=rows.isEmpty?null:rows.first;
-        final approved=latest?['status']=='approved',pending=latest?['status']=='submitted'||latest?['status']=='reviewing'||latest?['status']=='disbursement_requested';
-        return FutureBuilder<Map<String,dynamic>?>(future:account,builder:(ctx,snap){
-          final limit=(snap.data?['cash_loan_limit'] as num?)??0,used=(snap.data?['cash_loan_used'] as num?)??0,available=(limit-used).clamp(0,double.infinity);
-          final label=approved&&available>0?'Cairkan pinjaman':pending?'Pengajuan sedang diproses':approved?'Menunggu penetapan limit':'Ajukan pinjaman';
-          return Card(color:const Color(0xFF17345D),child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            const Text('LIMIT PINJAMAN',style:TextStyle(color:Colors.white70)),const SizedBox(height:8),
-            Text(money(available),style:const TextStyle(color:Colors.white,fontSize:27,fontWeight:FontWeight.bold)),
-            const SizedBox(height:10),SizedBox(width:double.infinity,child:FilledButton(
-              onPressed:apps.connectionState!=ConnectionState.done||snap.connectionState!=ConnectionState.done||pending?null:approved&&available>0?()=>_disburse(snap.data):approved?null:()=>_apply(),
-              child:Text(label))),
-          ])));
+
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('Pinjaman')),
+    body:RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.all(16),children:[
+      FutureBuilder<bool>(future:savingsEligible,builder:(ctx,elig){
+        if(elig.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+        if(elig.hasError)return const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Status transaksi simpanan belum dapat diperiksa. Tarik layar untuk mencoba lagi.')));
+        if(elig.data!=true)return const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('Saat ini anda belum melakukan transaksi simpanan, Lakukan transaksi simpanan untuk membuka fitur pinjaman.')));
+        return FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(ctx,apps){
+          final rows=apps.data??[],latest=rows.isEmpty?null:rows.first;
+          final approved=latest?['status']=='approved';
+          final pendingApplication=latest?['status']=='submitted'||latest?['status']=='reviewing';
+          return FutureBuilder<Map<String,dynamic>?>(future:account,builder:(ctx,snap){
+            return FutureBuilder<List<Map<String,dynamic>>>(future:disbursements,builder:(ctx,draws){
+              final limit=(snap.data?['cash_loan_limit'] as num?)??0,used=(snap.data?['cash_loan_used'] as num?)??0,available=(limit-used).clamp(0,double.infinity);
+              final pendingDisbursement=(draws.data??[]).any((x)=>x['status']=='requested');
+              final label=pendingApplication?'Pengajuan sedang diperiksa':pendingDisbursement?'Menunggu persetujuan pencairan':approved&&available>0?'Cairkan pinjaman':approved?'Limit belum tersedia':'Ajukan pinjaman';
+              final loading=apps.connectionState!=ConnectionState.done||snap.connectionState!=ConnectionState.done||draws.connectionState!=ConnectionState.done;
+              return Card(color:const Color(0xFF17345D),child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                const Text('LIMIT PINJAMAN',style:TextStyle(color:Colors.white70)),
+                const SizedBox(height:8),
+                Text(money(available),style:const TextStyle(color:Colors.white,fontSize:27,fontWeight:FontWeight.bold)),
+                const SizedBox(height:10),
+                SizedBox(width:double.infinity,child:FilledButton(
+                  onPressed:loading||pendingApplication||pendingDisbursement||approved&&available<=0?null:approved?()=>_disburse(snap.data,latest!):()=>_apply(),
+                  child:Text(label))),
+              ])));
+            });
+          });
         });
-      });
-    }),
-    const SizedBox(height:16),const Text('Riwayat Pengajuan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
-    FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(ctx,snap){
-      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
-      if(snap.hasError)return const Text('Riwayat gagal dimuat.');
-      final rows=snap.data??[];if(rows.isEmpty)return const Text('Belum ada pengajuan pinjaman.');
-      return Column(children:rows.map((r){final done=r['status']=='disbursed'||r['status']=='completed';final dur=r['duration_months']??r['tenor_months']??'-';
-        return Card(child:ListTile(title:Text(done?money(r['disbursed_amount']??r['requested_amount']):'Pengajuan pinjaman'),
-          subtitle:Text('Pekerjaan: '+(r['occupation_type']??'-').toString()+' • '+(r['company_name']??'-').toString()+'\\nDurasi: '+(r['duration_months']!=null?dur.toString()+' bulan':'Belum ditentukan')+'\\nBunga: 3% • Status: '+(r['status']=='disbursement_requested'?'Menunggu pencairan':r['status']=='submitted'?'Menunggu persetujuan':r['status'].toString())+(r['admin_note'].toString().isEmpty?'':'\\n'+r['admin_note'].toString())),isThreeLine:true));
-      }).toList());
-    }),
-  ])));
+      }),
+      const SizedBox(height:16),
+      const Text('Riwayat Pengajuan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+      FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(ctx,snap){
+        if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+        if(snap.hasError)return const Text('Riwayat pengajuan gagal dimuat.');
+        final rows=snap.data??[];if(rows.isEmpty)return const Text('Belum ada pengajuan pinjaman.');
+        return Column(children:rows.map((r)=>Card(child:ListTile(
+          title:Text((r['company_name']??'Pengajuan penetapan limit').toString()),
+          subtitle:Text('Pekerjaan: '+(r['occupation_type']??'-').toString()+'\\nAlamat: '+(r['company_street']??'-').toString()+', RT/RW '+(r['company_rt_rw']??'-').toString()+', '+(r['company_kelurahan']??'-').toString()+', '+(r['company_kecamatan']??'-').toString()+', '+(r['company_city']??'-').toString()+' '+(r['company_postal_code']??'-').toString()+'\\nStatus: '+r['status'].toString()+(r['admin_note'].toString().isEmpty?'':'\\nCatatan Admin: '+r['admin_note'].toString())),
+          isThreeLine:true,
+        ))).toList());
+      }),
+      const SizedBox(height:16),
+      const Text('Riwayat Pencairan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+      FutureBuilder<List<Map<String,dynamic>>>(future:disbursements,builder:(ctx,snap){
+        if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+        if(snap.hasError)return const Text('Riwayat pencairan gagal dimuat.');
+        final rows=snap.data??[];if(rows.isEmpty)return const Text('Belum ada pencairan pinjaman.');
+        return Column(children:rows.map((r)=>Card(child:ListTile(
+          title:Text(money(r['amount'])),
+          subtitle:Text('Durasi: '+r['tenor_months'].toString()+' bulan\\nBunga: 3%\\nBank: '+r['bank_name'].toString()+' • '+r['bank_account_name'].toString()+' • '+r['bank_account_number'].toString()+'\\nStatus: '+r['status'].toString()+(r['admin_note'].toString().isEmpty?'':'\\nCatatan Admin: '+r['admin_note'].toString())),
+          isThreeLine:true,
+        ))).toList());
+      }),
+    ])));
 }
 
 // Admin now includes provider-paid wallet top-ups in the finance history.
