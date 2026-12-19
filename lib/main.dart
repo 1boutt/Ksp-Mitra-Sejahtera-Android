@@ -3392,8 +3392,7 @@ class ProductDetailPage extends StatelessWidget {
   final bool verified;
   const ProductDetailPage({super.key,required this.product,required this.verified});
   @override Widget build(BuildContext context){
-    final specs=product['specifications'] is Map?Map<String,dynamic>.from(product['specifications'] as Map):<String,dynamic>{};
-    final description=(product['description']??'Spesifikasi produk belum tersedia.').toString();
+    final description=(product['description']??'Informasi produk belum tersedia.').toString();
     return Scaffold(
       appBar:AppBar(title:const Text('Detail Produk')),
       body:ListView(padding:const EdgeInsets.all(16),children:[
