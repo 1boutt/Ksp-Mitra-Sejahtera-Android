@@ -4924,6 +4924,10 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     ));
   }
   Future<void> _request(String type) async{
+    if(type=='topup'){
+      final resumed=await _resumePendingTipzyTopup();
+      if(resumed)return;
+    }
     final amount=TextEditingController(),method=TextEditingController(text:'Transfer Bank'),ref=TextEditingController(),bank=TextEditingController(),owner=TextEditingController(),number=TextEditingController();
     final ok=await showDialog<bool>(context:context,builder:(ctx){
       if(type=='topup'){
@@ -4965,6 +4969,64 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
     for(final c in [amount,method,ref,bank,owner,number]){c.dispose();}
   }
+  Future<bool> _resumePendingTipzyTopup() async {
+    try {
+      final pending=await supabase.from('member_wallet_topup_transactions')
+        .select('*').eq('customer_id',uid).inFilter('status',['pending','creating'])
+        .order('created_at',ascending:false).limit(1).maybeSingle();
+      if(pending==null)return false;
+      var tx=Map<String,dynamic>.from(pending);
+      final id=(tx['id']??'').toString();
+      if(id.isEmpty)return false;
+      if((tx['tipzy_transaction_id']??'').toString().isNotEmpty){
+        try{
+          await supabase.functions.invoke('ksp-tipzy-check-topup-status',body:{'transaction_id':id});
+          final refreshed=await supabase.from('member_wallet_topup_transactions').select('*')
+            .eq('id',id).eq('customer_id',uid).maybeSingle();
+          if(refreshed!=null)tx=Map<String,dynamic>.from(refreshed);
+        }catch(error){debugPrint('Resume Tipzy topup status check failed: $error');}
+      }
+      final status=(tx['status']??'').toString().toLowerCase();
+      if(status=='paid'){
+        if(mounted){
+          await _refresh();
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Top up sebelumnya sudah berhasil dikonfirmasi.')));
+        }
+        return true;
+      }
+      if(status=='expired'||status=='cancelled'||status=='failed')return false;
+      final expiry=DateTime.tryParse((tx['expires_at']??'').toString());
+      if(expiry!=null&&expiry.isBefore(DateTime.now().toUtc()))return false;
+      if(status=='creating'&&(tx['payment_url']==null||tx['payment_url'].toString().isEmpty)){
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pembayaran sebelumnya masih sedang disiapkan. Tunggu sebentar lalu coba periksa kembali.')));
+        return true;
+      }
+      if(mounted)await _openTipzyTopupCheckout(tx);
+      return true;
+    }catch(error){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembayaran sebelumnya belum dapat dimuat: $error')));
+      return true;
+    }
+  }
+
+  Future<void> _openTipzyTopupCheckout(Map<String,dynamic> tx) async {
+    final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
+    final fallback=Uri.tryParse((tx['payment_url']??'').toString());
+    final redirect=Uri.tryParse((tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString());
+    final channel=(tx['payment_channel']??'').toString();
+    final label=(instructions['payment_channel_label']??channel).toString();
+    await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
+      walletTopup:true,transactionNumber:tx['transaction_number']?.toString(),transactionId:tx['id'].toString(),
+      channelLabel:label,amountLabel:money(instructions['payment_total_idr']??tx['amount']),
+      qrString:tx['qr_string']?.toString(),virtualAccountNumber:tx['virtual_account_number']?.toString(),paymentCode:tx['payment_code']?.toString(),
+      redirectUrl:redirect!=null&&redirect.scheme=='https'&&redirect.host.isNotEmpty?redirect.toString():null,
+      fallbackCheckoutUrl:fallback!=null&&fallback.scheme=='https'&&fallback.host.isNotEmpty?fallback.toString():null,
+      instrumentType:instructions['instrument_type']?.toString(),expiresAt:tx['expires_at']?.toString(),
+      onChangePaymentMethod:()=>Future<void>.value(),
+    )));
+    if(mounted)await _refresh();
+  }
+
   Future<void> _showTipzyTopupChooser(int amount) async {
     try {
       final response=await supabase.functions.invoke('ksp-tipzy-payment-channels',body:{});
@@ -5001,17 +5063,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
       final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
       final fallback=Uri.tryParse((tx['payment_url']??'').toString());
       final redirect=Uri.tryParse((tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString());
-      await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
-        walletTopup:true,transactionNumber:tx['transaction_number']?.toString(),transactionId:tx['id'].toString(),
-        channelLabel:(instructions['payment_channel_label']??selected['label']??selected['code']).toString(),
-        amountLabel:money(instructions['payment_total_idr']??tx['amount']??amount),
-        qrString:tx['qr_string']?.toString(),virtualAccountNumber:tx['virtual_account_number']?.toString(),paymentCode:tx['payment_code']?.toString(),
-        redirectUrl:redirect!=null&&redirect.scheme=='https'&&redirect.host.isNotEmpty?redirect.toString():null,
-        fallbackCheckoutUrl:fallback!=null&&fallback.scheme=='https'&&fallback.host.isNotEmpty?fallback.toString():null,
-        instrumentType:instructions['instrument_type']?.toString(),expiresAt:tx['expires_at']?.toString(),
-        onChangePaymentMethod:()=>_showTipzyTopupChooser(amount),
-      )));
-      if(mounted)await _refresh();
+      await _openTipzyTopupCheckout(tx);
     }catch(e){
       if(mounted){
         if(Navigator.of(context,rootNavigator:true).canPop())_hideTopupLoading();
