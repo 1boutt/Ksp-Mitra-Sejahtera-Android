@@ -1913,7 +1913,6 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       Container(height:215,padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF26365A),Color(0xFF9D526A),Color(0xFFEF8A68)]),borderRadius:BorderRadius.circular(23)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(padding:const EdgeInsets.symmetric(horizontal:13,vertical:9),decoration:BoxDecoration(color:gold,borderRadius:BorderRadius.circular(25)),child:const Text('LAYANAN ANGGOTA',style:TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF432B14)))),const Spacer(),const Text('Bersama membangun kesejahteraan anggota.',style:TextStyle(fontSize:22,height:1.15,fontWeight:FontWeight.w900,color:Colors.white)),const SizedBox(height:8),const Text('Ajukan pinjaman, pantau pembayaran, dan dapatkan informasi layanan koperasi dalam satu aplikasi.',style:TextStyle(fontSize:12.5,color:Colors.white))])),
       const SizedBox(height:20),
       GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:3,mainAxisSpacing:15,crossAxisSpacing:8,childAspectRatio:.95,children:[
-        quick(Icons.account_balance_wallet_outlined,'Saldo',red,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
         quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
         quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),()=>_goTab(2)),
         quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false)))),
@@ -1933,7 +1932,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     const Text('Aktivitas',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Color(0xFF172B50))),
     const SizedBox(height:12),
     _homeTile(Icons.payments_outlined,'Pinjaman','Ajukan dan pantau layanan pinjaman',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
-    _homeTile(Icons.savings_outlined,'Saldo Tabungan','Lihat saldo dan riwayat simpanan',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
+    _homeTile(Icons.savings_outlined,'Simpanan','Lihat saldo dan riwayat simpanan',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
     _homeTile(Icons.badge_outlined,'Kartu Anggota','Lihat kartu keanggotaan koperasi',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
     _homeTile(Icons.receipt_long_outlined,'Riwayat Pembayaran','Tagihan dan kuitansi',()=>_goTab(7)),
     _homeTile(Icons.notifications_outlined,'Notifikasi','Informasi koperasi',()=>_goTab(8)),
@@ -1954,7 +1953,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     const SizedBox(height:16),
     FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
       final row=snap.data; final status=(row?['status']??'belum').toString();
-      if(status=='approved')return Card(color:Colors.green.shade50,child:const ListTile(leading:Icon(Icons.verified,color:Colors.green,size:30),title:Text('Data Anda telah terverifikasi'),subtitle:Text('Silakan pilih produk untuk melanjutkan.')));
+      if(status=='approved')return Card(color:Colors.green.shade50,child:const ListTile(leading:Icon(Icons.verified,color:Colors.green,size:30),title:Text('Selamat pengajuan anda sebagai anggota telah di verifikasi'),subtitle:Text('Kini anda dapat mengakses layanan kami.')));
       if(status=='pending'||status=='reviewing')return const Card(child:ListTile(leading:Icon(Icons.hourglass_top,color:Colors.orange),title:Text('Verifikasi sedang diproses'),subtitle:Text('Tim Admin sedang memeriksa data Anda.')));
       return Card(child:ListTile(leading:const Icon(Icons.info_outline),title:Text(status=='rejected'?'Data perlu diperbaiki':'Mulai pengajuan Anda'),subtitle:Text(status=='rejected'?(row?['admin_note']??'Silakan periksa kembali data Anda.').toString():'Isi pengajuan data diri agar dapat memilih produk.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))));
     }),
@@ -1973,7 +1972,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     final status=(row['status']??'pending').toString();
     final approved=status=='approved', rejected=status=='rejected';
     return ListView(padding:const EdgeInsets.all(18),children:[
-      Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[Icon(approved?Icons.verified:rejected?Icons.error_outline:Icons.hourglass_top,color:approved?Colors.green:rejected?Colors.red:Colors.orange,size:48),const SizedBox(height:8),Text(approved?'Data Anda telah terverifikasi dan disetujui':rejected?'Data perlu diperbaiki':'Pengajuan sedang diverifikasi',style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold),textAlign:TextAlign.center),const SizedBox(height:8),Text(approved?'Silakan pilih produk untuk melanjutkan.':(row['admin_note']??'Admin sedang melakukan pemeriksaan data.').toString(),textAlign:TextAlign.center)]))),
+      Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[Icon(approved?Icons.verified:rejected?Icons.error_outline:Icons.hourglass_top,color:approved?Colors.green:rejected?Colors.red:Colors.orange,size:48),const SizedBox(height:8),Text(approved?'Selamat pengajuan anda sebagai anggota telah di verifikasi':rejected?'Data perlu diperbaiki':'Pengajuan sedang diverifikasi',style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold),textAlign:TextAlign.center),const SizedBox(height:8),Text(approved?'Kini anda dapat mengakses layanan kami.':(row['admin_note']??'Admin sedang melakukan pemeriksaan data.').toString(),textAlign:TextAlign.center)]))),
       ListTile(title:const Text('Nama lengkap'),subtitle:Text(row['full_name'].toString())),
       ListTile(title:const Text('Nomor HP'),subtitle:Text(row['phone'].toString())),
       ListTile(title:const Text('Status'),subtitle:Text(status.toUpperCase())),
