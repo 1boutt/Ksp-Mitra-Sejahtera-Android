@@ -4242,22 +4242,22 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           if(photo.isNotEmpty&&!pics.containsKey(photo))throw Exception('Foto $photo tidak ditemukan dalam ZIP');
           data.add({'brand':brand,'category':cCategory<0||val(row,cCategory).isEmpty?brand:val(row,cCategory),'model':name,'sku':cSku<0||val(row,cSku).isEmpty?null:val(row,cSku),'description':cDesc<0?'':val(row,cDesc),'cash_price':price,'compare_at_price':cCompare<0||val(row,cCompare).isEmpty?null:_bulkNumber(val(row,cCompare)),'down_payment':_bulkNumber(val(row,cDp)),'monthly_flat_interest':_bulkNumber(val(row,cRate)),'available_tenors':[3,6,9,12,18,24],'stock':_bulkNumber(val(row,cStock)).round(),'image_path':null,'specifications':{'bulk_import':true},'is_active':true});
           if(photo.isNotEmpty)photoRows[data.length-1]=photo;groups[brand]=(groups[brand]??0)+1;
-        }catch(e){errors.add('Baris \${i+1}: \${e.toString().replaceFirst('Exception: ','')}');}
+        }catch(e){errors.add('Baris ${i+1}: ${e.toString().replaceFirst('Exception: ','')}');}
       }
-      if(data.isEmpty)throw Exception('Tidak ada produk valid. \${errors.take(3).join(' • ')}');
+      if(data.isEmpty)throw Exception('Tidak ada produk valid. ${errors.take(3).join(' • ')}');
       if(data.length>500)throw Exception('Maksimal 500 produk per upload.');
       if(!mounted)return;
-      final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Periksa Upload Massal'),content:SizedBox(width:420,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('\${data.length} produk siap disimpan.'),...groups.entries.map((e)=>Text('\${e.key}: \${e.value} produk')),Text('\${photoRows.length} foto dipasangkan dari ZIP.'),if(errors.isNotEmpty)Text('\${errors.length} baris dilewati: \${errors.take(4).join(' • ')}',style:const TextStyle(color:Colors.deepOrange,fontSize:12))]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))]));
+      final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Periksa Upload Massal'),content:SizedBox(width:420,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('${data.length} produk siap disimpan.'),...groups.entries.map((e)=>Text('${e.key}: ${e.value} produk')),Text('${photoRows.length} foto dipasangkan dari ZIP.'),if(errors.isNotEmpty)Text('${errors.length} baris dilewati: ${errors.take(4).join(' • ')}',style:const TextStyle(color:Colors.deepOrange,fontSize:12))]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))]));
       if(yes!=true)return;
       showDialog<void>(context:context,barrierDismissible:false,builder:(_)=>const AlertDialog(content:Row(children:[CircularProgressIndicator(),SizedBox(width:14),Expanded(child:Text('Mengunggah produk...'))])));
       final uploaded=<String>[];
       try{
-        for(final entry in photoRows.entries){final name=entry.value,ext=name.split('.').last,bytes=Uint8List.fromList(pics[name]!);final path='bulk/\${supabase.auth.currentUser!.id}/\${DateTime.now().millisecondsSinceEpoch}_\${entry.key}.$ext';await supabase.storage.from('product-images').uploadBinary(path,bytes,fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));uploaded.add(path);data[entry.key]['image_path']=path;}
+        for(final entry in photoRows.entries){final name=entry.value,ext=name.split('.').last,bytes=Uint8List.fromList(pics[name]!);final path='bulk/${supabase.auth.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}_${entry.key}.$ext';await supabase.storage.from('product-images').uploadBinary(path,bytes,fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));uploaded.add(path);data[entry.key]['image_path']=path;}
         await supabase.from('products').insert(data);
         if(mounted)Navigator.of(context,rootNavigator:true).pop();
-        if(mounted){setState(()=>products=loadProducts());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('\${data.length} produk berhasil ditambahkan ke kelompok merek masing-masing.')));}
+        if(mounted){setState(()=>products=loadProducts());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${data.length} produk berhasil ditambahkan ke kelompok merek masing-masing.')));}
       }catch(e){if(uploaded.isNotEmpty){try{await supabase.storage.from('product-images').remove(uploaded);}catch(_){}}if(mounted)Navigator.of(context,rootNavigator:true).pop();rethrow;}
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Upload massal gagal: \${e.toString().replaceFirst('Exception: ','')}')));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Upload massal gagal: ${e.toString().replaceFirst('Exception: ','')}')));}
   }
 
   Future<void> addProduct([Map<String,dynamic>? existing]) async {
