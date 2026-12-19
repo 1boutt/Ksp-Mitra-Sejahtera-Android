@@ -5,7 +5,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'dart:typed_data';
 import 'package:archive/archive.dart';
-import 'package:excel/excel.dart';
+import 'package:excel/excel.dart' as xlsx;
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
@@ -2064,7 +2064,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       if(response.status>=400||response.data is! Map) throw Exception('Metode pembayaran belum dapat dimuat.');
       status=Map<String,dynamic>.from(response.data as Map);
     } catch(e) {
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));
       return;
     }
     if(!mounted)return;
@@ -2123,7 +2123,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         onChangePaymentMethod:()=>_showCashPurchasePaymentChooser(orderId),
       )));
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui setelah konfirmasi Tipzy diterima.')));
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
 
   Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap}) {
@@ -2783,7 +2783,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     } on PostgrestException catch(e) {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembayaran belum dapat dibuat: ${e.message}')));
     } catch(e) {
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembayaran belum dapat dibuat: ${e.toString().replaceFirst('Exception: ','')}')));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembayaran belum dapat dibuat: ${e.toString().replaceFirst("Exception: ","")}')));
     }
   }
 
@@ -2804,7 +2804,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>DanaCheckoutPage(checkoutUri:uri)));
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Anda kembali dari halaman DANA. Status pembayaran akan diperbarui setelah notifikasi DANA diterima.')));
     }catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));
     }
   }
 
@@ -2861,7 +2861,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       )));
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui otomatis setelah Tipzy mengirim konfirmasi.')));
     }catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));
     }
   }
 
@@ -2872,7 +2872,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       final response=await supabase.functions.invoke('payment-method-status',body:{});
       if(response.status>=400||response.data is! Map) throw Exception('Status metode pembayaran belum dapat diperiksa.');
       status=Map<String,dynamic>.from(response.data as Map);
-    } catch(e) { statusError=e.toString().replaceFirst('Exception: ',''); }
+    } catch(e) { statusError=e.toString().replaceFirst("Exception: ",""); }
     if(!mounted)return;
     final dana=Map<String,dynamic>.from(status['dana'] is Map?status['dana'] as Map:<String,dynamic>{});
     final tipzy=Map<String,dynamic>.from(status['tipzy'] is Map?status['tipzy'] as Map:<String,dynamic>{});
@@ -4219,7 +4219,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       PlatformFile? xlsx,zip;
       for(final f in pick.files){if(f.name.toLowerCase().endsWith('.xlsx'))xlsx=f;if(f.name.toLowerCase().endsWith('.zip'))zip=f;}
       if(xlsx==null)throw Exception('Pilih file Excel .xlsx. ZIP foto dapat dipilih bersamaan.');
-      final book=Excel.decodeBytes(xlsx.bytes!);
+      final book=xlsx.Excel.decodeBytes(xlsx.bytes!);
       if(book.tables.isEmpty)throw Exception('Sheet Excel tidak ditemukan.');
       final sheet=book.tables[book.tables.keys.first]!;
       if(sheet.rows.length<2)throw Exception('Belum ada data produk di Excel.');
@@ -4242,12 +4242,12 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           if(photo.isNotEmpty&&!pics.containsKey(photo))throw Exception('Foto $photo tidak ditemukan dalam ZIP');
           data.add({'brand':brand,'category':cCategory<0||val(row,cCategory).isEmpty?brand:val(row,cCategory),'model':name,'sku':cSku<0||val(row,cSku).isEmpty?null:val(row,cSku),'description':cDesc<0?'':val(row,cDesc),'cash_price':price,'compare_at_price':cCompare<0||val(row,cCompare).isEmpty?null:_bulkNumber(val(row,cCompare)),'down_payment':_bulkNumber(val(row,cDp)),'monthly_flat_interest':_bulkNumber(val(row,cRate)),'available_tenors':[3,6,9,12,18,24],'stock':_bulkNumber(val(row,cStock)).round(),'image_path':null,'specifications':{'bulk_import':true},'is_active':true});
           if(photo.isNotEmpty)photoRows[data.length-1]=photo;groups[brand]=(groups[brand]??0)+1;
-        }catch(e){errors.add('Baris ${i+1}: ${e.toString().replaceFirst('Exception: ','')}');}
+        }catch(e){errors.add('Baris ${i+1}: ${e.toString().replaceFirst("Exception: ","")}');}
       }
-      if(data.isEmpty)throw Exception('Tidak ada produk valid. ${errors.take(3).join(' • ')}');
+      if(data.isEmpty)throw Exception('Tidak ada produk valid. ${errors.take(3).join(" • ")}');
       if(data.length>500)throw Exception('Maksimal 500 produk per upload.');
       if(!mounted)return;
-      final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Periksa Upload Massal'),content:SizedBox(width:420,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('${data.length} produk siap disimpan.'),...groups.entries.map((e)=>Text('${e.key}: ${e.value} produk')),Text('${photoRows.length} foto dipasangkan dari ZIP.'),if(errors.isNotEmpty)Text('${errors.length} baris dilewati: ${errors.take(4).join(' • ')}',style:const TextStyle(color:Colors.deepOrange,fontSize:12))]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))]));
+      final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Periksa Upload Massal'),content:SizedBox(width:420,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('${data.length} produk siap disimpan.'),...groups.entries.map((e)=>Text('${e.key}: ${e.value} produk')),Text('${photoRows.length} foto dipasangkan dari ZIP.'),if(errors.isNotEmpty)Text('${errors.length} baris dilewati: ${errors.take(4).join(" • ")}',style:const TextStyle(color:Colors.deepOrange,fontSize:12))]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))]));
       if(yes!=true)return;
       showDialog<void>(context:context,barrierDismissible:false,builder:(_)=>const AlertDialog(content:Row(children:[CircularProgressIndicator(),SizedBox(width:14),Expanded(child:Text('Mengunggah produk...'))])));
       final uploaded=<String>[];
@@ -4257,7 +4257,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         if(mounted)Navigator.of(context,rootNavigator:true).pop();
         if(mounted){setState(()=>products=loadProducts());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${data.length} produk berhasil ditambahkan ke kelompok merek masing-masing.')));}
       }catch(e){if(uploaded.isNotEmpty){try{await supabase.storage.from('product-images').remove(uploaded);}catch(_){}}if(mounted)Navigator.of(context,rootNavigator:true).pop();rethrow;}
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Upload massal gagal: ${e.toString().replaceFirst('Exception: ','')}')));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Upload massal gagal: ${e.toString().replaceFirst("Exception: ","")}')));}
   }
 
   Future<void> addProduct([Map<String,dynamic>? existing]) async {
@@ -5075,7 +5075,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
       }
       if(mounted)await _openTipzyTopupCheckout(tx);
     }catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));
     }
   }
   Future<void> _request(String type) async{
@@ -5175,7 +5175,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     }catch(e){
       if(mounted){
         if(Navigator.of(context,rootNavigator:true).canPop())_hideTopupLoading();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));
       }
     }
   }
@@ -5335,7 +5335,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
           'company_postal_code':postal.text.trim(),'status':'submitted'
         });
         if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan berhasil dikirim untuk diperiksa.')));}
-      }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pengajuan gagal dikirim: '+e.toString().replaceFirst('Exception: ',''))));}
+      }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pengajuan gagal dikirim: '+e.toString().replaceFirst("Exception: ",""))));}
     }
     for(final x in [salary,company,street,rt,kel,kec,city,postal]){x.dispose();}
   }
@@ -5365,7 +5365,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
       if(!mounted)return;
       Navigator.pop(sheetContext);await _refresh();
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pembayaran angsuran berhasil.')));
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
 
   Future<void> _disburse(Map<String,dynamic>? a,Map<String,dynamic> application) async {
@@ -5401,7 +5401,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
         'bank_account_number':number.text.trim(),'status':'requested'
       });
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan pencairan berhasil dikirim untuk diproses.')));}
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}}
     for(final x in [bank,owner,number]){x.dispose();}
   }
 
@@ -5532,20 +5532,20 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
         'p_application_id':r['id'],'p_status':status,'p_admin_note':note,'p_limit':assignedLimit,
       });
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(status=='approved'?'Pengajuan disetujui dan limit berhasil ditetapkan.':'Status pengajuan berhasil diperbarui.')));}
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
   Future<void> _limit(Map<String,dynamic> m) async{final c=TextEditingController();final old=await supabase.from('paylater_accounts').select('cash_loan_limit').eq('customer_id',m['id']).maybeSingle();c.text=(old?['cash_loan_limit']??0).toString();final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:Text('Limit pinjaman: '+m['full_name'].toString()),content:TextField(controller:c,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Limit (Rp)')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))]));if(ok==true){try{final v=double.parse(c.text.replaceAll(RegExp(r'[^0-9.]'),''));await supabase.from('paylater_accounts').upsert({'customer_id':m['id'],'cash_loan_limit':v,'assigned_by':supabase.auth.currentUser!.id,'assigned_at':DateTime.now().toIso8601String(),'updated_at':DateTime.now().toIso8601String(),'source':'admin_assigned'});if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Limit disimpan.')));}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}c.dispose();}
   Future<void> _rejectDisbursement(Map<String,dynamic> r) async{
     final note=await _note();if(note==null)return;
     try{await supabase.rpc('admin_reject_cash_loan_disbursement',params:{'p_request_id':r['id'],'p_admin_note':note});
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan pencairan berhasil ditolak.')));}
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
   Future<void> _confirmDisbursement(Map<String,dynamic> r) async{
     try{
       await supabase.rpc('admin_confirm_cash_loan_disbursement',params:{'p_request_id':r['id']});
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pencairan pinjaman dikonfirmasi dan limit terpakai diperbarui.')));}
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
   @override Widget build(BuildContext context)=>DefaultTabController(length:3,child:Column(children:[
     const TabBar(isScrollable:true,tabs:[Tab(text:'Saldo'),Tab(text:'Pinjaman'),Tab(text:'Limit Anggota')]),
