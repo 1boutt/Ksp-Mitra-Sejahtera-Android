@@ -2975,9 +2975,12 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           final submissions=List<Map<String,dynamic>>.from(r['down_payment_submissions']??[]);
           final submission=submissions.isEmpty?null:submissions.first;
           final dokuPayments=List<Map<String,dynamic>>.from(r['doku_payment_transactions']??[]);
+          final tipzyPayments=List<Map<String,dynamic>>.from(r['tipzy_payment_transactions']??[]);
           final dokuPaid=dokuPayments.any((p)=>p['status']=='paid');
+          final tipzyPaid=tipzyPayments.any((p)=>p['status']=='paid');
+          final paymentPending=tipzyPayments.any((p)=>p['status']=='pending'||p['status']=='creating');
           final submissionVerified=submissions.any((p)=>p['status']=='verified');
-          final downPaymentPaid=dokuPaid||submissionVerified;
+          final downPaymentPaid=dokuPaid||tipzyPaid||submissionVerified;
           final approved=r['status']=='approved';
           return Card(child:InkWell(
             borderRadius:BorderRadius.circular(12),
@@ -3009,13 +3012,13 @@ class _CustomerHistoryState extends State<CustomerHistory> {
               const Text('Selamat pengajuan cicilan Anda telah disetujui. Silakan lakukan pembayaran uang muka agar produk segera dikirim.',style:TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600)),
               const SizedBox(height:10),
               Wrap(spacing:8,runSpacing:8,children:[
-                OutlinedButton.icon(onPressed:submission==null?()=>cancelApplication(r):null,icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pengajuan')),
-                FilledButton.icon(onPressed:downPaymentPaid?null:()=>payDownPayment(r),icon:const Icon(Icons.payment),label:Text(downPaymentPaid?'Pembayaran Lunas':'Bayar Sekarang')),
+                OutlinedButton.icon(onPressed:(submission==null||submission['status']=='rejected')&&!paymentPending?()=>cancelApplication(r):null,icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pengajuan')),
+                FilledButton.icon(onPressed:downPaymentPaid||paymentPending?null:()=>payDownPayment(r),icon:const Icon(Icons.payment),label:Text(downPaymentPaid?'Pembayaran Lunas':paymentPending?'Menunggu pembayaran':'Bayar Sekarang')),
               ]),
               
               if(submission!=null&&!downPaymentPaid) ...[
                 const SizedBox(height:8),
-                Text(submission['status']=='rejected'?'Pembayaran uang muka perlu diperiksa kembali':'Konfirmasi pembayaran uang muka terkirim • Menunggu penyelesaian atau konfirmasi sistem. Tombol Bayar Sekarang tetap aktif.',style:const TextStyle(fontWeight:FontWeight.w600)),
+                Text(submission['status']=='rejected'?'Pembayaran uang muka gagal dibuat. Silakan coba metode pembayaran lain.':paymentPending?'Pembayaran uang muka melalui Tipzy sedang menunggu konfirmasi.':'Konfirmasi pembayaran uang muka sedang diperiksa.',style:const TextStyle(fontWeight:FontWeight.w600)),
                 if(submission['payment_method']=='DOKU Checkout'&&submission['status']=='pending_review')
                   Align(alignment:Alignment.centerLeft,child:TextButton.icon(
                     onPressed:()=>setState(()=>apps=applications()),
