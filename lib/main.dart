@@ -5150,97 +5150,111 @@ class _CashLoanPageState extends State<CashLoanPage>{
   Future<List<Map<String,dynamic>>> _disbursements() async=>List<Map<String,dynamic>>.from(await supabase.from('cash_loan_disbursement_requests').select().eq('customer_id',uid).order('created_at',ascending:false));
   Future<void> _refresh() async{setState(_load);await Future.wait([account,applications,disbursements,savingsEligible]);}
 
-  Future<void> _apply() async{
-    final company=TextEditingController(),street=TextEditingController(),rt=TextEditingController(),kel=TextEditingController(),kec=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
-    String? occupation;
-    int currentStep=0;
+  Future<void> _apply() async {
+    final salary=TextEditingController(),company=TextEditingController(),street=TextEditingController(),rt=TextEditingController(),kel=TextEditingController(),kec=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
+    XFile? salarySlip;
+    bool submitting=false;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>Dialog(
-      child:SizedBox(width:MediaQuery.sizeOf(ctx).width*0.92,height:MediaQuery.sizeOf(ctx).height*0.78,child:Column(children:[
-        const Padding(padding:EdgeInsets.fromLTRB(20,18,20,0),child:Align(alignment:Alignment.centerLeft,child:Text('Form Pengajuan dan Verifikasi Pinjaman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)))),
-        Expanded(child:SingleChildScrollView(child:Stepper(
-          type:StepperType.vertical,currentStep:currentStep,
-          onStepContinue:(){
-            if(currentStep==0){
-              if(occupation==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pilih pekerjaan terlebih dahulu.')));return;}
-              if(company.text.trim().isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Nama perusahaan atau usaha wajib diisi.')));return;}
-              setDialog(()=>currentStep=1);
-            }else{
-              if(street.text.trim().isEmpty||rt.text.trim().isEmpty||kel.text.trim().isEmpty||kec.text.trim().isEmpty||city.text.trim().isEmpty||postal.text.trim().isEmpty){
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Lengkapi seluruh alamat perusahaan atau usaha.')));return;
-              }
-              Navigator.pop(ctx,true);
+      insetPadding:const EdgeInsets.symmetric(horizontal:12,vertical:24),
+      child:SizedBox(width:MediaQuery.sizeOf(ctx).width,height:MediaQuery.sizeOf(ctx).height*0.88,child:Column(children:[
+        Padding(padding:const EdgeInsets.fromLTRB(18,18,12,12),child:Row(children:[
+          const Expanded(child:Text('Form Pengajuan Pinjaman',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800))),
+          IconButton(onPressed:submitting?null:()=>Navigator.pop(ctx,false),icon:const Icon(Icons.close)),
+        ])),
+        Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,0,16,16),children:[
+          Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            const Text('Foto Slip Gaji',style:TextStyle(fontWeight:FontWeight.w800)),
+            const SizedBox(height:9),
+            Container(height:150,decoration:BoxDecoration(color:const Color(0xFFF4F7FA),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFD7E0E8))),child:salarySlip==null?Center(child:Icon(Icons.receipt_long_outlined,size:48,color:Colors.blueGrey.shade300)):ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.file(File(salarySlip!.path),fit:BoxFit.contain))),
+            const SizedBox(height:9),
+            OutlinedButton.icon(onPressed:submitting?null:()async{final photo=await pickApplicationPhoto(ctx);if(photo!=null)setDialog(()=>salarySlip=photo);},icon:const Icon(Icons.add_a_photo_outlined),label:const Text('Foto slip Gaji')),
+          ]))),
+          const SizedBox(height:12),
+          TextField(controller:salary,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal gaji (Rp)',border:OutlineInputBorder())),
+          const SizedBox(height:12),
+          TextField(controller:company,decoration:const InputDecoration(labelText:'Nama perusahaan / usaha',border:OutlineInputBorder())),
+          const SizedBox(height:12),
+          const Text('Alamat perusahaan',style:TextStyle(fontWeight:FontWeight.w800)),
+          const SizedBox(height:8),
+          TextField(controller:street,decoration:const InputDecoration(labelText:'Nama jalan',border:OutlineInputBorder())),
+          const SizedBox(height:12),
+          TextField(controller:rt,decoration:const InputDecoration(labelText:'RT/RW',border:OutlineInputBorder())),
+          const SizedBox(height:12),
+          TextField(controller:kel,decoration:const InputDecoration(labelText:'Kelurahan',border:OutlineInputBorder())),
+          const SizedBox(height:12),
+          TextField(controller:kec,decoration:const InputDecoration(labelText:'Kecamatan',border:OutlineInputBorder())),
+          const SizedBox(height:12),
+          TextField(controller:city,decoration:const InputDecoration(labelText:'Kota',border:OutlineInputBorder())),
+          const SizedBox(height:12),
+          TextField(controller:postal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Kode pos',border:OutlineInputBorder())),
+          const SizedBox(height:18),
+          SizedBox(width:double.infinity,height:50,child:FilledButton(onPressed:submitting?null:(){
+            final amount=double.tryParse(salary.text.replaceAll(RegExp(r'[^0-9]'),''));
+            if(salarySlip==null||amount==null||amount<=0||company.text.trim().isEmpty||street.text.trim().isEmpty||rt.text.trim().isEmpty||kel.text.trim().isEmpty||kec.text.trim().isEmpty||city.text.trim().isEmpty||postal.text.trim().isEmpty){
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Foto slip gaji dan seluruh data wajib dilengkapi.')));
+              return;
             }
-          },
-          onStepCancel:()=>currentStep==0?Navigator.pop(ctx,false):setDialog(()=>currentStep=0),
-          controlsBuilder:(ctx,details)=>Padding(padding:const EdgeInsets.only(top:12),child:Row(children:[
-            FilledButton(onPressed:details.onStepContinue,child:Text(currentStep==1?'Ajukan sekarang':'Lanjut')),
-            const SizedBox(width:8),TextButton(onPressed:details.onStepCancel,child:Text(currentStep==0?'Batal':'Kembali')),
-          ])),
-          steps:[
-            Step(isActive:currentStep>=0,title:const Text('Pekerjaan'),content:Column(children:[
-              DropdownButtonFormField<String>(value:occupation,decoration:const InputDecoration(labelText:'Pekerjaan'),hint:const Text('Pilih pekerjaan'),items:const [
-                DropdownMenuItem(value:'Karyawan',child:Text('Karyawan')),
-                DropdownMenuItem(value:'Usaha',child:Text('Usaha')),
-              ],onChanged:(v)=>setDialog(()=>occupation=v)),
-              TextField(controller:company,decoration:const InputDecoration(labelText:'Nama Perusahaan / Nama Usaha')),
-            ])),
-            Step(isActive:currentStep>=1,title:const Text('Alamat'),content:Column(children:[
-              TextField(controller:street,decoration:const InputDecoration(labelText:'Nama jalan')),
-              TextField(controller:rt,decoration:const InputDecoration(labelText:'RT/RW')),
-              TextField(controller:kel,decoration:const InputDecoration(labelText:'Kelurahan')),
-              TextField(controller:kec,decoration:const InputDecoration(labelText:'Kecamatan')),
-              TextField(controller:city,decoration:const InputDecoration(labelText:'Kota')),
-              TextField(controller:postal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Kode pos')),
-            ])),
-          ],
-        ))),
+            Navigator.pop(ctx,true);
+          },child:const Text('Kirim pengajuan'))),
+        ])),
       ])),
     )));
-    if(ok==true){try{
-      await supabase.from('cash_loan_applications').insert({
-        'customer_id':uid,'purpose':'Pengajuan verifikasi pekerjaan dan penetapan limit pinjaman',
-        'occupation_type':occupation!,'company_name':company.text.trim(),'company_street':street.text.trim(),
-        'company_rt_rw':rt.text.trim(),'company_kelurahan':kel.text.trim(),'company_kecamatan':kec.text.trim(),
-        'company_city':city.text.trim(),'company_postal_code':postal.text.trim(),'status':'submitted'
-      });
-      if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Data pengajuan berhasil dikirim kepada Admin untuk diperiksa dan penetapan limit.')));}
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
-    for(final x in [company,street,rt,kel,kec,city,postal]){x.dispose();}
+    if(ok==true){
+      try{
+        final amount=double.parse(salary.text.replaceAll(RegExp(r'[^0-9]'),''));
+        final uid=supabase.auth.currentUser!.id;
+        final stamp=DateTime.now().millisecondsSinceEpoch.toString();
+        final slipPath='$uid/cash_loan_salary_slip_$stamp.jpg';
+        await supabase.storage.from('private-documents').upload(slipPath,File(salarySlip!.path),fileOptions:const FileOptions(contentType:'image/jpeg'));
+        await supabase.from('cash_loan_applications').insert({
+          'customer_id':uid,'purpose':'Pengajuan penetapan limit pinjaman',
+          'monthly_salary':amount,'salary_slip_path':slipPath,
+          'company_name':company.text.trim(),'company_street':street.text.trim(),
+          'company_rt_rw':rt.text.trim(),'company_kelurahan':kel.text.trim(),
+          'company_kecamatan':kec.text.trim(),'company_city':city.text.trim(),
+          'company_postal_code':postal.text.trim(),'status':'submitted'
+        });
+        if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pengajuan berhasil dikirim kepada Admin untuk direview.')));}
+      }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pengajuan gagal dikirim: '+e.toString().replaceFirst('Exception: ',''))));}
+    }
+    for(final x in [salary,company,street,rt,kel,kec,city,postal]){x.dispose();}
   }
 
-  Future<void> _disburse(Map<String,dynamic>? a,Map<String,dynamic> application) async{
+  Future<void> _disburse(Map<String,dynamic>? a,Map<String,dynamic> application) async {
     final limit=(a?['cash_loan_limit'] as num?)??0,used=(a?['cash_loan_used'] as num?)??0,available=(limit-used).clamp(0,double.infinity);
-    final amount=TextEditingController(),bank=TextEditingController(),owner=TextEditingController(),number=TextEditingController();
+    final bank=TextEditingController(),owner=TextEditingController(),number=TextEditingController();
     int duration=1;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
       title:const Text('Form Pencairan Pinjaman'),
-      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Text('Sisa limit tersedia: '+money(available)),
-        TextField(controller:amount,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal pencairan (Rp)')),
-        DropdownButtonFormField<int>(value:duration,decoration:const InputDecoration(labelText:'Durasi pinjaman'),items:const [
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Text('Nominal pencairan: '+money(available),style:const TextStyle(fontWeight:FontWeight.w800)),
+        const SizedBox(height:8),
+        DropdownButtonFormField<int>(value:duration,decoration:const InputDecoration(labelText:'Pilih tenor',border:OutlineInputBorder()),items:const [
           DropdownMenuItem(value:1,child:Text('1 bulan')),
           DropdownMenuItem(value:3,child:Text('3 bulan')),
           DropdownMenuItem(value:6,child:Text('6 bulan')),
         ],onChanged:(v)=>setDialog(()=>duration=v??1)),
-        TextField(controller:bank,decoration:const InputDecoration(labelText:'Nama bank')),
-        TextField(controller:owner,decoration:const InputDecoration(labelText:'Nama rekening')),
-        TextField(controller:number,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nomor rekening')),
-        const Padding(padding:EdgeInsets.only(top:12),child:Text('Bunga pinjaman 3%.',style:TextStyle(fontWeight:FontWeight.w700))),
+        const SizedBox(height:12),
+        TextField(controller:bank,decoration:const InputDecoration(labelText:'Nama bank',border:OutlineInputBorder())),
+        const SizedBox(height:12),
+        TextField(controller:owner,decoration:const InputDecoration(labelText:'Nama rekening',border:OutlineInputBorder())),
+        const SizedBox(height:12),
+        TextField(controller:number,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nomor rekening',border:OutlineInputBorder())),
+        const Padding(padding:EdgeInsets.only(top:12),child:Text('Bunga pinjaman 3%. Admin akan memproses pencairan setelah pengajuan diterima.',style:TextStyle(fontWeight:FontWeight.w600))),
       ])),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ajukan pencairan'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Cairkan'))],
     )));
     if(ok==true){try{
-      final value=double.parse(amount.text.replaceAll(RegExp(r'[^0-9.]'),''));
-      if(value<=0||value>available)throw Exception('Nominal pencairan melebihi sisa limit.');
+      if(available<=0)throw Exception('Limit tersedia tidak mencukupi.');
       if(bank.text.trim().isEmpty||owner.text.trim().isEmpty||number.text.trim().isEmpty)throw Exception('Lengkapi data rekening.');
       await supabase.from('cash_loan_disbursement_requests').insert({
-        'customer_id':uid,'application_id':application['id'],'amount':value,'tenor_months':duration,
+        'customer_id':uid,'application_id':application['id'],'amount':available,'tenor_months':duration,
         'interest_rate':3,'bank_name':bank.text.trim(),'bank_account_name':owner.text.trim(),
         'bank_account_number':number.text.trim(),'status':'requested'
       });
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan pencairan dikirim kepada Admin untuk diproses.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
-    for(final x in [amount,bank,owner,number]){x.dispose();}
+    for(final x in [bank,owner,number]){x.dispose();}
   }
 
   @override Widget build(BuildContext context)=>Scaffold(
@@ -5395,14 +5409,15 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
           final isDisbursement=r['entry_kind']=='disbursement';
           if(!isDisbursement){
             final details='Anggota: '+r['customer_id'].toString()+
-              '\\nPekerjaan: '+(r['occupation_type']??'-').toString()+
+              '\\nGaji per bulan: '+money(r['monthly_salary'])+
               '\\nPerusahaan/Usaha: '+(r['company_name']??'-').toString()+
               '\\nAlamat: '+(r['company_street']??'-').toString()+', RT/RW '+(r['company_rt_rw']??'-').toString()+', '+(r['company_kelurahan']??'-').toString()+', '+(r['company_kecamatan']??'-').toString()+', '+(r['company_city']??'-').toString()+' '+(r['company_postal_code']??'-').toString()+
               '\\nStatus: '+r['status'].toString()+
               (r['admin_note'].toString().isEmpty?'':'\\nCatatan: '+r['admin_note'].toString());
             return Card(child:ListTile(
-              title:Text((r['company_name']??'Pengajuan verifikasi pinjaman').toString()+' • '+(r['occupation_type']??'-').toString()),
-              subtitle:Text(details),isThreeLine:true,
+              title:Text((r['company_name']??'Pengajuan penetapan limit pinjaman').toString()+' • '+money(r['monthly_salary'])),
+              subtitle:Text(details+'\\nSlip gaji: '+((r['salary_slip_path']??'').toString().isEmpty?'Belum tersedia':'Terlampir')),isThreeLine:true,
+              onTap:()=>openVerificationDocument(r,'salary_slip_path','Foto Slip Gaji'),
               trailing:r['status']=='submitted'||r['status']=='reviewing'
                 ?PopupMenuButton<String>(onSelected:(v)=>_loanReview(r,v),itemBuilder:(_)=>const[
                   PopupMenuItem(value:'reviewing',child:Text('Dalam Review')),
