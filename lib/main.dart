@@ -4906,11 +4906,15 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     if(ok==true){try{
       final value=double.parse(amount.text.replaceAll(RegExp(r'[^0-9.]'),''));
       if(value<=0)throw Exception('Nominal tidak valid.');
-      if(type=='topup'){await _showTipzyTopupChooser(value.round());if(mounted)await _refresh();return;}
-      final payload=<String,dynamic>{'customer_id':uid,'request_type':type,'amount':value};
-      if(type=='withdrawal')payload.addAll({'bank_name':bank.text.trim(),'bank_account_name':owner.text.trim(),'bank_account_number':number.text.trim()});
-      await supabase.from('member_wallet_requests').insert(payload);
-      if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan dikirim ke Admin.')));}
+      if(type=='topup'){
+        await _showTipzyTopupChooser(value.round());
+        if(mounted)await _refresh();
+      }else{
+        final payload=<String,dynamic>{'customer_id':uid,'request_type':type,'amount':value};
+        if(type=='withdrawal')payload.addAll({'bank_name':bank.text.trim(),'bank_account_name':owner.text.trim(),'bank_account_number':number.text.trim()});
+        await supabase.from('member_wallet_requests').insert(payload);
+        if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan dikirim ke Admin.')));}
+      }
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
     for(final c in [amount,method,ref,bank,owner,number]){c.dispose();}
   }
