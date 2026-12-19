@@ -4219,7 +4219,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       PlatformFile? xlsx,zip;
       for(final f in pick.files){if(f.name.toLowerCase().endsWith('.xlsx'))xlsx=f;if(f.name.toLowerCase().endsWith('.zip'))zip=f;}
       if(xlsx==null)throw Exception('Pilih file Excel .xlsx. ZIP foto dapat dipilih bersamaan.');
-      final book=Excel.decodeBytes(xlsx.bytes??await xlsx.readAsBytes());
+      final book=Excel.decodeBytes(xlsx.bytes!);
       if(book.tables.isEmpty)throw Exception('Sheet Excel tidak ditemukan.');
       final sheet=book.tables[book.tables.keys.first]!;
       if(sheet.rows.length<2)throw Exception('Belum ada data produk di Excel.');
@@ -4229,7 +4229,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       if(cName<0||cPrice<0)throw Exception('Header wajib: Merek, Nama Produk, Harga Jual.');
       String val(List<dynamic> row,int c)=>c<0||c>=row.length?'':(row[c]?.value?.toString()??'').trim();
       final pics=<String,List<int>>{};
-      if(zip!=null){final z=ZipDecoder().decodeBytes(zip.bytes??await zip.readAsBytes());for(final f in z){if(!f.isFile)continue;final name=f.name.replaceAll('\\','/').split('/').last.toLowerCase();final ext=name.contains('.')?name.split('.').last:'';if(['jpg','jpeg','png','webp'].contains(ext)&&f.content is List<int>)pics[name]=f.content as List<int>;}}
+      if(zip!=null){final z=ZipDecoder().decodeBytes(zip.bytes!);for(final f in z){if(!f.isFile)continue;final name=f.name.replaceAll('\\','/').split('/').last.toLowerCase();final ext=name.contains('.')?name.split('.').last:'';if(['jpg','jpeg','png','webp'].contains(ext)&&f.content is List<int>)pics[name]=f.content as List<int>;}}
       final cCategory=col(['kategori','category']),cSku=col(['sku','kode sku']),cDesc=col(['deskripsi','description']),cStock=col(['stok','stock']),cDp=col(['uang muka','dp','down payment']),cRate=col(['bunga','bunga bulanan','bunga flat per bulan','monthly flat interest']),cCompare=col(['harga sebelum diskon','harga normal','compare at price']),cPhoto=col(['foto','foto produk','image','nama foto','image filename']);
       final data=<Map<String,dynamic>>[],photoRows=<int,String>{},groups=<String,int>{},errors=<String>[];
       for(var i=1;i<sheet.rows.length;i++){
