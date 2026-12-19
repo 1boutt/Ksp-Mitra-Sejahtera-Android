@@ -4882,9 +4882,12 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
   late Future<Map<String,dynamic>?> wallet;
   late Future<List<Map<String,dynamic>>> requests;
   String get uid=>supabase.auth.currentUser!.id;
+  bool _topupLoadingVisible=false;
   @override void initState(){super.initState();_load();}
   void _load(){wallet=supabase.from('member_wallets').select().eq('customer_id',uid).maybeSingle();requests=_requests();}
   void _showTopupLoading(String message){
+    if(_topupLoadingVisible)return;
+    _topupLoadingVisible=true;
     unawaited(showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>PopScope(
       canPop:false,
       child:Dialog(child:Padding(padding:const EdgeInsets.symmetric(horizontal:22,vertical:20),child:Row(mainAxisSize:MainAxisSize.min,children:[
@@ -4894,7 +4897,11 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
       ]))),
     )));
   }
-  void _hideTopupLoading(){if(mounted)Navigator.of(context,rootNavigator:true).pop();}
+  void _hideTopupLoading(){
+    if(!_topupLoadingVisible)return;
+    _topupLoadingVisible=false;
+    if(mounted)Navigator.of(context,rootNavigator:true).pop();
+  }
   Future<List<Map<String,dynamic>>> _requests() async {
     final withdrawals=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select().eq('customer_id',uid).eq('request_type','withdrawal').order('created_at',ascending:false));
     final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('id,transaction_number,amount,status,created_at,payment_channel').eq('customer_id',uid).order('created_at',ascending:false));
