@@ -5064,9 +5064,6 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
       final payload=created.data is Map?Map<String,dynamic>.from(created.data as Map):<String,dynamic>{};
       if(created.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
-      final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
-      final fallback=Uri.tryParse((tx['payment_url']??'').toString());
-      final redirect=Uri.tryParse((tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString());
       await _openTipzyTopupCheckout(tx);
     }catch(e){
       if(mounted){
