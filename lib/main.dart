@@ -1481,7 +1481,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 10),
         const Text(
-          'Pendaftaran berhasil. Silakan login untuk melanjutkan pengajuan.',
+          'Selamat pendaftaran anda telah berhasil Silahkan login',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, height: 1.5, fontWeight: FontWeight.w600, color: Color(0xFF24543A)),
         ),
@@ -2037,7 +2037,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
                 const SizedBox(height:5),
                 SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:const Text('Lihat Detail'))),
                 const SizedBox(height:5),
-                SizedBox(width:double.infinity,child:OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:const Text('Spesifikasi & Variasi'))),
+                SizedBox(width:double.infinity,child:OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:const Text('Ajukan Cicilan'))),
                ]))
              ])));
           })
@@ -3408,23 +3408,15 @@ class ProductDetailPage extends StatelessWidget {
         const SizedBox(height:8),
         Text(money(product['cash_price']),style:const TextStyle(fontSize:24,fontWeight:FontWeight.w900,color:Color(0xFF0B63B6))),
         if((product['compare_at_price']??0) is num && ((product['compare_at_price']??0) as num)>0) Text('Harga sebelumnya: ${money(product['compare_at_price'])}',style:const TextStyle(decoration:TextDecoration.lineThrough,color:Colors.grey)),
-        Text('Stok tersedia: ${product['stock']??0}',style:const TextStyle(fontWeight:FontWeight.w600)),
+        
         if((product['sku']??'').toString().isNotEmpty) Text('SKU: ${product['sku']}'),
         const SizedBox(height:8),
         Text(description,style:const TextStyle(height:1.45)),
-        if((specs['video_url']??'').toString().startsWith('http')) ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.play_circle_outline),title:const Text('Lihat video produk'),onTap:()=>launchUrl(Uri.parse(specs['video_url'].toString()),mode:LaunchMode.externalApplication)),
-        const SizedBox(height:14),
-        const Text('Spesifikasi',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-        ...specs.entries.where((e)=>!['source_url','source_type','verified_at','memory_options','colors','storage_options'].contains(e.key)).map((e)=>ListTile(dense:true,title:Text(e.key.replaceAll('_',' ').toUpperCase()),subtitle:Text(e.value.toString()))),
-        const SizedBox(height:12),
-        Card(child:ListTile(title:const Text('Harga mulai dari'),subtitle:Text(money(product['cash_price'])),trailing:Text('DP ${money(product['down_payment'])}'))),
-        const SizedBox(height:8),
-        ProductCatalogVariantPicker(
-          product:product,
-          verified:verified,
-          onBuy:(chosen)async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>CashPurchaseAddressPage(product:chosen)));},
-          onApply:(chosen)async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:chosen)));},
-        ),
+        const SizedBox(height:18),
+        SizedBox(width:double.infinity,child:FilledButton.icon(
+          onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplyPage(product:product))),
+          icon:const Icon(Icons.receipt_long),label:const Text('Ajukan Cicilan'),
+        )),
       ]),
     );
   }
@@ -3439,9 +3431,7 @@ class _ApplyPageState extends State<ApplyPage>{
   int dpPercent=25;
   final note=TextEditingController();
   final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
-  int tenor=12;String? shippingMethod,selectedPaymentMethod,selectedMerchant;bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false, findingPickupStores=false;String? error; Map<String,dynamic>? selectedPickupStore; List<Map<String,dynamic>> pickupStores=[];
-  List<String> get merchantNames=>pickupStores.map((s)=>(s['merchant_name']??'').toString()).where((s)=>s.isNotEmpty).toSet().toList()..sort();
-  List<Map<String,dynamic>> get selectedMerchantStores=>pickupStores.where((s)=>s['merchant_name']==selectedMerchant).toList();
+  int tenor=12;String? shippingMethod,selectedPaymentMethod;bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
   static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel','Ambil Di Toko'];
   List<int> get tenors=>const [3,6,9,12,18,24];
   double get cash=>((widget.product['selected_variant'] is Map?widget.product['selected_variant']['cash_price']:widget.product['cash_price']) as num).toDouble();
@@ -3452,17 +3442,9 @@ class _ApplyPageState extends State<ApplyPage>{
   @override void initState(){super.initState();dpPercent=25;tenor=tenors.contains(12)?12:tenors.first;_loadPaymentMethods();}
   Future<void> _loadPaymentMethods()async{try{final rows=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select('id').eq('is_active',true).order('created_at'));if(mounted)setState(()=>selectedPaymentMethod=rows.isEmpty?null:rows.first['id'].toString());}catch(_){}if(mounted)setState(()=>loadingPaymentMethods=false);}
 
-  Future<void> _findPickupStores() async {
-    if(findingPickupStores)return;
-    setState(()=>findingPickupStores=true);
-    try{final found=await findAvailableMerchantStores(shipCity.text);if(!mounted)return;setState(()=>pickupStores=found);}
-    catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Cabang merchant yang tersedia belum ditemukan untuk kota tersebut.')));}
-    if(mounted)setState(()=>findingPickupStores=false);
-  }
   Future<void> send()async{
     if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
     if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
-     if(selectedPickupStore==null||selectedPickupStore!['stock_available']!=true){setState(()=>error='Pilih merek merchant dan cabang dengan status Stok Tersedia terlebih dahulu.');return;}
     if(loadingPaymentMethods||selectedPaymentMethod==null){setState(()=>error='Metode pembayaran otomatis belum tersedia. Silakan hubungi Admin.');return;}
     if(shippingMethod!='Ambil Di Toko'&&!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
     if(dpPercent<1||dpPercent>100){setState(()=>error='Uang muka harus antara 1 sampai 100 persen.');return;}
@@ -3479,12 +3461,7 @@ class _ApplyPageState extends State<ApplyPage>{
         'shipping_rt_rw':shipRtRw.text.trim(),'shipping_kelurahan':shipKelurahan.text.trim(),'shipping_kecamatan':shipKecamatan.text.trim(),
         'shipping_city':shipCity.text.trim(),'shipping_postal_code':shipPostal.text.trim(),'shipping_method':shippingMethod,
         'shipping_insurance':shippingInsurance,'payment_method_id':selectedPaymentMethod,
-         'pickup_store_name':selectedPickupStore?['name'],
-         'pickup_store_address':selectedPickupStore?['address'],
-         'pickup_store_latitude':selectedPickupStore?['latitude'],
-         'pickup_store_longitude':selectedPickupStore?['longitude'],
-         'pickup_store_distance_km':selectedPickupStore?['distance_km'],
-         'pickup_store_source':selectedPickupStore?['source'],'shipping_status':'Di proses','terms_accepted':true,'status':'submitted'
+'shipping_status':'Di proses','terms_accepted':true,'status':'submitted'
       }).select('order_number').single();
       if(!mounted)return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pengajuan pembelian berhasil dikirim. Nomor pesanan: ${app['order_number']}')));
@@ -3507,13 +3484,6 @@ class _ApplyPageState extends State<ApplyPage>{
     const SizedBox(height:8),Text('Nominal uang muka ($dpPercent%): '+money(down)),Text('Sisa pokok: '+money(principal)),
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
-    OutlinedButton.icon(onPressed:findingPickupStores||shipCity.text.trim().isEmpty||shipPostal.text.trim().isEmpty?null:(){setState(() { selectedMerchant=null; selectedPickupStore=null; });_findPickupStores();},icon:const Icon(Icons.storefront_outlined),label:Text(findingPickupStores?'Memuat merchant...':'Tampilkan Daftar Merchant')),
-     if(pickupStores.isNotEmpty)_merchantChoiceField(context,selectedMerchant,merchantNames,busy,(v)=>setState(() { selectedMerchant=v; selectedPickupStore=null; })),
-    if(selectedMerchant!=null)...[
-       const Padding(padding:EdgeInsets.only(top:8),child:Text('Pilih cabang merchant dengan ketersediaan stok produk yang anda pilih',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
-       _branchChoiceField(context,selectedMerchantStores,selectedPickupStore,busy,(store)=>setState(()=>selectedPickupStore=store)),
-       if(selectedMerchantStores.isEmpty)const Text('Belum ada data cabang untuk merchant ini.'),
-    ],
      _simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy,(v)=>setState(() { shippingMethod=v; if(v=='Ambil Di Toko') shippingInsurance=false; })),
     if(shippingMethod!=null&&shippingMethod!='Ambil Di Toko')const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     const SizedBox(height:12),
