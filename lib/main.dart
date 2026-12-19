@@ -2650,6 +2650,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   RealtimeChannel? channel;
   RealtimeChannel? paymentChannel;
   RealtimeChannel? dokuChannel;
+  RealtimeChannel? tipzyChannel;
   final Map<String,String> previousStatuses = {};
   Future<List<Map<String,dynamic>>> applications() async {
     final uid=supabase.auth.currentUser!.id;
@@ -2667,10 +2668,18 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         .eq('customer_id',uid).eq('transaction_type','down_payment')
         .inFilter('application_id',appIds).order('created_at',ascending:false));
     } catch (_) {}
+    List<Map<String,dynamic>> tipzyPayments=[];
+    try {
+      tipzyPayments=List<Map<String,dynamic>>.from(await supabase.from('tipzy_payment_transactions')
+        .select('id,application_id,status,transaction_type,created_at,payment_channel,amount')
+        .eq('customer_id',uid).eq('transaction_type','down_payment')
+        .inFilter('application_id',appIds).order('created_at',ascending:false));
+    } catch (_) {}
     for(final r in rows){
       r['products']=productMap[r['product_id'].toString()];
       r['down_payment_submissions']=subs.where((d)=>d['application_id'].toString()==r['id'].toString()).toList();
       r['doku_payment_transactions']=dokuPayments.where((d)=>d['application_id'].toString()==r['id'].toString()).toList();
+      r['tipzy_payment_transactions']=tipzyPayments.where((d)=>d['application_id'].toString()==r['id'].toString()).toList();
     }
     return rows;
   }
@@ -2743,6 +2752,10 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'doku_payment_transactions',
         filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'customer_id', value: supabase.auth.currentUser!.id),
         callback: (_) { if (mounted) setState(() => apps = applications()); }).subscribe();
+    tipzyChannel = supabase.channel('customer-tipzy-payment-live')
+      .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'tipzy_payment_transactions',
+        filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'customer_id', value: supabase.auth.currentUser!.id),
+        callback: (_) { if (mounted) setState(() => apps = applications()); }).subscribe();
   }
   @override
   void dispose() {
@@ -2752,6 +2765,8 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     if (p != null) supabase.removeChannel(p);
     final d = dokuChannel;
     if (d != null) supabase.removeChannel(d);
+    final t = tipzyChannel;
+    if (t != null) supabase.removeChannel(t);
     super.dispose();
   }
   Future<void> cancelApplication(Map<String,dynamic> row) async {
@@ -2783,7 +2798,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           return;
         }
       }
-      await _showPaymentMethodChooser(transactionType:'down_payment',applicationId:row['id'].toString());
+      await _showDownPaymentMethodChooser(row);
     } on PostgrestException catch(e) {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pembayaran belum dapat dibuat: ${e.message}')));
     } catch(e) {
@@ -2863,43 +2878,71 @@ class _CustomerHistoryState extends State<CustomerHistory> {
           transactionType:transactionType,applicationId:applicationId,installmentId:installmentId,
         ),
       )));
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui otomatis setelah Tipzy mengirim konfirmasi.')));
+      if(mounted){setState(()=>apps=applications());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui otomatis setelah Tipzy mengirim konfirmasi.')));}
     }catch(e){
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));
     }
   }
 
   Future<void> _showPaymentMethodChooser({required String transactionType,String? applicationId,String? installmentId}) async {
-    Map<String,dynamic> status={};
-    String? statusError;
     try {
-      final response=await supabase.functions.invoke('payment-method-status',body:{});
-      if(response.status>=400||response.data is! Map) throw Exception('Status metode pembayaran belum dapat diperiksa.');
-      status=Map<String,dynamic>.from(response.data as Map);
-    } catch(e) { statusError=e.toString().replaceFirst("Exception: ",""); }
-    if(!mounted)return;
-    final dana=Map<String,dynamic>.from(status['dana'] is Map?status['dana'] as Map:<String,dynamic>{});
-    final tipzy=Map<String,dynamic>.from(status['tipzy'] is Map?status['tipzy'] as Map:<String,dynamic>{});
-    final tipzyChannels=List<Map<String,dynamic>>.from((tipzy['channels'] is List?tipzy['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
-    await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Pilih Metode Pembayaran'),
-      content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        if(statusError!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(statusError,style:const TextStyle(color:Colors.red))),
-        const SizedBox(height:8),
-        _paymentChoiceTile(ctx,title:'DANA Checkout',subtitle:dana['available']==true?'Tersedia':'Belum tersedia',icon:Icons.account_balance_wallet,enabled:dana['available']==true,onTap:(){Navigator.pop(ctx);_startDanaPayment(transactionType:transactionType,applicationId:applicationId,installmentId:installmentId);}),
-        const Divider(height:24),
-        Align(alignment:Alignment.centerLeft,child:Text('TIPZY • ${tipzy['available']==true?'Tersedia':'Belum tersedia'}',style:const TextStyle(fontWeight:FontWeight.bold))),
-        if(tipzy['reason']!=null&&tipzyChannels.isEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(tipzy['reason'].toString(),style:const TextStyle(fontSize:12,color:Colors.red))),
-        ...tipzyChannels.map((channel){
-          final code=(channel['code']??'').toString();
-          final label=(channel['label']??code).toString();
+      final response=await supabase.functions.invoke('ksp-tipzy-payment-channels',body:{});
+      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
+      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Metode pembayaran Tipzy belum dapat dimuat.').toString());
+      final channels=List<Map<String,dynamic>>.from((payload['channels'] is List?payload['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+      if(channels.isEmpty)throw Exception('Belum ada metode pembayaran Tipzy yang tersedia.');
+      if(!mounted)return;
+      await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Pilih Metode Pembayaran'),
+        content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:channels.map((channel){
+          final code=(channel['code']??'').toString(),label=(channel['label']??code).toString();
           final requiresPhone=channel['requires_phone']==true;
-          return _paymentChoiceTile(ctx,title:label,subtitle:requiresPhone?'Perlu nomor HP':'Tersedia',icon:Icons.payment,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyPayment(transactionType:transactionType,paymentChannel:code,applicationId:applicationId,installmentId:installmentId,requiresPhone:requiresPhone);});
-        }),
-        if(dana['available']!=true&&tipzyChannels.isEmpty)const Padding(padding:EdgeInsets.only(top:10),child:Text('Saat ini belum ada metode pembayaran yang siap digunakan. Silakan hubungi Admin.',style:TextStyle(color:Colors.red,fontSize:12))),
-      ]))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
-    ));
+          return _paymentChoiceTile(ctx,title:label,subtitle:requiresPhone?'Perlu nomor HP':'Pembayaran melalui Tipzy',icon:Icons.payment,enabled:code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyPayment(transactionType:transactionType,paymentChannel:code,applicationId:applicationId,installmentId:installmentId,requiresPhone:requiresPhone);});
+        }).toList()))),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
+      ));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
+
+  Future<void> _showDownPaymentMethodChooser(Map<String,dynamic> application) async {
+    final wallet=await supabase.from('member_wallets').select('balance').eq('customer_id',supabase.auth.currentUser!.id).maybeSingle();
+    if(!mounted)return;
+    final balance=((wallet?['balance'] as num?)??0).toDouble();
+    final amount=((application['proposed_down_payment'] as num?)??0).toDouble();
+    final choice=await showModalBottomSheet<String>(context:context,showDragHandle:true,builder:(ctx)=>SafeArea(child:Padding(padding:const EdgeInsets.all(18),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      const Text('Pembayaran Uang Muka',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
+      const SizedBox(height:8),Text('Tagihan uang muka: ${money(amount)}'),Text('Saldo simpanan: ${money(balance)}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
+      const SizedBox(height:14),
+      FilledButton.icon(onPressed:balance>=amount?()=>Navigator.pop(ctx,'wallet'):null,icon:const Icon(Icons.account_balance_wallet_outlined),label:const Text('Bayar dengan Saldo Simpanan')),
+      const SizedBox(height:8),
+      OutlinedButton.icon(onPressed:()=>Navigator.pop(ctx,'tipzy'),icon:const Icon(Icons.payment),label:const Text('Bayar dengan Tipzy')),
+    ]))));
+    if(choice==null||!mounted)return;
+    if(choice=='wallet'){
+      try{
+        await supabase.rpc('member_pay_credit_down_payment',params:{'p_application_id':application['id']});
+        if(mounted){setState(()=>apps=applications());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Uang muka berhasil dibayar menggunakan saldo simpanan.')));}
+      }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+      return;
+    }
+    try{
+      final response=await supabase.functions.invoke('ksp-tipzy-payment-channels',body:{});
+      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
+      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Metode pembayaran Tipzy belum dapat dimuat.').toString());
+      final channels=List<Map<String,dynamic>>.from((payload['channels'] is List?payload['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+      if(channels.isEmpty)throw Exception('Belum ada metode pembayaran Tipzy yang tersedia.');
+      if(!mounted)return;
+      final selected=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Pilih Metode Tipzy'),
+        content:SizedBox(width:double.maxFinite,child:Column(mainAxisSize:MainAxisSize.min,children:channels.map((c){
+          final code=(c['code']??'').toString();
+          return ListTile(leading:const Icon(Icons.payment),title:Text((c['label']??code).toString()),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran Tipzy'),onTap:()=>Navigator.pop(ctx,c));
+        }).toList())),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
+      ));
+      if(selected==null||!mounted)return;
+      await _startTipzyPayment(transactionType:'down_payment',paymentChannel:selected['code'].toString(),applicationId:application['id'].toString(),requiresPhone:selected['requires_phone']==true);
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
 
   Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap}) {
