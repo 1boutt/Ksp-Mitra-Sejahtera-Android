@@ -231,8 +231,9 @@ jobs:
               for pattern in ("*/android/build.gradle", "*/android/build.gradle.kts"):
                   for gradle in root.glob(pattern):
                       source = gradle.read_text()
-                      updated = re.sub(r'compileSdk\\s*=\\s*34\\b', 'compileSdk = 36', source)
-                      updated = re.sub(r'compileSdkVersion\\s*\\(?\\s*34\\s*\\)?', 'compileSdkVersion(36)', updated)
+                      updated = source.replace("compileSdk = 34", "compileSdk = 36")
+                      updated = updated.replace("compileSdkVersion 34", "compileSdkVersion 36")
+                      updated = updated.replace("compileSdkVersion(34)", "compileSdkVersion(36)")
                       if updated != source:
                           gradle.write_text(updated)
                           changed.append(str(gradle))
