@@ -87,7 +87,7 @@ jobs:
           }
           """
           if "androidExtension?.compileSdkVersion(36)" not in root:
-              root_gradle.write_text(root + "\\n" + override)
+              root_gradle.write_text(root + "\n" + override)
           PY
 
       - name: Configure Firebase Cloud Messaging
