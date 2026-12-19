@@ -35,6 +35,7 @@ jobs:
           s = p.read_text()
           s = re.sub(r'namespace = "[^"]+"', 'namespace = "id.ksp.mitrasejahtera"', s)
           s = re.sub(r'applicationId = "[^"]+"', 'applicationId = "id.ksp.mitrasejahtera"', s)
+          s = re.sub(r'compileSdk = flutter.compileSdkVersion', 'compileSdk = 36', s)
           p.write_text(s)
           # Keep the Kotlin entrypoint package aligned with the independent KSP application ID.
           kotlin_root = Path("android/app/src/main/kotlin")
