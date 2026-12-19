@@ -5,7 +5,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'dart:typed_data';
 import 'package:archive/archive.dart';
-import 'package:excel/excel.dart' as xlsx;
+import 'package:excel/excel.dart' as excel_pkg;
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
@@ -4219,18 +4219,18 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       PlatformFile? xlsx,zip;
       for(final f in pick.files){if(f.name.toLowerCase().endsWith('.xlsx'))xlsx=f;if(f.name.toLowerCase().endsWith('.zip'))zip=f;}
       if(xlsx==null)throw Exception('Pilih file Excel .xlsx. ZIP foto dapat dipilih bersamaan.');
-      final book=xlsx.Excel.decodeBytes(xlsx.bytes!);
+      final book=excel_pkg.Excel.decodeBytes(xlsx.bytes!);
       if(book.tables.isEmpty)throw Exception('Sheet Excel tidak ditemukan.');
       final sheet=book.tables[book.tables.keys.first]!;
       if(sheet.rows.length<2)throw Exception('Belum ada data produk di Excel.');
       final headers=sheet.rows.first.map((c)=>_bulkHeader(c?.value?.toString()??'')).toList();
       int col(List<String> aliases)=>headers.indexWhere((h)=>aliases.map(_bulkHeader).contains(h));
       final cBrand=col(['merek','merk','brand']),cName=col(['nama produk','nama','model','product name','product']),cPrice=col(['harga jual','harga','cash price','price']);
-      if(cName<0||cPrice<0)throw Exception('Header wajib: Merek, Nama Produk, Harga Jual.');
+      if(cBrand<0||cName<0||cPrice<0)throw Exception('Header wajib: Merek, Nama Produk, Harga Jual.');
       String val(List<dynamic> row,int c)=>c<0||c>=row.length?'':(row[c]?.value?.toString()??'').trim();
       final pics=<String,List<int>>{};
       if(zip!=null){final z=ZipDecoder().decodeBytes(zip.bytes!);for(final f in z){if(!f.isFile)continue;final name=f.name.replaceAll('\\','/').split('/').last.toLowerCase();final ext=name.contains('.')?name.split('.').last:'';if(['jpg','jpeg','png','webp'].contains(ext)&&f.content is List<int>)pics[name]=f.content as List<int>;}}
-      final cCategory=col(['kategori','category']),cSku=col(['sku','kode sku']),cDesc=col(['deskripsi','description']),cStock=col(['stok','stock']),cDp=col(['uang muka','dp','down payment']),cRate=col(['bunga','bunga bulanan','bunga flat per bulan','monthly flat interest']),cCompare=col(['harga sebelum diskon','harga normal','compare at price']),cPhoto=col(['foto','foto produk','image','nama foto','image filename']);
+      final cSku=col(['sku','kode sku']),cDesc=col(['deskripsi','description']),cStock=col(['stok','stock']),cDp=col(['uang muka','dp','down payment']),cRate=col(['bunga','bunga bulanan','bunga flat per bulan','monthly flat interest']),cCompare=col(['harga sebelum diskon','harga normal','compare at price']),cPhoto=col(['foto','foto produk','image','nama foto','image filename']);
       final data=<Map<String,dynamic>>[],photoRows=<int,String>{},groups=<String,int>{},errors=<String>[];
       for(var i=1;i<sheet.rows.length;i++){
         final row=sheet.rows[i];if(row.every((c)=>c?.value==null||c!.value.toString().trim().isEmpty))continue;
@@ -4240,7 +4240,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           if(price<=0)throw Exception('Harga jual harus lebih dari 0');
           final photo=val(row,cPhoto).replaceAll('\\','/').split('/').last.toLowerCase();
           if(photo.isNotEmpty&&!pics.containsKey(photo))throw Exception('Foto $photo tidak ditemukan dalam ZIP');
-          data.add({'brand':brand,'category':cCategory<0||val(row,cCategory).isEmpty?brand:val(row,cCategory),'model':name,'sku':cSku<0||val(row,cSku).isEmpty?null:val(row,cSku),'description':cDesc<0?'':val(row,cDesc),'cash_price':price,'compare_at_price':cCompare<0||val(row,cCompare).isEmpty?null:_bulkNumber(val(row,cCompare)),'down_payment':_bulkNumber(val(row,cDp)),'monthly_flat_interest':_bulkNumber(val(row,cRate)),'available_tenors':[3,6,9,12,18,24],'stock':_bulkNumber(val(row,cStock)).round(),'image_path':null,'specifications':{'bulk_import':true},'is_active':true});
+          data.add({'brand':brand,'category':brand,'model':name,'sku':cSku<0||val(row,cSku).isEmpty?null:val(row,cSku),'description':cDesc<0?'':val(row,cDesc),'cash_price':price,'compare_at_price':cCompare<0||val(row,cCompare).isEmpty?null:_bulkNumber(val(row,cCompare)),'down_payment':_bulkNumber(val(row,cDp)),'monthly_flat_interest':_bulkNumber(val(row,cRate)),'available_tenors':[3,6,9,12,18,24],'stock':_bulkNumber(val(row,cStock)).round(),'image_path':null,'specifications':{'bulk_import':true},'is_active':true});
           if(photo.isNotEmpty)photoRows[data.length-1]=photo;groups[brand]=(groups[brand]??0)+1;
         }catch(e){errors.add('Baris ${i+1}: ${e.toString().replaceFirst("Exception: ","")}');}
       }
