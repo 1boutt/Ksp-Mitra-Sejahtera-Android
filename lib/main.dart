@@ -5125,9 +5125,8 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
                 ),
               );
             },
-          );
-        })),
-      ]),
+          ));
+        })),      ]),
     )),
   );
 }
