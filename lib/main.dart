@@ -593,20 +593,22 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                       const SizedBox(height: 8),
                       const Text('Sistem memeriksa pembayaran otomatis. Anda juga dapat menekan tombol kapan saja. Konfirmasi yang lebih dahulu diterima sistem akan langsung ditampilkan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
                       const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFB45309),
-                            side: const BorderSide(color: Color(0xFFF59E0B)),
-                            padding: const EdgeInsets.symmetric(vertical: 13),
+                      if (!widget.walletTopup) ...[
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFB45309),
+                              side: const BorderSide(color: Color(0xFFF59E0B)),
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                            ),
+                            onPressed: _changePaymentMethod,
+                            icon: const Icon(Icons.swap_horiz_rounded),
+                            label: const Text('Ganti Metode Pembayaran'),
                           ),
-                          onPressed: _changePaymentMethod,
-                          icon: const Icon(Icons.swap_horiz_rounded),
-                          label: const Text('Ganti Metode Pembayaran'),
                         ),
-                      ),
-                      const SizedBox(height: 10),
+                        const SizedBox(height: 10),
+                      ],
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
@@ -2099,9 +2101,6 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
       if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
-      final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
-      final fallback=Uri.tryParse((tx['payment_url']??'').toString());
-      final redirect=Uri.tryParse((tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString());
       final amount=money(instructions['payment_total_idr']??tx['amount']??0);
       await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
         transactionId:tx['id'].toString(),
