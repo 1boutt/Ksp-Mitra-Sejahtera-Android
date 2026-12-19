@@ -335,7 +335,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
   void initState() {
     super.initState();
     _checkPaymentStatus();
-    _statusTimer = Timer.periodic(const Duration(seconds: 5), (_) => _checkPaymentStatus());
+    _statusTimer = Timer.periodic(const Duration(seconds: 10), (_) => _checkPaymentStatus());
   }
 
   @override
@@ -350,6 +350,16 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
     try {
       final userId = supabase.auth.currentUser?.id;
       if (userId == null) return;
+      if (widget.walletTopup) {
+        try {
+          await supabase.functions.invoke(
+            'ksp-tipzy-check-topup-status',
+            body: {'transaction_id': widget.transactionId},
+          );
+        } catch (error) {
+          debugPrint('Ksp Tipzy provider status check failed: $error');
+        }
+      }
       final row = await supabase
           .from(widget.walletTopup ? 'member_wallet_topup_transactions' : 'tipzy_payment_transactions')
           .select('status')
