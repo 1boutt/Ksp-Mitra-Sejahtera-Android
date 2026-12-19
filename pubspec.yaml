@@ -1,7 +1,7 @@
 name: ksp_mitra_sejahtera
 description: Ksp Mitra Sejahtera - katalog gadget, variasi produk, pembelian tunai, cicilan, dan pickup toko berbasis GPS/OpenStreetMap.
 publish_to: 'none'
-version: 1.0.0+136
+version: 1.0.0+137
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:
@@ -13,6 +13,9 @@ dependencies:
   app_links: ^6.4.1
   intl: ^0.19.0
   image_picker: ^1.1.2
+  file_picker: ^8.1.7
+  excel: ^4.0.6
+  archive: ^3.6.1
   gal: ^2.3.3
   permission_handler: ^11.3.1
   shared_preferences: ^2.3.2
