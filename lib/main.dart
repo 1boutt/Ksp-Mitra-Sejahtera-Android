@@ -2806,27 +2806,6 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     }
   }
 
-  Future<void> _startDanaPayment({required String transactionType,String? applicationId,String? installmentId,String? downPaymentSubmissionId}) async {
-    try {
-      final response=await supabase.functions.invoke('dana-create-payment',body:{
-        'transaction_type':transactionType,
-        if(applicationId!=null)'application_id':applicationId,
-        if(installmentId!=null)'installment_id':installmentId,
-        if(downPaymentSubmissionId!=null)'down_payment_submission_id':downPaymentSubmissionId,
-      });
-      final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
-      if(response.status>=400||payload['error']!=null) throw Exception((payload['error']??'Pembayaran DANA Checkout belum dapat dibuat.').toString());
-      final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
-      final checkoutUrl=(payload['checkout_url']??tx['payment_url']??'').toString();
-      final uri=Uri.tryParse(checkoutUrl);
-      if(uri==null||uri.scheme!='https'||uri.host.isEmpty) throw Exception('Tautan pembayaran DANA tidak valid.');
-      await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>DanaCheckoutPage(checkoutUri:uri)));
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Anda kembali dari halaman DANA. Status pembayaran akan diperbarui setelah notifikasi DANA diterima.')));
-    }catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));
-    }
-  }
-
   Future<void> _startTipzyPayment({required String transactionType,required String paymentChannel,String? applicationId,String? installmentId,bool requiresPhone=false}) async {
     try {
       String? phone;
@@ -2957,7 +2936,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   }
 
   Future<void> _showInstallmentPaymentMethods(Map<String,dynamic> contract,Map<String,dynamic> installment) async {
-    await _showPaymentMethodChooser(transactionType:'installment',installmentId:installment['id'].toString());
+    await _showPaymentMethodChooser(transactionType:'installment',applicationId:contract['application_id'].toString(),installmentId:installment['id'].toString());
   }
 
   @override
