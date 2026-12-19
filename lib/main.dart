@@ -1849,8 +1849,9 @@ class CustomerPage extends StatefulWidget {
 }
 class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver {
   int tab=0;
+  int creditHpTab=0;
   final List<int> _tabHistory=[];
-  void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;});}
+  void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;if(next==2)creditHpTab=0;});}
   Future<bool> _handleBack() async {
     if(_tabHistory.isNotEmpty){
       setState(()=>tab=_tabHistory.removeLast());
@@ -2138,10 +2139,13 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
 
   @override Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop)unawaited(_handleBack());},child:Scaffold(
-    appBar:tab==0?null:AppBar(title:const Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?_productsPage():tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage(),
+    appBar:tab==0?null:AppBar(title:Text(tab==2?'Kredit HP':'Ksp Mitra Sejahtera',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    body:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?(creditHpTab==0?_productsPage():const CustomerHistory()):tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage(),
     floatingActionButton:tab==0?FloatingActionButton.extended(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin')):null,
-    bottomNavigationBar:NavigationBar(height:70,backgroundColor:Colors.white,labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,selectedIndex:tab==0?0:tab==4?2:1,onDestinationSelected:(index)=>_goTab([0,10,4][index]),destinations:const [
+    bottomNavigationBar:tab==2?NavigationBar(height:70,backgroundColor:Colors.white,labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,selectedIndex:creditHpTab,onDestinationSelected:(index)=>setState(()=>creditHpTab=index),destinations:const [
+      NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android_rounded),label:'Produk'),
+      NavigationDestination(icon:Icon(Icons.receipt_long_outlined),selectedIcon:Icon(Icons.receipt_long),label:'Transaksi'),
+    ]):NavigationBar(height:70,backgroundColor:Colors.white,labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,selectedIndex:tab==0?0:tab==4?2:1,onDestinationSelected:(index)=>_goTab([0,10,4][index]),destinations:const [
       NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:'Beranda'),
       NavigationDestination(icon:Icon(Icons.format_list_bulleted_rounded),selectedIcon:Icon(Icons.format_list_bulleted_rounded),label:'Aktivitas'),
       NavigationDestination(icon:Icon(Icons.person_outline_rounded),selectedIcon:Icon(Icons.person_rounded),label:'Akun'),
@@ -2824,7 +2828,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         controller.dispose();
         if(phone==null||phone.trim().isEmpty)return;
       }
-      final response=await supabase.functions.invoke('tipzy-create-payment',body:{
+      final response=await supabase.functions.invoke('ksp-tipzy-create-credit-payment',body:{
         'transaction_type':transactionType,
         'payment_channel':paymentChannel,
         if(applicationId!=null)'application_id':applicationId,
@@ -3430,7 +3434,7 @@ class _ApplyPageState extends State<ApplyPage>{
   int dpPercent=25;
   final note=TextEditingController();
   final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
-  int tenor=12;String? shippingMethod,selectedPaymentMethod;bool loadingPaymentMethods=true;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
+  int tenor=12;String? shippingMethod;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
   static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel','Ambil Di Toko'];
   List<int> get tenors=>const [3,6,9,12,18,24];
   double get cash=>((widget.product['selected_variant'] is Map?widget.product['selected_variant']['cash_price']:widget.product['cash_price']) as num).toDouble();
@@ -3438,13 +3442,11 @@ class _ApplyPageState extends State<ApplyPage>{
   double get principal=>(cash-down).clamp(0,double.infinity);
   double get interest=>principal*((widget.product['monthly_flat_interest'] as num).toDouble()/100)*tenor;
   double get monthly=>(principal+interest)/tenor;
-  @override void initState(){super.initState();dpPercent=25;tenor=tenors.contains(12)?12:tenors.first;_loadPaymentMethods();}
-  Future<void> _loadPaymentMethods()async{try{final rows=List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select('id').eq('is_active',true).order('created_at'));if(mounted)setState(()=>selectedPaymentMethod=rows.isEmpty?null:rows.first['id'].toString());}catch(_){}if(mounted)setState(()=>loadingPaymentMethods=false);}
+  @override void initState(){super.initState();dpPercent=25;tenor=tenors.contains(12)?12:tenors.first;}
 
   Future<void> send()async{
     if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
     if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
-    if(loadingPaymentMethods||selectedPaymentMethod==null){setState(()=>error='Metode pembayaran otomatis belum tersedia. Silakan hubungi Admin.');return;}
     if(shippingMethod!='Ambil Di Toko'&&!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
     if(dpPercent<1||dpPercent>100){setState(()=>error='Uang muka harus antara 1 sampai 100 persen.');return;}
     if([shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal].any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh alamat pengiriman.');return;}
@@ -3459,7 +3461,7 @@ class _ApplyPageState extends State<ApplyPage>{
         'customer_note':note.text.trim(),'shipping_street':shipStreet.text.trim(),'shipping_house_number':shipHouse.text.trim(),
         'shipping_rt_rw':shipRtRw.text.trim(),'shipping_kelurahan':shipKelurahan.text.trim(),'shipping_kecamatan':shipKecamatan.text.trim(),
         'shipping_city':shipCity.text.trim(),'shipping_postal_code':shipPostal.text.trim(),'shipping_method':shippingMethod,
-        'shipping_insurance':shippingInsurance,'payment_method_id':selectedPaymentMethod,
+        'shipping_insurance':shippingInsurance,
 'shipping_status':'Di proses','terms_accepted':true,'status':'submitted'
       }).select('order_number').single();
       if(!mounted)return;
