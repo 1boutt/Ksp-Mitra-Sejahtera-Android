@@ -272,20 +272,35 @@ jobs:
           set -euo pipefail
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           NDK_VERSION="28.2.13676358"
-          rm -rf "$ANDROID_HOME/ndk/$NDK_VERSION"
+          NDK_DIR="$ANDROID_HOME/ndk/$NDK_VERSION"
+
+          # Accept licenses separately. sdkmanager closes stdin when finished;
+          # the resulting SIGPIPE from yes is expected and must not fail the job.
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses || true
+          set -o pipefail
+
+          if [ -f "$NDK_DIR/source.properties" ] && grep -q "Pkg.Revision = $NDK_VERSION" "$NDK_DIR/source.properties"; then
+            echo "Android NDK $NDK_VERSION is already installed."
+            exit 0
+          fi
+
+          rm -rf "$NDK_DIR"
           for attempt in 1 2 3; do
             echo "Installing Android NDK $NDK_VERSION (attempt $attempt/3)"
-            if yes | "$SDKMANAGER" --install "ndk;$NDK_VERSION"; then
-              test -d "$ANDROID_HOME/ndk/$NDK_VERSION"
-              break
+            if "$SDKMANAGER" --install "ndk;$NDK_VERSION" </dev/null; then
+              if [ -f "$NDK_DIR/source.properties" ] && grep -q "Pkg.Revision = $NDK_VERSION" "$NDK_DIR/source.properties"; then
+                echo "Android NDK $NDK_VERSION installation verified."
+                exit 0
+              fi
             fi
-            rm -rf "$ANDROID_HOME/ndk/$NDK_VERSION"
-            if [ "$attempt" -eq 3 ]; then
-              echo "NDK installation failed after 3 attempts."
-              exit 1
+            if [ "$attempt" -lt 3 ]; then
+              rm -rf "$NDK_DIR"
+              sleep 10
             fi
-            sleep 10
           done
+          echo "Android NDK $NDK_VERSION installation could not be verified."
+          exit 1
 
       - name: Build and verify signed APK
         run: |
