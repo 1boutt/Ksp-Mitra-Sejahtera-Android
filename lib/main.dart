@@ -5181,7 +5181,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
       final rows=snap.data??[];if(rows.isEmpty)return const Text('Belum ada pengajuan pinjaman.');
       return Column(children:rows.map((r){final done=r['status']=='disbursed'||r['status']=='completed';final dur=r['duration_months']??r['tenor_months']??'-';
         return Card(child:ListTile(title:Text(done?money(r['disbursed_amount']??r['requested_amount']):'Pengajuan pinjaman'),
-          subtitle:Text('Pekerjaan: '+(r['occupation_type']??'-').toString()+' • '+(r['company_name']??'-').toString()+'\\nDurasi: '+(done?dur.toString()+' bulan':'Belum ditentukan')+'\\nBunga: 3% • Status: '+r['status'].toString()+(r['admin_note'].toString().isEmpty?'':'\\n'+r['admin_note'].toString())),isThreeLine:true));
+          subtitle:Text('Pekerjaan: '+(r['occupation_type']??'-').toString()+' • '+(r['company_name']??'-').toString()+'\\nDurasi: '+(r['duration_months']!=null?dur.toString()+' bulan':'Belum ditentukan')+'\\nBunga: 3% • Status: '+(r['status']=='disbursement_requested'?'Menunggu pencairan':r['status']=='submitted'?'Menunggu persetujuan':r['status'].toString())+(r['admin_note'].toString().isEmpty?'':'\\n'+r['admin_note'].toString())),isThreeLine:true));
       }).toList());
     }),
   ])));
