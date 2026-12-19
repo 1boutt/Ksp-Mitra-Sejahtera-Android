@@ -2101,6 +2101,11 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
       if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
+      final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
+      final checkoutUrl=(tx['payment_url']??'').toString();
+      final fallbackUri=Uri.tryParse(checkoutUrl);
+      final redirectValue=(tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString();
+      final redirectUri=Uri.tryParse(redirectValue);
       final amount=money(instructions['payment_total_idr']??tx['amount']??0);
       await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
         transactionId:tx['id'].toString(),
@@ -2108,8 +2113,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         amountLabel:amount,qrString:tx['qr_string']?.toString(),
         virtualAccountNumber:tx['virtual_account_number']?.toString(),
         paymentCode:tx['payment_code']?.toString(),
-        redirectUrl:redirect!=null&&redirect.scheme=='https'&&redirect.host.isNotEmpty?redirect.toString():null,
-        fallbackCheckoutUrl:fallback!=null&&fallback.scheme=='https'&&fallback.host.isNotEmpty?fallback.toString():null,
+        redirectUrl:redirectUri!=null&&redirectUri.scheme=='https'&&redirectUri.host.isNotEmpty?redirectUri.toString():null,
+        fallbackCheckoutUrl:fallbackUri!=null&&fallbackUri.scheme=='https'&&fallbackUri.host.isNotEmpty?fallbackUri.toString():null,
         instrumentType:(instructions['instrument_type']??'').toString(),expiresAt:tx['expires_at']?.toString(),
         onChangePaymentMethod:()=>_showCashPurchasePaymentChooser(orderId),
       )));
