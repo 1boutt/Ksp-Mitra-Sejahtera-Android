@@ -5104,6 +5104,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
   ])));
 }
 
+// Admin now includes provider-paid wallet top-ups in the finance history.
 class AdminMemberFinancePage extends StatefulWidget {
   const AdminMemberFinancePage({super.key});
   @override State<AdminMemberFinancePage> createState()=>_AdminMemberFinancePageState();
