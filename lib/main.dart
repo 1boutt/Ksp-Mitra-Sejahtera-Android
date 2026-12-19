@@ -4229,11 +4229,11 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           if(photo!=null)Padding(padding:const EdgeInsets.only(bottom:12),child:Image.file(File(photo!.path),height:190,fit:BoxFit.contain))
           else if((existing?['image_path']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),child:Image.network(supabase.storage.from('product-images').getPublicUrl(existing!['image_path'].toString()),height:190,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.broken_image,size:60))),
           field(brand,'Merek / Brand'),field(category,'Kategori Produk'),field(model,'Nama / Model Produk'),field(sku,'SKU Induk'),field(description,'Deskripsi Produk'),
-          const Divider(height:28),const Text('Media Produk',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(videoUrl,'URL Video Produk (opsional)'),
-          const Divider(height:28),const Text('Harga dan Persediaan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(price,'Harga Jual'),field(comparePrice,'Harga Sebelum Diskon (opsional)'),field(stock,'Stok Produk'),field(dp,'Uang Muka Standar'),field(rate,'Bunga Flat per Bulan (%)'),
+          const Divider(height:28),const Text('Pengaturan Media',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(videoUrl,'URL Video Produk (opsional)'),
+          const Divider(height:28),const Text('Informasi Penjualan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(price,'Harga Jual'),field(comparePrice,'Harga Sebelum Diskon (opsional)'),field(stock,'Stok Produk'),field(dp,'Uang Muka Standar'),field(rate,'Bunga Flat per Bulan (%)'),
           const Divider(height:28),const Text('Variasi Produk',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(colors,'Pilihan Warna (pisahkan koma)'),field(memories,'Variasi RAM / Penyimpanan (pisahkan koma)'),
           const Divider(height:28),const Text('Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(weight,'Berat Produk (gram)'),field(length,'Panjang (cm)'),field(width,'Lebar (cm)'),field(height,'Tinggi (cm)'),field(shipping,'Jasa Pengiriman (pisahkan koma)'),
-          const Divider(height:28),const Text('Informasi Tambahan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(condition,'Kondisi Produk (Baru / Bekas)'),field(warranty,'Garansi'),
+          const Divider(height:28),const Text('Lainnya',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(condition,'Kondisi Produk (Baru / Bekas)'),field(warranty,'Garansi'),
           if(existing!=null)SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Produk aktif / tampil di Anggota'),value:active,onChanged:(v)=>setDialogState(()=>active=v)),
           const SizedBox(height:16),FilledButton.icon(onPressed:()=>Navigator.pop(ctx,true),icon:const Icon(Icons.save),label:Text(existing==null?'Simpan Produk':'Simpan Perubahan'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52))),
           TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),
@@ -4257,7 +4257,26 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     }
     for(final c in [brand,model,price,comparePrice,dp,rate,stock,description,sku,category,videoUrl,weight,length,width,height,condition,warranty,colors,memories,shipping]){c.dispose();}
   }
-  Widget field(TextEditingController c,String label)=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,keyboardType: (label=='Merek' || label=='Model') ? TextInputType.text : const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+  Widget field(TextEditingController c,String label)=>Padding(
+    padding:const EdgeInsets.only(bottom:10),
+    child:TextField(
+      controller:c,
+      keyboardType: const {
+        'Harga Jual','Harga Sebelum Diskon (opsional)','Stok Produk',
+        'Uang Muka Standar','Bunga Flat per Bulan (%)','Berat Produk (gram)',
+        'Panjang (cm)','Lebar (cm)','Tinggi (cm)'
+      }.contains(label) ? const TextInputType.numberWithOptions(decimal:true) : TextInputType.text,
+      textCapitalization: TextCapitalization.sentences,
+      decoration:InputDecoration(
+        labelText:label,
+        filled:true,
+        fillColor:const Color(0xFFF8FAFC),
+        border:OutlineInputBorder(borderRadius:BorderRadius.circular(10)),
+        enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(10),borderSide:const BorderSide(color:Color(0xFFD9E1EA))),
+        contentPadding:const EdgeInsets.symmetric(horizontal:13,vertical:13),
+      ),
+    ),
+  );
   Widget _adminDashboard()=>ListView(padding:const EdgeInsets.all(16),children:[
     Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFFEAF8FF),Color(0xFFFFFFFF)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Row(children:[
       const KspMitraSejahteraLogo(size:66),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
