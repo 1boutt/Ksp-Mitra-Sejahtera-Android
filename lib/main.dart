@@ -3,6 +3,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'dart:typed_data';
+import 'package:archive/archive.dart';
+import 'package:excel/excel.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -4192,6 +4196,70 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     } catch (_) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal mengambil data pelanggan.'))); }
   }
 
+
+  String _bulkHeader(String s)=>s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'),'');
+  String _bulkBrand(String raw,String model){
+    var b=raw.trim().toUpperCase();
+    if(b.isEmpty){final m=model.toUpperCase();for(final x in ['SAMSUNG','XIAOMI','VIVO','OPPO','INFINIX','HUAWEI','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE']){if(m.contains(x))return x;}if(m.contains('IPHONE')||m.contains('APPLE'))return 'IPHONE';}
+    if(b=='APPLE'||b.contains('IPHONE'))return 'IPHONE';
+    if(b.isEmpty)throw Exception('Merek kosong dan tidak dapat dikenali dari nama produk.');
+    return b;
+  }
+  double _bulkNumber(dynamic raw){
+    if(raw==null||raw.toString().trim().isEmpty)return 0;
+    if(raw is num)return raw.toDouble();
+    var s=raw.toString().trim().replaceAll(RegExp(r'[^0-9,.-]'),'');
+    if(s.contains(',')&&s.contains('.')){s=s.replaceAll('.','').replaceAll(',','.');}else if(s.contains(',')){s=s.replaceAll(',','.');}else if('.'.allMatches(s).length>1){s=s.replaceAll('.','');}
+    final n=double.tryParse(s);if(n==null||n<0)throw FormatException('Angka tidak valid: $raw');return n;
+  }
+  Future<void> importProductsMassal() async {
+    try{
+      final pick=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['xlsx','zip'],allowMultiple:true,withData:true);
+      if(pick==null)return;
+      PlatformFile? xlsx,zip;
+      for(final f in pick.files){if(f.name.toLowerCase().endsWith('.xlsx'))xlsx=f;if(f.name.toLowerCase().endsWith('.zip'))zip=f;}
+      if(xlsx==null)throw Exception('Pilih file Excel .xlsx. ZIP foto dapat dipilih bersamaan.');
+      final book=Excel.decodeBytes(xlsx.bytes??await xlsx.readAsBytes());
+      if(book.tables.isEmpty)throw Exception('Sheet Excel tidak ditemukan.');
+      final sheet=book.tables[book.tables.keys.first]!;
+      if(sheet.rows.length<2)throw Exception('Belum ada data produk di Excel.');
+      final headers=sheet.rows.first.map((c)=>_bulkHeader(c?.value?.toString()??'')).toList();
+      int col(List<String> aliases)=>headers.indexWhere((h)=>aliases.map(_bulkHeader).contains(h));
+      final cBrand=col(['merek','merk','brand']),cName=col(['nama produk','nama','model','product name','product']),cPrice=col(['harga jual','harga','cash price','price']);
+      if(cName<0||cPrice<0)throw Exception('Header wajib: Merek, Nama Produk, Harga Jual.');
+      String val(List<dynamic> row,int c)=>c<0||c>=row.length?'':(row[c]?.value?.toString()??'').trim();
+      final pics=<String,List<int>>{};
+      if(zip!=null){final z=ZipDecoder().decodeBytes(zip.bytes??await zip.readAsBytes());for(final f in z){if(!f.isFile)continue;final name=f.name.replaceAll('\\','/').split('/').last.toLowerCase();final ext=name.contains('.')?name.split('.').last:'';if(['jpg','jpeg','png','webp'].contains(ext)&&f.content is List<int>)pics[name]=f.content as List<int>;}}
+      final cCategory=col(['kategori','category']),cSku=col(['sku','kode sku']),cDesc=col(['deskripsi','description']),cStock=col(['stok','stock']),cDp=col(['uang muka','dp','down payment']),cRate=col(['bunga','bunga bulanan','bunga flat per bulan','monthly flat interest']),cCompare=col(['harga sebelum diskon','harga normal','compare at price']),cPhoto=col(['foto','foto produk','image','nama foto','image filename']);
+      final data=<Map<String,dynamic>>[],photoRows=<int,String>{},groups=<String,int>{},errors=<String>[];
+      for(var i=1;i<sheet.rows.length;i++){
+        final row=sheet.rows[i];if(row.every((c)=>c?.value==null||c!.value.toString().trim().isEmpty))continue;
+        try{
+          final name=val(row,cName);if(name.isEmpty)throw Exception('Nama produk kosong');
+          final brand=_bulkBrand(cBrand<0?'':val(row,cBrand),name),price=_bulkNumber(val(row,cPrice));
+          if(price<=0)throw Exception('Harga jual harus lebih dari 0');
+          final photo=val(row,cPhoto).replaceAll('\\','/').split('/').last.toLowerCase();
+          if(photo.isNotEmpty&&!pics.containsKey(photo))throw Exception('Foto $photo tidak ditemukan dalam ZIP');
+          data.add({'brand':brand,'category':cCategory<0||val(row,cCategory).isEmpty?brand:val(row,cCategory),'model':name,'sku':cSku<0||val(row,cSku).isEmpty?null:val(row,cSku),'description':cDesc<0?'':val(row,cDesc),'cash_price':price,'compare_at_price':cCompare<0||val(row,cCompare).isEmpty?null:_bulkNumber(val(row,cCompare)),'down_payment':_bulkNumber(val(row,cDp)),'monthly_flat_interest':_bulkNumber(val(row,cRate)),'available_tenors':[3,6,9,12,18,24],'stock':_bulkNumber(val(row,cStock)).round(),'image_path':null,'specifications':{'bulk_import':true},'is_active':true});
+          if(photo.isNotEmpty)photoRows[data.length-1]=photo;groups[brand]=(groups[brand]??0)+1;
+        }catch(e){errors.add('Baris \${i+1}: \${e.toString().replaceFirst('Exception: ','')}');}
+      }
+      if(data.isEmpty)throw Exception('Tidak ada produk valid. \${errors.take(3).join(' • ')}');
+      if(data.length>500)throw Exception('Maksimal 500 produk per upload.');
+      if(!mounted)return;
+      final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Periksa Upload Massal'),content:SizedBox(width:420,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('\${data.length} produk siap disimpan.'),...groups.entries.map((e)=>Text('\${e.key}: \${e.value} produk')),Text('\${photoRows.length} foto dipasangkan dari ZIP.'),if(errors.isNotEmpty)Text('\${errors.length} baris dilewati: \${errors.take(4).join(' • ')}',style:const TextStyle(color:Colors.deepOrange,fontSize:12))]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))]));
+      if(yes!=true)return;
+      showDialog<void>(context:context,barrierDismissible:false,builder:(_)=>const AlertDialog(content:Row(children:[CircularProgressIndicator(),SizedBox(width:14),Expanded(child:Text('Mengunggah produk...'))])));
+      final uploaded=<String>[];
+      try{
+        for(final entry in photoRows.entries){final name=entry.value,ext=name.split('.').last,bytes=Uint8List.fromList(pics[name]!);final path='bulk/\${supabase.auth.currentUser!.id}/\${DateTime.now().millisecondsSinceEpoch}_\${entry.key}.$ext';await supabase.storage.from('product-images').uploadBinary(path,bytes,fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));uploaded.add(path);data[entry.key]['image_path']=path;}
+        await supabase.from('products').insert(data);
+        if(mounted)Navigator.of(context,rootNavigator:true).pop();
+        if(mounted){setState(()=>products=loadProducts());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('\${data.length} produk berhasil ditambahkan ke kelompok merek masing-masing.')));}
+      }catch(e){if(uploaded.isNotEmpty){try{await supabase.storage.from('product-images').remove(uploaded);}catch(_){}}if(mounted)Navigator.of(context,rootNavigator:true).pop();rethrow;}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Upload massal gagal: \${e.toString().replaceFirst('Exception: ','')}')));}
+  }
+
   Future<void> addProduct([Map<String,dynamic>? existing]) async {
     final brand=TextEditingController(text:(existing?['brand']??'SAMSUNG').toString().toUpperCase());
     final model=TextEditingController(text:(existing?['model']??'').toString());
@@ -4347,7 +4415,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       final filteredProducts=selectedAdminBrand=='SEMUA'?rows:rows.where((p)=>(p['brand']??'').toString().toUpperCase()==selectedAdminBrand).toList();
       return Column(children:[
         Padding(padding:const EdgeInsets.all(12),child:Column(children:[
-          Row(children:[const Expanded(child:Text('Katalog HP',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton.filledTonal(tooltip:productsGridView?'Tampilan daftar':'Tampilan grid',onPressed:()=>setState(()=>productsGridView=!productsGridView),icon:Icon(productsGridView?Icons.view_list:Icons.grid_view)),const SizedBox(width:6),FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))]),
+          Row(children:[const Expanded(child:Text('Katalog HP',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton.filledTonal(tooltip:productsGridView?'Tampilan daftar':'Tampilan grid',onPressed:()=>setState(()=>productsGridView=!productsGridView),icon:Icon(productsGridView?Icons.view_list:Icons.grid_view)),const SizedBox(width:6),OutlinedButton.icon(onPressed:importProductsMassal,icon:const Icon(Icons.upload_file),label:const Text('Upload Massal')),const SizedBox(width:6),FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))]),
           Align(alignment:Alignment.centerLeft,child:Text(productsGridView?'Tampilan: dua produk berjajar':'Tampilan: daftar ke bawah',style:const TextStyle(fontSize:12,color:Colors.black54))),
           const SizedBox(height:8),
           DropdownButtonFormField<String>(value:selectedAdminBrand,decoration:const InputDecoration(labelText:'Filter kategori',border:OutlineInputBorder()),items:['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'].map((v)=>DropdownMenuItem(value:v,child:Text(v=='SEMUA'?'Semua merek':v))).toList(),onChanged:(v)=>setState(()=>selectedAdminBrand=v??'SEMUA'))
