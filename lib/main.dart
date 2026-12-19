@@ -5295,7 +5295,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
         final rows=snap.data??[];if(rows.isEmpty)return const Text('Belum ada pengajuan pinjaman.');
         return Column(children:rows.map((r)=>Card(child:ListTile(
           title:Text((r['company_name']??'Pengajuan penetapan limit').toString()),
-          subtitle:Text('Pekerjaan: '+(r['occupation_type']??'-').toString()+'\\nAlamat: '+(r['company_street']??'-').toString()+', RT/RW '+(r['company_rt_rw']??'-').toString()+', '+(r['company_kelurahan']??'-').toString()+', '+(r['company_kecamatan']??'-').toString()+', '+(r['company_city']??'-').toString()+' '+(r['company_postal_code']??'-').toString()+'\\nStatus: '+r['status'].toString()+(r['admin_note'].toString().isEmpty?'':'\\nCatatan Admin: '+r['admin_note'].toString())),
+          subtitle:Text('Gaji: '+money(r['monthly_salary'])+'\\nAlamat: '+(r['company_street']??'-').toString()+', RT/RW '+(r['company_rt_rw']??'-').toString()+', '+(r['company_kelurahan']??'-').toString()+', '+(r['company_kecamatan']??'-').toString()+', '+(r['company_city']??'-').toString()+' '+(r['company_postal_code']??'-').toString()+'\\nStatus: '+r['status'].toString()+(r['admin_note'].toString().isEmpty?'':'\\nCatatan Admin: '+r['admin_note'].toString())),
           isThreeLine:true,
         ))).toList());
       }),
