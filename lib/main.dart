@@ -291,6 +291,8 @@ class _DanaCheckoutPageState extends State<DanaCheckoutPage> {
 }
 
 class TipzyCheckoutPage extends StatefulWidget {
+  final bool walletTopup;
+  final String? transactionNumber;
   final String transactionId;
   final String channelLabel;
   final String amountLabel;
@@ -305,6 +307,8 @@ class TipzyCheckoutPage extends StatefulWidget {
 
   const TipzyCheckoutPage({
     super.key,
+    this.walletTopup = false,
+    this.transactionNumber,
     required this.transactionId,
     required this.channelLabel,
     required this.amountLabel,
@@ -347,7 +351,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
       final userId = supabase.auth.currentUser?.id;
       if (userId == null) return;
       final row = await supabase
-          .from('tipzy_payment_transactions')
+          .from(widget.walletTopup ? 'member_wallet_topup_transactions' : 'tipzy_payment_transactions')
           .select('status')
           .eq('id', widget.transactionId)
           .eq('customer_id', userId)
@@ -434,7 +438,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
         : DateFormat('dd/MM/yyyy HH:mm').format(expiry.toLocal());
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pembayaran Tagihan Ksp Mitra Sejahtera')),
+      appBar: AppBar(title: Text(widget.walletTopup ? 'Top Up Simpanan' : 'Pembayaran Tagihan Ksp Mitra Sejahtera')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -448,13 +452,17 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                   children: [
                     const Icon(Icons.verified_user_rounded, size: 42, color: Color(0xFF145DA0)),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Pembayaran Tagihan Ksp Mitra Sejahtera',
+                    Text(
+                      widget.walletTopup ? 'Pembayaran Top Up Simpanan Ksp Mitra Sejahtera' : 'Pembayaran Tagihan Ksp Mitra Sejahtera',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF123D70)),
                     ),
                     const SizedBox(height: 6),
                     Text('Metode: ${widget.channelLabel}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    if (widget.transactionNumber != null) ...[
+                      const SizedBox(height: 8),
+                      Text('Nomor transaksi: ${widget.transactionNumber}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    ],
                     const SizedBox(height: 14),
                     const Text('TOTAL TAGIHAN', style: TextStyle(fontSize: 11, color: Colors.black54, letterSpacing: 1)),
                     const SizedBox(height: 4),
@@ -4867,14 +4875,18 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
   String get uid=>supabase.auth.currentUser!.id;
   @override void initState(){super.initState();_load();}
   void _load(){wallet=supabase.from('member_wallets').select().eq('customer_id',uid).maybeSingle();requests=_requests();}
-  Future<List<Map<String,dynamic>>> _requests() async=>List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select().eq('customer_id',uid).order('created_at',ascending:false));
+  Future<List<Map<String,dynamic>>> _requests() async {
+    final withdrawals=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select().eq('customer_id',uid).eq('request_type','withdrawal').order('created_at',ascending:false));
+    final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('id,transaction_number,amount,status,created_at,payment_channel').eq('customer_id',uid).order('created_at',ascending:false));
+    return [...topups.map((r)=>{...r,'request_type':'topup','admin_note':''}),...withdrawals].toList()..sort((a,b)=>DateTime.parse(b['created_at'].toString()).compareTo(DateTime.parse(a['created_at'].toString())));
+  }
   Future<void> _refresh() async{setState(_load);await Future.wait([wallet,requests]);}
   Future<void> _request(String type) async{
     final amount=TextEditingController(),method=TextEditingController(text:'Transfer Bank'),ref=TextEditingController(),bank=TextEditingController(),owner=TextEditingController(),number=TextEditingController();
     final ok=await showDialog<bool>(context:context,builder:(ctx){
       if(type=='topup'){
         return Dialog(child:Padding(padding:const EdgeInsets.all(18),child:Column(mainAxisSize:MainAxisSize.min,children:[
-          Row(children:[const Expanded(child:Text('Top Up Saldo',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800))),TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal'))]),
+          Row(children:[const Expanded(child:Text('Top Up Simpanan',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800))),TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal'))]),
           TextField(controller:amount,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal (Rp)',border:OutlineInputBorder())),
           const SizedBox(height:22),
           SizedBox(width:double.infinity,height:50,child:FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Isi Sekarang'))),
@@ -4895,6 +4907,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     if(ok==true){try{
       final value=double.parse(amount.text.replaceAll(RegExp(r'[^0-9.]'),''));
       if(value<=0)throw Exception('Nominal tidak valid.');
+      if(type=='topup'){await _showTipzyTopupChooser(value.round());if(mounted)await _refresh();return;}
       final payload=<String,dynamic>{'customer_id':uid,'request_type':type,'amount':value};
       if(type=='withdrawal')payload.addAll({'bank_name':bank.text.trim(),'bank_account_name':owner.text.trim(),'bank_account_number':number.text.trim()});
       await supabase.from('member_wallet_requests').insert(payload);
@@ -4902,8 +4915,52 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
     for(final c in [amount,method,ref,bank,owner,number]){c.dispose();}
   }
+  Future<void> _showTipzyTopupChooser(int amount) async {
+    try {
+      final response=await supabase.functions.invoke('ksp-tipzy-payment-channels',body:{});
+      final data=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
+      if(response.status>=400||data['error']!=null)throw Exception((data['error']??'Metode pembayaran Tipzy belum dapat dimuat.').toString());
+      final channels=List<Map<String,dynamic>>.from((data['channels'] is List?data['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+      if(channels.isEmpty)throw Exception('Belum ada metode pembayaran Tipzy yang tersedia.');
+      if(!mounted)return;
+      final selected=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Pilih Metode Pembayaran'),
+        content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:channels.map((c){
+          final code=(c['code']??'').toString(),label=(c['label']??code).toString();
+          return ListTile(leading:const Icon(Icons.payment,color:Color(0xFF145DA0)),title:Text(label),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran Tipzy'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.pop(ctx,c));
+        }).toList()))),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
+      ));
+      if(selected==null||!mounted)return;
+      String? phone;
+      if(selected['requires_phone']==true){
+        final controller=TextEditingController();
+        phone=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Nomor HP Pembayaran'),content:TextField(controller:controller,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Nomor HP aktif')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,controller.text.trim()),child:const Text('Lanjutkan'))]));
+        controller.dispose();
+        if(phone==null||phone.isEmpty)return;
+      }
+      final created=await supabase.functions.invoke('ksp-tipzy-create-topup',body:{'amount':amount,'payment_channel':selected['code'],'phone':phone});
+      final payload=created.data is Map?Map<String,dynamic>.from(created.data as Map):<String,dynamic>{};
+      if(created.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
+      final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
+      final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
+      final fallback=Uri.tryParse((tx['payment_url']??'').toString());
+      final redirect=Uri.tryParse((tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString());
+      await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>TipzyCheckoutPage(
+        walletTopup:true,transactionNumber:tx['transaction_number']?.toString(),transactionId:tx['id'].toString(),
+        channelLabel:(instructions['payment_channel_label']??selected['label']??selected['code']).toString(),
+        amountLabel:money(instructions['payment_total_idr']??tx['amount']??amount),
+        qrString:tx['qr_string']?.toString(),virtualAccountNumber:tx['virtual_account_number']?.toString(),paymentCode:tx['payment_code']?.toString(),
+        redirectUrl:redirect!=null&&redirect.scheme=='https'&&redirect.host.isNotEmpty?redirect.toString():null,
+        fallbackCheckoutUrl:fallback!=null&&fallback.scheme=='https'&&fallback.host.isNotEmpty?fallback.toString():null,
+        instrumentType:instructions['instrument_type']?.toString(),expiresAt:tx['expires_at']?.toString(),
+        onChangePaymentMethod:()=>_showTipzyTopupChooser(amount),
+      )));
+      if(mounted)await _refresh();
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+  }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Saldo Tabungan')),
+    appBar:AppBar(title:const Text('Simpanan')),
     body:RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.all(16),children:[
       FutureBuilder<Map<String,dynamic>?>(future:wallet,builder:(ctx,snap){
         final balance=(snap.data?['balance'] as num?)??0;
@@ -4915,7 +4972,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
             width:double.infinity,padding:const EdgeInsets.all(22),
             decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF102A4C),Color(0xFF1B4774)])),
             child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              const Row(children:[Icon(Icons.savings_rounded,color:Color(0xFFFFC857),size:30),SizedBox(width:10),Text('SALDO TABUNGAN',style:TextStyle(color:Colors.white70,fontWeight:FontWeight.w800,letterSpacing:.8))]),
+              const Row(children:[Icon(Icons.savings_rounded,color:Color(0xFFFFC857),size:30),SizedBox(width:10),Text('SALDO SIMPANAN',style:TextStyle(color:Colors.white70,fontWeight:FontWeight.w800,letterSpacing:.8))]),
               const SizedBox(height:18),
               if(snap.connectionState!=ConnectionState.done)const SizedBox(height:34,width:34,child:CircularProgressIndicator(color:Colors.white,strokeWidth:2.5))
               else if(snap.hasError)const Text('Saldo belum dapat dimuat. Tarik layar untuk mencoba lagi.',style:TextStyle(color:Colors.white))
@@ -4928,14 +4985,14 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
       }),
       const SizedBox(height:14),
       LayoutBuilder(builder:(context,constraints){
-        final topup=FilledButton.icon(onPressed:()=>_request('topup'),icon:const Icon(Icons.add_circle_outline),label:const Text('Top Up Saldo'));
+        final topup=FilledButton.icon(onPressed:()=>_request('topup'),icon:const Icon(Icons.add_circle_outline),label:const Text('Top Up Simpanan'));
         final withdrawal=OutlinedButton.icon(onPressed:()=>_request('withdrawal'),icon:const Icon(Icons.south_west),label:const Text('Tarik Saldo'));
         return constraints.maxWidth<360
           ? Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[topup,const SizedBox(height:9),withdrawal])
           : Row(children:[Expanded(child:topup),const SizedBox(width:10),Expanded(child:withdrawal)]);
       }),
       const SizedBox(height:22),
-      const Text('Riwayat Permintaan',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),
+      const Text('Riwayat Transaksi',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),
       const SizedBox(height:8),
       FutureBuilder<List<Map<String,dynamic>>>(future:requests,builder:(ctx,snap){
         if(snap.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.all(24),child:Center(child:CircularProgressIndicator()));
@@ -4947,9 +5004,9 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
           child:ListTile(
             contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:5),
             leading:CircleAvatar(backgroundColor:r['request_type']=='topup'?const Color(0xFFE8F5EE):const Color(0xFFFFF3E0),child:Icon(r['request_type']=='topup'?Icons.add:Icons.south_west,color:r['request_type']=='topup'?const Color(0xFF23845B):const Color(0xFFE08A00))),
-            title:Text((r['request_type']=='topup'?'Top Up ':'Tarik Saldo ')+money(r['amount']),style:const TextStyle(fontWeight:FontWeight.w700)),
-            subtitle:Text('Status: '+r['status'].toString()+(r['admin_note'].toString().isEmpty?'':'\\n'+r['admin_note'].toString())),
-            isThreeLine:r['admin_note'].toString().isNotEmpty,
+            title:Text((r['request_type']=='topup'?'Top Up Simpanan ':'Tarik Simpanan ')+money(r['amount']),style:const TextStyle(fontWeight:FontWeight.w700)),
+            subtitle:Text('Tanggal: '+DateFormat('dd/MM/yyyy').format(DateTime.parse(r['created_at'].toString()).toLocal())+'\\nStatus: '+r['status'].toString()+(r['transaction_number']==null?'':'\\nNomor transaksi: '+r['transaction_number'].toString())),
+            isThreeLine:true,
           ),
         )).toList());
       }),
