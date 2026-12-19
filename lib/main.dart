@@ -5153,13 +5153,12 @@ class _CashLoanPageState extends State<CashLoanPage>{
   Future<void> _apply() async {
     final salary=TextEditingController(),company=TextEditingController(),street=TextEditingController(),rt=TextEditingController(),kel=TextEditingController(),kec=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
     XFile? salarySlip;
-    bool submitting=false;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>Dialog(
       insetPadding:const EdgeInsets.symmetric(horizontal:12,vertical:24),
       child:SizedBox(width:MediaQuery.sizeOf(ctx).width,height:MediaQuery.sizeOf(ctx).height*0.88,child:Column(children:[
         Padding(padding:const EdgeInsets.fromLTRB(18,18,12,12),child:Row(children:[
           const Expanded(child:Text('Form Pengajuan Pinjaman',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800))),
-          IconButton(onPressed:submitting?null:()=>Navigator.pop(ctx,false),icon:const Icon(Icons.close)),
+          IconButton(onPressed:()=>Navigator.pop(ctx,false),icon:const Icon(Icons.close)),
         ])),
         Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,0,16,16),children:[
           Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -5167,7 +5166,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
             const SizedBox(height:9),
             Container(height:150,decoration:BoxDecoration(color:const Color(0xFFF4F7FA),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFD7E0E8))),child:salarySlip==null?Center(child:Icon(Icons.receipt_long_outlined,size:48,color:Colors.blueGrey.shade300)):ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.file(File(salarySlip!.path),fit:BoxFit.contain))),
             const SizedBox(height:9),
-            OutlinedButton.icon(onPressed:submitting?null:()async{final photo=await pickApplicationPhoto(ctx);if(photo!=null)setDialog(()=>salarySlip=photo);},icon:const Icon(Icons.add_a_photo_outlined),label:const Text('Foto slip Gaji')),
+            OutlinedButton.icon(onPressed:()async{final photo=await pickApplicationPhoto(ctx);if(photo!=null)setDialog(()=>salarySlip=photo);},icon:const Icon(Icons.add_a_photo_outlined),label:const Text('Foto slip Gaji')),
           ]))),
           const SizedBox(height:12),
           TextField(controller:salary,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal gaji (Rp)',border:OutlineInputBorder())),
@@ -5188,7 +5187,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
           const SizedBox(height:12),
           TextField(controller:postal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Kode pos',border:OutlineInputBorder())),
           const SizedBox(height:18),
-          SizedBox(width:double.infinity,height:50,child:FilledButton(onPressed:submitting?null:(){
+          SizedBox(width:double.infinity,height:50,child:FilledButton(onPressed:(){
             final amount=double.tryParse(salary.text.replaceAll(RegExp(r'[^0-9]'),''));
             if(salarySlip==null||amount==null||amount<=0||company.text.trim().isEmpty||street.text.trim().isEmpty||rt.text.trim().isEmpty||kel.text.trim().isEmpty||kec.text.trim().isEmpty||city.text.trim().isEmpty||postal.text.trim().isEmpty){
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Foto slip gaji dan seluruh data wajib dilengkapi.')));
