@@ -75,6 +75,19 @@ jobs:
               <path android:fillColor="#FFFFFF" android:pathData="M47,31h7l11,15 11,-15h7v46h-8V44L65,58 55,44v33h-8z"/>
               <path android:fillColor="#D9A441" android:pathData="M91,35c-5,-4 -15,-5 -15,2c0,7 18,4 18,17c0,15 -20,18 -31,8l5,-7c8,6 17,6 17,0c0,-6 -18,-4 -18,-17c0,-13 17,-16 28,-9z"/>
           </vector>""")
+          # Apply compileSdk 36 to Android library plugins as well as the app.
+          root_gradle = Path("android/build.gradle.kts")
+          root = root_gradle.read_text()
+          override = """
+          subprojects {
+              afterEvaluate {
+                  val androidExtension = extensions.findByName("android") as? com.android.build.gradle.BaseExtension
+                  androidExtension?.compileSdkVersion(36)
+              }
+          }
+          """
+          if "androidExtension?.compileSdkVersion(36)" not in root:
+              root_gradle.write_text(root + "\\n" + override)
           PY
 
       - name: Configure Firebase Cloud Messaging
@@ -263,7 +276,7 @@ jobs:
           echo "APK signature verified against the persistent KSP keystore."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ksp-Mitra-Sejahtera-Beta-136
+          name: Ksp-Mitra-Sejahtera-Beta-137
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
