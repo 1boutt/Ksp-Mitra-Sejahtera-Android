@@ -5069,56 +5069,66 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Simpanan')),
-    body:RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.all(16),children:[
-      FutureBuilder<Map<String,dynamic>?>(future:wallet,builder:(ctx,snap){
-        final balance=(snap.data?['balance'] as num?)??0;
-        return Card(
-          margin:EdgeInsets.zero,
-          clipBehavior:Clip.antiAlias,
-          shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)),
-          child:Container(
-            width:double.infinity,padding:const EdgeInsets.all(22),
-            decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF102A4C),Color(0xFF1B4774)])),
-            child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              const Row(children:[Icon(Icons.savings_rounded,color:Color(0xFFFFC857),size:30),SizedBox(width:10),Text('SALDO SIMPANAN',style:TextStyle(color:Colors.white70,fontWeight:FontWeight.w800,letterSpacing:.8))]),
-              const SizedBox(height:18),
-              if(snap.connectionState!=ConnectionState.done)const SizedBox(height:34,width:34,child:CircularProgressIndicator(color:Colors.white,strokeWidth:2.5))
-              else if(snap.hasError)const Text('Saldo belum dapat dimuat. Tarik layar untuk mencoba lagi.',style:TextStyle(color:Colors.white))
-              else FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(money(balance),style:const TextStyle(color:Colors.white,fontSize:30,fontWeight:FontWeight.w900))),
-              const SizedBox(height:12),
-              const Text('Saldo Akan di perbaharui setelah transaksi anda berhasil',style:TextStyle(color:Colors.white70,fontSize:11)),
-            ]),
-          ),
-        );
-      }),
-      const SizedBox(height:14),
-      LayoutBuilder(builder:(context,constraints){
-        final topup=FilledButton.icon(onPressed:()=>_request('topup'),icon:const Icon(Icons.add_circle_outline),label:const Text('Top Up Simpanan'));
-        final withdrawal=OutlinedButton.icon(onPressed:()=>_request('withdrawal'),icon:const Icon(Icons.south_west),label:const Text('Tarik Saldo'));
-        return constraints.maxWidth<360
-          ? Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[topup,const SizedBox(height:9),withdrawal])
-          : Row(children:[Expanded(child:topup),const SizedBox(width:10),Expanded(child:withdrawal)]);
-      }),
-      const SizedBox(height:22),
-      const Text('Riwayat Transaksi',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),
-      const SizedBox(height:8),
-      FutureBuilder<List<Map<String,dynamic>>>(future:requests,builder:(ctx,snap){
-        if(snap.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.all(24),child:Center(child:CircularProgressIndicator()));
-        if(snap.hasError)return const Text('Riwayat belum dapat dimuat. Tarik layar untuk mencoba lagi.');
-        final rows=snap.data??[];
-        if(rows.isEmpty)return Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[Icon(Icons.receipt_long_outlined,size:34,color:Colors.blueGrey.shade300),const SizedBox(height:8),const Text('Belum ada transaksi.',style:TextStyle(color:Colors.black54))])));
-        return Column(children:rows.map((r)=>Card(
-          margin:const EdgeInsets.only(bottom:9),
-          child:ListTile(
-            contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:5),
-            leading:CircleAvatar(backgroundColor:r['request_type']=='topup'?const Color(0xFFE8F5EE):const Color(0xFFFFF3E0),child:Icon(r['request_type']=='topup'?Icons.add:Icons.south_west,color:r['request_type']=='topup'?const Color(0xFF23845B):const Color(0xFFE08A00))),
-            title:Text((r['request_type']=='topup'?'Top Up Simpanan ':'Tarik Simpanan ')+money(r['amount']),style:const TextStyle(fontWeight:FontWeight.w700)),
-            subtitle:Text('Tanggal: '+DateFormat('dd/MM/yyyy').format(DateTime.parse(r['created_at'].toString()).toLocal())+'\\nStatus: '+r['status'].toString()+(r['transaction_number']==null?'':'\\nNomor transaksi: '+r['transaction_number'].toString())),
-            isThreeLine:true,onTap:()=>_showTransactionDetail(r),
-          ),
-        )).toList());
-      }),
-    ])),
+    body:SafeArea(child:Padding(
+      padding:const EdgeInsets.all(16),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        FutureBuilder<Map<String,dynamic>?>(future:wallet,builder:(ctx,snap){
+          final balance=(snap.data?['balance'] as num?)??0;
+          return Card(
+            margin:EdgeInsets.zero,
+            clipBehavior:Clip.antiAlias,
+            shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)),
+            child:Container(
+              width:double.infinity,padding:const EdgeInsets.all(22),
+              decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF102A4C),Color(0xFF1B4774)])),
+              child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                const Row(children:[Icon(Icons.savings_rounded,color:Color(0xFFFFC857),size:30),SizedBox(width:10),Text('SALDO SIMPANAN',style:TextStyle(color:Colors.white70,fontWeight:FontWeight.w800,letterSpacing:.8))]),
+                const SizedBox(height:18),
+                if(snap.connectionState!=ConnectionState.done)const SizedBox(height:34,width:34,child:CircularProgressIndicator(color:Colors.white,strokeWidth:2.5))
+                else if(snap.hasError)const Text('Saldo belum dapat dimuat. Tarik layar untuk mencoba lagi.',style:TextStyle(color:Colors.white))
+                else FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(money(balance),style:const TextStyle(color:Colors.white,fontSize:30,fontWeight:FontWeight.w900))),
+                const SizedBox(height:12),
+                const Text('Saldo Akan di perbaharui setelah transaksi anda berhasil',style:TextStyle(color:Colors.white70,fontSize:11)),
+              ]),
+            ),
+          );
+        }),
+        const SizedBox(height:14),
+        LayoutBuilder(builder:(context,constraints){
+          final topup=FilledButton.icon(onPressed:()=>_request('topup'),icon:const Icon(Icons.add_circle_outline),label:const Text('Top Up Simpanan'));
+          final withdrawal=OutlinedButton.icon(onPressed:()=>_request('withdrawal'),icon:const Icon(Icons.south_west),label:const Text('Tarik Saldo'));
+          return constraints.maxWidth<360
+            ? Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[topup,const SizedBox(height:9),withdrawal])
+            : Row(children:[Expanded(child:topup),const SizedBox(width:10),Expanded(child:withdrawal)]);
+        }),
+        const SizedBox(height:20),
+        const Text('Riwayat Transaksi',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),
+        const SizedBox(height:8),
+        Expanded(child:FutureBuilder<List<Map<String,dynamic>>>(future:requests,builder:(ctx,snap){
+          if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+          if(snap.hasError)return ListView(children:[const Text('Riwayat belum dapat dimuat. Tarik layar untuk mencoba lagi.')]);
+          final rows=snap.data??[];
+          if(rows.isEmpty)return ListView(children:[Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[Icon(Icons.receipt_long_outlined,size:34,color:Colors.blueGrey.shade300),const SizedBox(height:8),const Text('Belum ada transaksi.',style:TextStyle(color:Colors.black54))])))]);
+          return RefreshIndicator(onRefresh:_refresh,child:ListView.builder(
+            physics:const AlwaysScrollableScrollPhysics(),
+            itemCount:rows.length,
+            itemBuilder:(ctx,index){
+              final r=rows[index];
+              return Card(
+                margin:const EdgeInsets.only(bottom:9),
+                child:ListTile(
+                  contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:5),
+                  leading:CircleAvatar(backgroundColor:r['request_type']=='topup'?const Color(0xFFE8F5EE):const Color(0xFFFFF3E0),child:Icon(r['request_type']=='topup'?Icons.add:Icons.south_west,color:r['request_type']=='topup'?const Color(0xFF23845B):const Color(0xFFE08A00))),
+                  title:Text((r['request_type']=='topup'?'Top Up Simpanan ':'Tarik Simpanan ')+money(r['amount']),style:const TextStyle(fontWeight:FontWeight.w700)),
+                  subtitle:Text('Tanggal: '+DateFormat('dd/MM/yyyy').format(DateTime.parse(r['created_at'].toString()).toLocal())+'\\nStatus: '+r['status'].toString()+(r['transaction_number']==null?'':'\\nNomor transaksi: '+r['transaction_number'].toString())),
+                  isThreeLine:true,onTap:()=>_showTransactionDetail(r),
+                ),
+              );
+            },
+          );
+        })),
+      ]),
+    )),
   );
 }
 
