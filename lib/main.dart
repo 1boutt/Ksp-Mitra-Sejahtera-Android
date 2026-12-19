@@ -5344,6 +5344,17 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
     return entries;
   }
   Future<void> _refresh() async{setState(_load);await Future.wait([wallets,loans,members]);}
+  Future<void> openVerificationDocument(Map<String,dynamic> row,String field,String title)async{
+    try{
+      final path=(row[field]??'').toString();
+      if(path.isEmpty)throw Exception('Foto belum tersedia');
+      final url=await supabase.storage.from('private-documents').createSignedUrl(path,300);
+      if(!mounted)return;
+      await showFullscreenNetworkImage(context,url,title);
+    }catch(_){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Foto slip gaji tidak dapat dibuka. Periksa koneksi dan izin penyimpanan.')));
+    }
+  }
   Future<String?> _note() async{final c=TextEditingController();final v=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Catatan Admin'),content:TextField(controller:c,maxLines:3),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,c.text.trim()),child:const Text('Simpan'))]));c.dispose();return v;}
   Future<void> _walletReview(Map<String,dynamic> r,String status) async{final n=await _note();if(n==null)return;try{await supabase.from('member_wallet_requests').update({'status':status,'admin_note':n}).eq('id',r['id']).eq('status','pending');await _refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
   Future<void> _loanReview(Map<String,dynamic> r,String status) async{
