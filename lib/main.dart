@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+145
+// Ksp Mitra Sejahtera release 1.0.0+146
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -668,17 +668,9 @@ class KspMitraSejahteraApp extends StatelessWidget {
       scaffoldBackgroundColor: const Color(0xDDF8FBFD),
       appBarTheme: const AppBarTheme(backgroundColor: Color(0xEEF8FBFD), foregroundColor: Color(0xFF102A4C), surfaceTintColor: Colors.transparent),
     ),
-    builder: (context, child) => Stack(
-      fit: StackFit.expand,
-      children: [
-        Image.network(
-          'https://barat.jakarta.go.id/storage/images/berita/50d158d49afac66302d8ba382c7eeb5d.jpg',
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEAF2F6)),
-        ),
-        const ColoredBox(color: Color(0x33FFFFFF)),
-        child ?? const SizedBox.shrink(),
-      ],
+    builder: (context, child) => ColoredBox(
+      color: const Color(0xFFEAF2F6),
+      child: child ?? const SizedBox.shrink(),
     ),
     home: const AuthGate(),
   );
@@ -1408,12 +1400,22 @@ class KspActivityBackdrop extends StatelessWidget {
   final Widget child;
   final Color overlay;
   final double imageOpacity;
+  final String scene;
   const KspActivityBackdrop({
     super.key,
     required this.child,
-    this.overlay = const Color(0x55FFFFFF),
-    this.imageOpacity = .92,
+    this.scene = 'default',
+    this.overlay = const Color(0x66FFFFFF),
+    this.imageOpacity = .90,
   });
+
+  static const Map<String, String> _photos = {
+    'login': 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=1600&auto=format&fit=crop&q=85',
+    'home': 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=1600&auto=format&fit=crop&q=85',
+    'activity': 'https://images.unsplash.com/photo-1556761175-b413da4baf72?w=1600&auto=format&fit=crop&q=85',
+    'profile': 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=1600&auto=format&fit=crop&q=85',
+    'default': 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=1600&auto=format&fit=crop&q=85',
+  };
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -1423,7 +1425,7 @@ class KspActivityBackdrop extends StatelessWidget {
         child: Opacity(
           opacity: imageOpacity,
           child: Image.network(
-            'https://barat.jakarta.go.id/storage/images/berita/50d158d49afac66302d8ba382c7eeb5d.jpg',
+            _photos[scene] ?? _photos['default']!,
             fit: BoxFit.cover,
             errorBuilder: (context, error, stack) => const ColoredBox(color: Color(0xFFE8EEF5)),
           ),
@@ -1754,6 +1756,7 @@ class _LoginPageState extends State<LoginPage> {
           children: [
             Positioned.fill(
               child: KspActivityBackdrop(
+                scene: 'login',
                 overlay: const Color(0x55092B72),
                 imageOpacity: .95,
                 child: const SizedBox.expand(),
@@ -2030,7 +2033,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     const navy=Color(0xFF172B50),red=Color(0xFFD7192D),gold=Color(0xFFFFB51B);
     Widget quick(IconData icon,String label,Color color,VoidCallback action)=>InkWell(onTap:action,borderRadius:BorderRadius.circular(16),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:58,height:58,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(17)),child:Icon(icon,color:Colors.white,size:29)),const SizedBox(height:8),Text(label,textAlign:TextAlign.center,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:navy))]));
     Widget item(IconData icon,String title,String detail,VoidCallback action)=>Card(elevation:0,child:ListTile(onTap:action,leading:Icon(icon,color:red),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800,color:navy)),subtitle:Text(detail),trailing:const Icon(Icons.chevron_right)));
-    return KspActivityBackdrop(child:Column(children:[
+    return KspActivityBackdrop(scene:'home',child:Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(16,10,16,0),child:Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:navy)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Colors.black54))])),IconButton(onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_none,color:red,size:29))])),
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:ClipRRect(borderRadius:BorderRadius.circular(23),child:SizedBox(height:190,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
         Image.network('https://barat.jakarta.go.id/storage/images/berita/50d158d49afac66302d8ba382c7eeb5d.jpg',fit:BoxFit.cover,errorBuilder:(c,e,st)=>Container(color:const Color(0xFF26365A))),
@@ -2056,7 +2059,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       ]))
     ]));
   }
-  Widget _activityHub()=>KspActivityBackdrop(child:ListView(padding:const EdgeInsets.all(16),children:[
+  Widget _activityHub()=>KspActivityBackdrop(scene:'activity',child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Aktivitas',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Color(0xFF172B50))),
     const SizedBox(height:12),
     _homeTile(Icons.payments_outlined,'Pinjaman','Ajukan dan pantau layanan pinjaman',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
@@ -2251,7 +2254,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
 
   @override Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop)unawaited(_handleBack());},child:Scaffold(
     appBar:tab==0?null:AppBar(title:Text(tab==2?'Kredit HP':'Ksp Mitra Sejahtera',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?(creditHpTab==0?_productsPage():const CustomerHistory()):tab==4?KspActivityBackdrop(child:const CustomerProfile()):tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage(),
+    body:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?(creditHpTab==0?_productsPage():const CustomerHistory()):tab==4?KspActivityBackdrop(scene:'profile',child:const CustomerProfile()):tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage(),
     floatingActionButton:tab==0?FloatingActionButton.extended(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin')):null,
     bottomNavigationBar:tab==2?NavigationBar(height:70,backgroundColor:Colors.white,labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,selectedIndex:creditHpTab,onDestinationSelected:(index)=>setState(()=>creditHpTab=index),destinations:const [
       NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android_rounded),label:'Produk'),
