@@ -3779,7 +3779,6 @@ class _AdminAccountsPageState extends State<AdminAccountsPage> {
   Future<void> changeStatus(Map<String,dynamic> user) async {
     final current=user['suspension'];
     if(current!=null){
-      importStage='menampilkan pemeriksaan data';
       final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:const Text('Aktifkan kembali akun?'),
         content:Text('Akun ${(user['full_name']??'Customer').toString()} akan dapat masuk kembali ke Ksp Mitra Sejahtera.'),
