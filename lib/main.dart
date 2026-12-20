@@ -1388,6 +1388,40 @@ Future<bool> showRefundRequestDialog(BuildContext context, {required String orde
   return sent == true;
 }
 
+class KspActivityBackdrop extends StatelessWidget {
+  final Widget child;
+  final Color overlay;
+  final double imageOpacity;
+  const KspActivityBackdrop({
+    super.key,
+    required this.child,
+    this.overlay = const Color(0xDDF8FAFC),
+    this.imageOpacity = .34,
+  });
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      Positioned.fill(
+        child: Opacity(
+          opacity: imageOpacity,
+          child: ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(sigmaX: 3.2, sigmaY: 3.2),
+            child: Image.network(
+              'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=1400&auto=format&fit=crop&q=75',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stack) => const ColoredBox(color: Color(0xFFE8EEF5)),
+            ),
+          ),
+        ),
+      ),
+      Positioned.fill(child: ColoredBox(color: overlay)),
+      child,
+    ],
+  );
+}
+
 class LoginPage extends StatefulWidget {
   final String? successMessage;
   const LoginPage({super.key, this.successMessage});
@@ -1456,14 +1490,16 @@ class _LoginPageState extends State<LoginPage> {
         password: password.text,
         data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim(), 'referral_code': referral},
       );
-      if (response.user != null && response.session != null) {
-        // Confirm Email is disabled: signUp creates an active session.
-        // Sign out so the new customer must explicitly log in after registration.
-        await FirebasePushService.signOut();
+      if (response.user != null) {
+        // Show success for every account created by Supabase, even when
+        // email confirmation is enabled and Supabase does not return a session.
+        if (response.session != null) {
+          await FirebasePushService.signOut();
+        }
         if (mounted) {
           setState(() {
             registering = false;
-            registrationSent = true;
+            registrationSent = false;
             error = null;
           });
           await showDialog<void>(
@@ -1477,16 +1513,14 @@ class _LoginPageState extends State<LoginPage> {
           );
           if (mounted) {
             setState(() {
-              registrationSent = false;
               registering = false;
+              registrationSent = false;
               password.clear();
             });
           }
         }
-      } else if (mounted && response.user != null) {
-        setState(() {
-          error = 'Akun berhasil dibuat, tetapi konfirmasi email masih aktif di Supabase. Matikan Confirm Email agar pelanggan dapat langsung login.';
-        });
+      } else if (mounted) {
+        setState(() => error = 'Pendaftaran belum berhasil. Silakan periksa kembali data Anda lalu coba lagi.');
       }
     } on AuthException catch (e) {
       // A race or Auth API wrapper can hide the Postgres trigger message.
@@ -1705,6 +1739,13 @@ class _LoginPageState extends State<LoginPage> {
         ),
         child: Stack(
           children: [
+            Positioned.fill(
+              child: KspActivityBackdrop(
+                overlay: const Color(0xB5092B72),
+                imageOpacity: .40,
+                child: const SizedBox.expand(),
+              ),
+            ),
             Positioned(
               right: -55,
               top: -45,
@@ -1976,7 +2017,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     const navy=Color(0xFF172B50),red=Color(0xFFD7192D),gold=Color(0xFFFFB51B);
     Widget quick(IconData icon,String label,Color color,VoidCallback action)=>InkWell(onTap:action,borderRadius:BorderRadius.circular(16),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:58,height:58,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(17)),child:Icon(icon,color:Colors.white,size:29)),const SizedBox(height:8),Text(label,textAlign:TextAlign.center,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:navy))]));
     Widget item(IconData icon,String title,String detail,VoidCallback action)=>Card(elevation:0,child:ListTile(onTap:action,leading:Icon(icon,color:red),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800,color:navy)),subtitle:Text(detail),trailing:const Icon(Icons.chevron_right)));
-    return Container(color:const Color(0xFFFFF8F4),child:Column(children:[
+    return KspActivityBackdrop(child:Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(16,10,16,0),child:Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:navy)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Colors.black54))])),IconButton(onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_none,color:red,size:29))])),
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:ClipRRect(borderRadius:BorderRadius.circular(23),child:SizedBox(height:190,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
         Image.network('https://barat.jakarta.go.id/storage/images/berita/50d158d49afac66302d8ba382c7eeb5d.jpg',fit:BoxFit.cover,errorBuilder:(c,e,st)=>Container(color:const Color(0xFF26365A))),
@@ -1984,6 +2025,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(padding:const EdgeInsets.symmetric(horizontal:13,vertical:8),decoration:BoxDecoration(color:gold,borderRadius:BorderRadius.circular(25)),child:const Text('LAYANAN ANGGOTA',style:TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF432B14)))),const Spacer(),const Text('Bersama membangun kesejahteraan anggota.',style:TextStyle(fontSize:21,height:1.12,fontWeight:FontWeight.w900,color:Colors.white)),const SizedBox(height:7),const Text('Gotong royong, simpanan, dan layanan koperasi dalam satu aplikasi.',style:TextStyle(fontSize:12,color:Colors.white))]))
       ])))),
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,18,16,28),children:[
+        const Padding(padding:EdgeInsets.only(bottom:12),child:Text('PRODUK',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7,color:Color(0xFF172B50)))),
         GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:3,mainAxisSpacing:15,crossAxisSpacing:8,childAspectRatio:.95,children:[
           quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
           quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),()=>_goTab(2)),
@@ -2001,7 +2043,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       ]))
     ]));
   }
-  Widget _activityHub()=>Container(color:const Color(0xFFFFF8F4),child:ListView(padding:const EdgeInsets.all(16),children:[
+  Widget _activityHub()=>KspActivityBackdrop(child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Aktivitas',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Color(0xFF172B50))),
     const SizedBox(height:12),
     _homeTile(Icons.payments_outlined,'Pinjaman','Ajukan dan pantau layanan pinjaman',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
@@ -2196,7 +2238,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
 
   @override Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop)unawaited(_handleBack());},child:Scaffold(
     appBar:tab==0?null:AppBar(title:Text(tab==2?'Kredit HP':'Ksp Mitra Sejahtera',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?(creditHpTab==0?_productsPage():const CustomerHistory()):tab==4?const CustomerProfile():tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage(),
+    body:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?(creditHpTab==0?_productsPage():const CustomerHistory()):tab==4?KspActivityBackdrop(child:const CustomerProfile()):tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage(),
     floatingActionButton:tab==0?FloatingActionButton.extended(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin')):null,
     bottomNavigationBar:tab==2?NavigationBar(height:70,backgroundColor:Colors.white,labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,selectedIndex:creditHpTab,onDestinationSelected:(index)=>setState(()=>creditHpTab=index),destinations:const [
       NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android_rounded),label:'Produk'),
