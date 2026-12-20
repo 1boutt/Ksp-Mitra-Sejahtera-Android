@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+150
+// Ksp Mitra Sejahtera release 1.0.0+160
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -2620,7 +2620,7 @@ class CashPurchaseAddressPage extends StatefulWidget {
 }
 class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
   final name=TextEditingController(),phone=TextEditingController(),street=TextEditingController(),rtRw=TextEditingController(),kelurahan=TextEditingController(),kecamatan=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
-  static const methods=['JNE (Reguler)','JNT (Reguler)','Lion parcel','Ambil Di Toko'];
+  static const methods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
   String shipping='JNE (Reguler)';bool insurance=false,busy=false,findingPickupStores=false;String? error,selectedMerchant;Map<String,dynamic>? selectedPickupStore;List<Map<String,dynamic>> pickupStores=[];
   List<String> get merchantNames=>pickupStores.map((s)=>(s['merchant_name']??'').toString()).where((s)=>s.isNotEmpty).toSet().toList()..sort();
   List<Map<String,dynamic>> get selectedMerchantStores=>pickupStores.where((s)=>s['merchant_name']==selectedMerchant).toList();
@@ -2636,7 +2636,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
   Future<void> _submit()async{
     final fields=[name,phone,street,rtRw,kelurahan,kecamatan,city,postal];
     if(fields.any((c)=>c.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh data alamat pengiriman.');return;}
-    if(selectedPickupStore==null||selectedPickupStore!['stock_available']!=true){setState(()=>error='Pilih merek merchant dan cabang dengan status Stok Tersedia terlebih dahulu.');return;}
+    // Merchant/pickup tidak lagi diminta pada pembelian tunai.
     setState(()=>busy=true);try{
       final productId=widget.product['id'].toString();
       final response=await supabase.functions.invoke('create-cash-purchase-order',body:{
@@ -2645,7 +2645,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
         'shipping_kelurahan':kelurahan.text.trim(),'shipping_kecamatan':kecamatan.text.trim(),
         'shipping_city':city.text.trim(),'shipping_postal_code':postal.text.trim(),
         'shipping_method':shipping,'shipping_insurance':insurance,
-        'pickup_store_name':selectedPickupStore?['name'],'pickup_store_address':selectedPickupStore?['address'],'pickup_store_latitude':selectedPickupStore?['latitude'],'pickup_store_longitude':selectedPickupStore?['longitude'],'pickup_store_distance_km':selectedPickupStore?['distance_km'],'pickup_store_source':selectedPickupStore?['source'],
+        
       });
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
       if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pesanan belum dapat disimpan.').toString());
@@ -2665,16 +2665,6 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
       const SizedBox(height:8),const Text('Alamat Lengkap',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
       _field(street,'Nama jalan / alamat lengkap'),_field(rtRw,'RT/RW'),_field(kelurahan,'Kelurahan'),_field(kecamatan,'Kecamatan'),_field(city,'Kota'),_field(postal,'Kode pos',type:TextInputType.number),
       const SizedBox(height:8),const Text('Pilihan Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
-      OutlinedButton.icon(onPressed:findingPickupStores||city.text.trim().isEmpty||postal.text.trim().isEmpty?null:(){setState(() { selectedMerchant=null; selectedPickupStore=null; });_findPickupStores();},icon:const Icon(Icons.storefront_outlined),label:Text(findingPickupStores?'Memuat merchant...':'Tampilkan Daftar Merchant')),
-       if(pickupStores.isNotEmpty)_merchantChoiceField(context,selectedMerchant,merchantNames,busy,(v)=>setState(() { selectedMerchant=v; selectedPickupStore=null; })),
-      if(selectedMerchant!=null)...[
-         const Padding(padding:EdgeInsets.only(top:8,bottom:6),child:Text('Pilih cabang merchant dengan ketersediaan stok produk yang anda pilih',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600))),
-         _branchChoiceField(context,selectedMerchantStores,selectedPickupStore,busy,(store)=>setState(()=>selectedPickupStore=store)),
-         if(selectedMerchantStores.isEmpty)const Text('Belum ada data cabang untuk merchant ini.'),
-      ],
-      const SizedBox(height:8),const Text('Pilihan Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
-       _simpleChoiceField(context,'Metode pengiriman',shipping,methods,busy,(v)=>setState(() { shipping=v; if(shipping=='Ambil Di Toko') insurance=false; })),
-      if(shipping!='Ambil Di Toko')CheckboxListTile(contentPadding:EdgeInsets.zero,value:insurance,onChanged:(v)=>setState(()=>insurance=v??false),title:const Text('Tambahkan asuransi pengiriman')), 
       if(error!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(error!,style:const TextStyle(color:Colors.red))),
       FilledButton.icon(onPressed:busy?null:_submit,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.payment),label:Text(busy?'Menyimpan pesanan...':'Bayar Sekarang')),
     ]),
@@ -3162,12 +3152,16 @@ class _CustomerHistoryState extends State<CustomerHistory> {
             child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(productName,style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
             const SizedBox(height:4),Text('No. Pesanan: ${r['order_number'] ?? '-'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
-            const SizedBox(height:5),Text('Uang muka ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan'),
-            Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}',style:const TextStyle(fontWeight:FontWeight.w600)),
-            Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'} • Pengiriman: ${r['shipping_status']??'Di proses'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600)),
             if(approved) ...[
               const SizedBox(height:8),
               const Text('Selamat pengajuan cicilan Anda telah disetujui. Silakan lakukan pembayaran uang muka agar produk segera dikirim.',style:TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600)),
+              const SizedBox(height:8),
+            ],
+            Text('Uang muka ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan'),
+            Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}',style:const TextStyle(fontWeight:FontWeight.w600)),
+            const SizedBox(height:10),
+            Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'} • Pengiriman: ${r['shipping_status']??'Di proses'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700,fontSize:14)),
+            if(approved) ...[
               const SizedBox(height:10),
               Wrap(spacing:8,runSpacing:8,children:[
                 OutlinedButton.icon(onPressed:(submission==null||submission['status']=='rejected')&&!paymentPending?()=>cancelApplication(r):null,icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pengajuan')),
@@ -3605,15 +3599,12 @@ class ProductDetailPage extends StatelessWidget {
   const ProductDetailPage({super.key,required this.product,required this.verified});
   @override Widget build(BuildContext context){
     final description=(product['description']??'Informasi produk belum tersedia.').toString();
+    final productSpecs=product['specifications'] is Map?Map<String,dynamic>.from(product['specifications'] as Map):<String,dynamic>{};
+    final gallery=<String>{if((product['image_path']??'').toString().isNotEmpty)product['image_path'].toString(),if(productSpecs['gallery_image_paths'] is List)...(productSpecs['gallery_image_paths'] as List).map((v)=>v.toString()).where((v)=>v.isNotEmpty)}.toList();
     return Scaffold(
       appBar:AppBar(title:const Text('Detail Produk')),
       body:ListView(padding:const EdgeInsets.all(16),children:[
-        if((product['image_path']??'').toString().isNotEmpty)
-          SizedBox(height:230,child:Image.network(
-            supabase.storage.from('product-images').getPublicUrl(product['image_path'].toString()),
-            fit:BoxFit.contain,
-            errorBuilder:(_,__,___)=>const Icon(Icons.phone_android,size:90),
-          )),
+        if(gallery.isNotEmpty)SizedBox(height:250,child:PageView.builder(itemCount:gallery.length,itemBuilder:(context,index){final path=gallery[index];final url=supabase.storage.from('product-images').getPublicUrl(path);return GestureDetector(onTap:()=>showFullscreenNetworkImage(context,url,'Foto Produk ${index+1} dari ${gallery.length}'),child:Image.network(url,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.phone_android,size:90)));})),
         const SizedBox(height:12),
         Text('${product['brand']??''} ${product['model']??''}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
         const SizedBox(height:8),
@@ -4580,6 +4571,9 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     final sku=TextEditingController(text:(existing?['sku']??'').toString());
     final category=TextEditingController(text:(existing?['category']??'Handphone').toString());
     final oldSpecs=existing?['specifications'] is Map?Map<String,dynamic>.from(existing!['specifications'] as Map):<String,dynamic>{};
+    final oldGallery=List<String>.from((oldSpecs['gallery_image_paths'] is List?oldSpecs['gallery_image_paths'] as List:const []).map((v)=>v.toString()).where((v)=>v.isNotEmpty));
+    final existingPrimary=(existing?['image_path']??'').toString();
+    final existingGallery=<String>{if(existingPrimary.isNotEmpty)existingPrimary,...oldGallery}.toList();
     final videoUrl=TextEditingController(text:(oldSpecs['video_url']??'').toString());
     final weight=TextEditingController(text:(oldSpecs['weight_gram']??'').toString());
     final length=TextEditingController(text:(oldSpecs['length_cm']??'').toString());
@@ -4591,7 +4585,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     final memories=TextEditingController(text:(oldSpecs['memory_options'] is List?(oldSpecs['memory_options'] as List).join(', '):'').toString());
     final shipping=TextEditingController(text:(oldSpecs['shipping_services'] is List?(oldSpecs['shipping_services'] as List).join(', '):'JNE, J&T, SiCepat').toString());
     bool active=existing==null?true:existing['is_active']!=false;
-    XFile? photo;
+    List<XFile> photos=[];
     final ok=await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>Dialog(
       insetPadding:EdgeInsets.zero,clipBehavior:Clip.antiAlias,
       child:SizedBox.expand(child:StatefulBuilder(builder:(ctx,setDialogState)=>Scaffold(
@@ -4599,9 +4593,9 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         body:SafeArea(child:ListView(padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
           const Text('Informasi Produk',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
           const SizedBox(height:10),
-          OutlinedButton.icon(onPressed:()async{final picked=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:88);if(picked!=null)setDialogState(()=>photo=picked);},icon:const Icon(Icons.add_photo_alternate),label:Text(photo==null?'Foto Produk — pilih dari galeri':'Ganti Foto: ${photo!.name}')),
-          if(photo!=null)Padding(padding:const EdgeInsets.only(bottom:12),child:Image.file(File(photo!.path),height:190,fit:BoxFit.contain))
-          else if((existing?['image_path']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),child:Image.network(supabase.storage.from('product-images').getPublicUrl(existing!['image_path'].toString()),height:190,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.broken_image,size:60))),
+          OutlinedButton.icon(onPressed:()async{final picked=await ImagePicker().pickMultiImage(imageQuality:88,limit:10);if(picked.isNotEmpty)setDialogState(()=>photos=picked.take(10).toList());},icon:const Icon(Icons.add_photo_alternate),label:Text(photos.isEmpty?'Pilih Foto Produk (maksimal 10)':'${photos.length} foto dipilih • Ubah foto')),
+          if(photos.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),child:Wrap(spacing:8,runSpacing:8,children:photos.map((p)=>ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.file(File(p.path),width:88,height:88,fit:BoxFit.cover))).toList()))
+          else if(existingGallery.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),child:Wrap(spacing:8,runSpacing:8,children:existingGallery.map((path)=>ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(path),width:88,height:88,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.broken_image,size:60)))).toList())),
           field(brand,'Merek / Brand'),field(category,'Kategori Produk'),field(model,'Nama / Model Produk'),field(sku,'SKU Induk'),field(description,'Deskripsi Produk'),
           const Divider(height:28),const Text('Pengaturan Media',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(videoUrl,'URL Video Produk (opsional)'),
           const Divider(height:28),const Text('Informasi Penjualan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(price,'Harga Jual'),field(comparePrice,'Harga Sebelum Diskon (opsional)'),field(stock,'Stok Produk'),field(dp,'Uang Muka Standar'),field(rate,'Bunga Flat per Bulan (%)'),
@@ -4617,14 +4611,21 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     if(ok==true){
       try{
         String? imagePath=existing?['image_path']?.toString();
-        if(photo!=null){
-          final ext=photo!.name.toLowerCase().endsWith('.png')?'png':photo!.name.toLowerCase().endsWith('.webp')?'webp':'jpg';
-          imagePath='${supabase.auth.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}.$ext';
-          await supabase.storage.from('product-images').upload(imagePath,File(photo!.path),fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));
+        var galleryPaths=List<String>.from(existingGallery);
+        if(photos.isNotEmpty){
+          galleryPaths=[];
+          for(var i=0;i<photos.length;i++){
+            final file=photos[i];
+            final ext=file.name.toLowerCase().endsWith('.png')?'png':file.name.toLowerCase().endsWith('.webp')?'webp':'jpg';
+            final path='${supabase.auth.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}_$i.$ext';
+            await supabase.storage.from('product-images').upload(path,File(file.path),fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));
+            galleryPaths.add(path);
+          }
+          imagePath=galleryPaths.first;
         }
         if(brand.text.trim().isEmpty||model.text.trim().isEmpty||price.text.trim().isEmpty||stock.text.trim().isEmpty)throw Exception('Lengkapi data wajib');
         final specs=<String,dynamic>{...oldSpecs,'video_url':videoUrl.text.trim(),'weight_gram':weight.text.trim(),'length_cm':length.text.trim(),'width_cm':width.text.trim(),'height_cm':height.text.trim(),'condition':condition.text.trim(),'warranty':warranty.text.trim(),'colors':colors.text.split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toList(),'memory_options':memories.text.split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toList(),'shipping_services':shipping.text.split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toList()};
-        final data=<String,dynamic>{'brand':brand.text.trim().toUpperCase(),'category':category.text.trim(),'model':model.text.trim(),'sku':sku.text.trim().isEmpty?null:sku.text.trim(),'description':description.text.trim(),'cash_price':double.parse(price.text.replaceAll(',','')),'compare_at_price':comparePrice.text.trim().isEmpty?null:double.parse(comparePrice.text.replaceAll(',','')),'down_payment':dp.text.trim().isEmpty?0:double.parse(dp.text.replaceAll(',','')),'monthly_flat_interest':rate.text.trim().isEmpty?0:double.parse(rate.text.replaceAll(',','')),'available_tenors':[3,6,9,12,18,24],'stock':int.parse(stock.text),'image_path':imagePath,'specifications':specs,'is_active':active};
+        final data=<String,dynamic>{'brand':brand.text.trim().toUpperCase(),'category':category.text.trim(),'model':model.text.trim(),'sku':sku.text.trim().isEmpty?null:sku.text.trim(),'description':description.text.trim(),'cash_price':double.parse(price.text.replaceAll(',','')),'compare_at_price':comparePrice.text.trim().isEmpty?null:double.parse(comparePrice.text.replaceAll(',','')),'down_payment':dp.text.trim().isEmpty?0:double.parse(dp.text.replaceAll(',','')),'monthly_flat_interest':rate.text.trim().isEmpty?0:double.parse(rate.text.replaceAll(',','')),'available_tenors':[3,6,9,12,18,24],'stock':int.parse(stock.text),'image_path':imagePath,'specifications':{...specs,'gallery_image_paths':galleryPaths},'is_active':active};
         if(existing==null){await supabase.from('products').insert(data);}else{await supabase.from('products').update(data).eq('id',existing['id']);}
         if(mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(existing==null?'Produk berhasil ditambahkan.':'Produk berhasil diperbarui.')));setState(()=>products=loadProducts());}
       }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Gagal menyimpan produk. ${e is FormatException?'Format angka tidak valid.':'Periksa data wajib dan koneksi.'}')));}
