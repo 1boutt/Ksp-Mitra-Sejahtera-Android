@@ -13,7 +13,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
@@ -2129,26 +2128,22 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
 
   Widget _paymentChannelLogo(String code,String label){
     final value=(code+' '+label).toUpperCase();
-    String? slug;
-    if(value.contains('BCA'))slug='bca';
-    else if(value.contains('BNI'))slug='bni';
-    else if(value.contains('BRI'))slug='bri';
-    else if(value.contains('MANDIRI'))slug='mandiri';
-    else if(value.contains('CIMB'))slug='cimb-niaga';
-    else if(value.contains('PERMATA'))slug='permata';
-    else if(value.contains('DANAMON'))slug='danamon';
-    else if(value.contains('BSI'))slug='bsi';
-    else if(value.contains('BTN'))slug='btn';
-    else if(value.contains('DANA'))slug='dana';
-    else if(value.contains('OVO'))slug='ovo';
-    else if(value.contains('GOPAY')||value.contains('GO-PAY'))slug='gopay';
-    else if(value.contains('SHOPEE'))slug='shopeepay';
-    else if(value.contains('QRIS'))slug='qris';
-    if(slug==null)return const CircleAvatar(backgroundColor:Color(0xFFEAF2FA),child:Icon(Icons.account_balance,color:Color(0xFF145DA0)));
-    final raw=code.toUpperCase().replaceAll(RegExp(r'[^A-Z]'),'');
-    final initials=raw.isEmpty?'BANK':raw.substring(0,raw.length>4?4:raw.length);
-    final fallback=CircleAvatar(backgroundColor:const Color(0xFFEAF2FA),child:Text(initials,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w800,color:Color(0xFF145DA0))));
-    return Container(width:44,height:44,padding:const EdgeInsets.all(5),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(9),border:Border.all(color:const Color(0xFFE1E8F0))),child:SvgPicture.network('https://cdn.jsdelivr.net/npm/idn-finlogos@2.5.0/dist/icons/'+slug+'.svg',fit:BoxFit.contain,placeholderBuilder:(_)=>fallback,errorBuilder:(_,__,___)=>fallback));
+    String short='BANK';Color color=const Color(0xFF145DA0);
+    if(value.contains('BCA')){short='BCA';color=const Color(0xFF005BAC);}
+    else if(value.contains('BNI')){short='BNI';color=const Color(0xFFF15A22);}
+    else if(value.contains('BRI')){short='BRI';color=const Color(0xFF00529C);}
+    else if(value.contains('MANDIRI')){short='MDR';color=const Color(0xFF003D79);}
+    else if(value.contains('CIMB')){short='CIMB';color=const Color(0xFFEC1C24);}
+    else if(value.contains('PERMATA')){short='P';color=const Color(0xFF009D8C);}
+    else if(value.contains('DANAMON')){short='D';color=const Color(0xFF008B4B);}
+    else if(value.contains('BSI')){short='BSI';color=const Color(0xFF00A39D);}
+    else if(value.contains('BTN')){short='BTN';color=const Color(0xFF0065A8);}
+    else if(value.contains('DANA')){short='DANA';color=const Color(0xFF118EEA);}
+    else if(value.contains('OVO')){short='OVO';color=const Color(0xFF4C3494);}
+    else if(value.contains('GOPAY')||value.contains('GO-PAY')){short='GoPay';color=const Color(0xFF00AED6);}
+    else if(value.contains('SHOPEE')){short='SPay';color=const Color(0xFFEE4D2D);}
+    else if(value.contains('QRIS')){short='QRIS';color=const Color(0xFF0A8B6A);}
+    return Container(width:44,height:44,alignment:Alignment.center,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(9)),child:Text(short,style:const TextStyle(color:Colors.white,fontSize:short=='CIMB'||short=='DANA'||short=='GoPay'?9:11,fontWeight:FontWeight.w900),textAlign:TextAlign.center));
   }
 
   Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap,String? paymentChannelCode}) {
