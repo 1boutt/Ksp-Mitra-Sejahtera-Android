@@ -2283,10 +2283,10 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
 
 
-  Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap,String? paymentChannelCode}) {
+  Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap,String? paymentChannelCode,String? paymentLogoUrl}) {
     return Opacity(opacity:enabled?1:0.48,child:Card(child:ListTile(
       enabled:enabled,
-      leading:paymentChannelCode==null?Icon(icon,color:enabled?const Color(0xFF145DA0):Colors.grey):paymentChannelLogo(paymentChannelCode,title),
+      leading:paymentChannelCode==null?Icon(icon,color:enabled?const Color(0xFF145DA0):Colors.grey):paymentChannelLogo(paymentChannelCode,title,logoUrl:paymentLogoUrl),
       title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),
       subtitle:Text(subtitle,style:const TextStyle(fontSize:12)),
       trailing:Icon(enabled?Icons.chevron_right:Icons.block,color:enabled?const Color(0xFF145DA0):Colors.grey),
@@ -2972,6 +2972,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   }
 
   Future<void> _startTipzyPayment({required String transactionType,required String paymentChannel,String? applicationId,String? installmentId,bool requiresPhone=false}) async {
+    var paymentLoading=false;
     try {
       String? phone;
       if(requiresPhone){
@@ -2987,7 +2988,6 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         controller.dispose();
         if(phone==null||phone.trim().isEmpty)return;
       }
-      var paymentLoading=false;
       showKspPaymentLoading(context,'Sedang memproses pembayaran melalui Tipzy...');
       paymentLoading=true;
       final response=await supabase.functions.invoke('ksp-tipzy-create-credit-payment',body:{
@@ -3029,7 +3029,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       if(mounted){setState(() { apps=applications(); cicilanData=_loadCicilanData(); });ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui otomatis setelah Tipzy mengirim konfirmasi.')));}
     }catch(e){
       if(mounted){
-        if(Navigator.of(context,rootNavigator:true).canPop())hideKspPaymentLoading(context);
+        if(paymentLoading)hideKspPaymentLoading(context);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));
       }
     }
@@ -3048,7 +3048,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         content:SizedBox(width:double.maxFinite,height:MediaQuery.of(ctx).size.height*0.55,child:ListView.separated(itemCount:channels.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(context,index){
           final channel=channels[index];final code=(channel['code']??'').toString(),label=(channel['label']??code).toString();
           final requiresPhone=channel['requires_phone']==true;
-          return _paymentChoiceTile(ctx,title:label,subtitle:requiresPhone?'Perlu nomor HP':'Pembayaran melalui penyedia pembayaran',icon:Icons.payment,paymentChannelCode:code,enabled:code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyPayment(transactionType:transactionType,paymentChannel:code,applicationId:applicationId,installmentId:installmentId,requiresPhone:requiresPhone);});
+          return _paymentChoiceTile(ctx,title:label,subtitle:requiresPhone?'Perlu nomor HP':'Pembayaran melalui penyedia pembayaran',icon:Icons.payment,paymentChannelCode:code,paymentLogoUrl:channel['logo_url']?.toString(),enabled:code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyPayment(transactionType:transactionType,paymentChannel:code,applicationId:applicationId,installmentId:installmentId,requiresPhone:requiresPhone);});
         })),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
       ));
