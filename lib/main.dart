@@ -667,7 +667,7 @@ class KspMitraSejahteraApp extends StatelessWidget {
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF145DA0)),
       useMaterial3: true,
-      scaffoldBackgroundColor: const Color(0xDDF8FBFD),
+      scaffoldBackgroundColor: const Color(0xB8F8FBFD),
       appBarTheme: const AppBarTheme(backgroundColor: Color(0xEEF8FBFD), foregroundColor: Color(0xFF102A4C), surfaceTintColor: Colors.transparent),
     ),
     builder: (context, child) => Stack(
