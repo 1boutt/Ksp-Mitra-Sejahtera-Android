@@ -5906,6 +5906,42 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan pencairan berhasil ditolak.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
+  Future<void> _setDisbursementInterest(Map<String,dynamic> r) async{
+    final controller=TextEditingController(text:((r['interest_rate'] as num?)??3).toString());
+    final value=await showDialog<double>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Atur Bunga Pinjaman'),
+      content:TextField(
+        controller:controller,
+        autofocus:true,
+        keyboardType:const TextInputType.numberWithOptions(decimal:true),
+        decoration:const InputDecoration(labelText:'Bunga flat (%)',hintText:'Contoh: 2.5',suffixText:'%'),
+      ),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),
+        FilledButton(onPressed:(){
+          final parsed=double.tryParse(controller.text.trim().replaceAll(',','.'));
+          if(parsed==null||parsed<0||parsed>100){
+            ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content:Text('Bunga harus antara 0 sampai 100 persen.')));
+            return;
+          }
+          Navigator.pop(ctx,parsed);
+        },child:const Text('Simpan Bunga')),
+      ],
+    ));
+    controller.dispose();
+    if(value==null)return;
+    try{
+      await supabase.rpc('admin_set_cash_loan_interest_rate',params:{
+        'p_request_id':r['id'],'p_interest_rate':value,
+      });
+      if(mounted){
+        await _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Bunga pinjaman disimpan: ${value.toStringAsFixed(2)}%.')));
+      }
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Gagal menyimpan bunga: ${e.toString().replaceFirst("Exception: ","")}')));
+    }
+  }
   Future<void> _confirmDisbursement(Map<String,dynamic> r) async{
     try{
       await supabase.rpc('admin_confirm_cash_loan_disbursement',params:{'p_request_id':r['id']});
@@ -5961,7 +5997,7 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
           final details='Anggota: '+r['customer_id'].toString()+
             '\\nNominal pencairan: '+money(r['amount'])+
             '\\nDurasi: '+r['tenor_months'].toString()+' bulan'+
-            '\\nBunga: 3%'+
+            '\\nBunga flat per bulan: '+(((r['interest_rate'] as num?)??3).toStringAsFixed(2))+'%'+
             '\\nBank: '+r['bank_name'].toString()+
             '\\nNama rekening: '+r['bank_account_name'].toString()+
             '\\nNomor rekening: '+r['bank_account_number'].toString()+
@@ -5972,7 +6008,8 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
             title:Text('Permintaan Pencairan • '+money(r['amount'])),
             subtitle:Text(details),isThreeLine:true,
             trailing:r['status']=='requested'
-              ?PopupMenuButton<String>(onSelected:(v){if(v=='approve')_confirmDisbursement(r);else _rejectDisbursement(r);},itemBuilder:(_)=>const[
+              ?PopupMenuButton<String>(onSelected:(v){if(v=='interest')_setDisbursementInterest(r);else if(v=='approve')_confirmDisbursement(r);else _rejectDisbursement(r);},itemBuilder:(_)=>const[
+                PopupMenuItem(value:'interest',child:Text('Atur bunga pinjaman')),
                 PopupMenuItem(value:'approve',child:Text('Setujui pencairan')),
                 PopupMenuItem(value:'reject',child:Text('Tolak pencairan')),
               ])
