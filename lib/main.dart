@@ -5490,6 +5490,12 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
       ...topups.map((r)=>{...r,'entry_kind':'topup','request_type':'topup'}),
     ];
     entries.sort((a,b)=>DateTime.parse(b['created_at'].toString()).compareTo(DateTime.parse(a['created_at'].toString())));
+    final ids=entries.map((r)=>(r['customer_id']??'').toString()).where((id)=>id.isNotEmpty).toSet().toList();
+    if(ids.isNotEmpty){
+      final profiles=List<Map<String,dynamic>>.from(await supabase.from('profiles').select('id,full_name').inFilter('id',ids));
+      final names={for(final p in profiles)p['id'].toString():(p['full_name']??'Anggota').toString()};
+      for(final row in entries){row['member_name']=names[(row['customer_id']??'').toString()]??'Anggota';}
+    }
     return entries;
   }
   Future<List<Map<String,dynamic>>> _loanEntries() async {
@@ -5516,6 +5522,18 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
   }
   Future<String?> _note() async{final c=TextEditingController();final v=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Catatan Admin'),content:TextField(controller:c,maxLines:3),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,c.text.trim()),child:const Text('Simpan'))]));c.dispose();return v;}
   Future<void> _walletReview(Map<String,dynamic> r,String status) async{final n=await _note();if(n==null)return;try{await supabase.from('member_wallet_requests').update({'status':status,'admin_note':n}).eq('id',r['id']).eq('status','pending');await _refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
+  Future<void> _confirmTopupManually(Map<String,dynamic> row) async{
+    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Konfirmasi top up anggota'),
+      content:Text('Pastikan dana benar-benar telah diterima sebelum mengonfirmasi.\n\nAnggota: '+(row['member_name']??'Anggota').toString()+'\nNominal: '+money(row['amount'])+'\nMetode: '+(row['payment_channel']??'-').toString()+'\nNo. transaksi: '+(row['transaction_number']??'-').toString()),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton.icon(onPressed:()=>Navigator.pop(ctx,true),icon:const Icon(Icons.verified),label:const Text('Konfirmasi diterima'))],
+    ));
+    if(yes!=true)return;
+    try{
+      await supabase.rpc('admin_confirm_member_wallet_topup',params:{'p_transaction_id':row['id']});
+      if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Top up dikonfirmasi. Saldo anggota telah diperbarui satu kali.')));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Konfirmasi top up gagal: '+e.toString().replaceFirst('Exception: ',''))));}
+  }
   Future<void> _loanReview(Map<String,dynamic> r,String status) async{
     final note=await _note();if(note==null)return;
     double? assignedLimit;
@@ -5572,8 +5590,8 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
           return Card(child:ListTile(
             leading:CircleAvatar(child:Icon(isTopup?Icons.add_circle_outline:Icons.account_balance_wallet_outlined)),
             title:Text((isTopup?'Top Up Simpanan':r['request_type'].toString())+' • '+money(r['amount'])),
-            subtitle:Text(subtitle),isThreeLine:true,
-            trailing:!isTopup&&r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_walletReview(r,v),itemBuilder:(_)=>const[PopupMenuItem(value:'approved',child:Text('Setujui')),PopupMenuItem(value:'rejected',child:Text('Tolak'))]):(isTopup&&r['status']=='paid'?const Icon(Icons.check_circle,color:Color(0xFF23845B)):null),
+            subtitle:Text((isTopup?'Anggota: '+(r['member_name']??'Anggota').toString()+'\n':'')+subtitle),isThreeLine:true,
+            trailing:!isTopup&&r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_walletReview(r,v),itemBuilder:(_)=>const[PopupMenuItem(value:'approved',child:Text('Setujui')),PopupMenuItem(value:'rejected',child:Text('Tolak'))]):(isTopup&&(r['status']=='pending'||r['status']=='creating')?IconButton(tooltip:'Konfirmasi top up manual',onPressed:()=>_confirmTopupManually(r),icon:const Icon(Icons.verified_outlined,color:Color(0xFF145DA0))):(isTopup&&r['status']=='paid'?const Icon(Icons.check_circle,color:Color(0xFF23845B)):null)),
           ));
         }).toList()));
       }),
