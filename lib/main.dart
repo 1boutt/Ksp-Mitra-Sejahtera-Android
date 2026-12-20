@@ -32,6 +32,27 @@ const passwordRecoveryRedirect = 'kspmitra://auth-callback';
 final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
     GlobalKey<ScaffoldMessengerState>();
 
+Widget paymentChannelLogo(String code,String label){
+  final value=(code+' '+label).toUpperCase();
+  String short='BANK';Color color=const Color(0xFF145DA0);
+  if(value.contains('BCA')){short='BCA';color=const Color(0xFF005BAC);}
+  else if(value.contains('BNI')){short='BNI';color=const Color(0xFFF15A22);}
+  else if(value.contains('BRI')){short='BRI';color=const Color(0xFF00529C);}
+  else if(value.contains('MANDIRI')){short='MDR';color=const Color(0xFF003D79);}
+  else if(value.contains('CIMB')){short='CIMB';color=const Color(0xFFEC1C24);}
+  else if(value.contains('PERMATA')){short='P';color=const Color(0xFF009D8C);}
+  else if(value.contains('DANAMON')){short='D';color=const Color(0xFF008B4B);}
+  else if(value.contains('BSI')){short='BSI';color=const Color(0xFF00A39D);}
+  else if(value.contains('BTN')){short='BTN';color=const Color(0xFF0065A8);}
+  else if(value.contains('DANA')){short='DANA';color=const Color(0xFF118EEA);}
+  else if(value.contains('OVO')){short='OVO';color=const Color(0xFF4C3494);}
+  else if(value.contains('GOPAY')||value.contains('GO-PAY')){short='GoPay';color=const Color(0xFF00AED6);}
+  else if(value.contains('SHOPEE')){short='SPay';color=const Color(0xFFEE4D2D);}
+  else if(value.contains('QRIS')){short='QRIS';color=const Color(0xFF0A8B6A);}
+  return Container(width:44,height:44,alignment:Alignment.center,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(9)),child:Text(short,style:TextStyle(color:Colors.white,fontSize:short=='CIMB'||short=='DANA'||short=='GoPay'?9:11,fontWeight:FontWeight.w900),textAlign:TextAlign.center));
+}
+
+
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
@@ -2126,30 +2147,11 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
 
-  Widget _paymentChannelLogo(String code,String label){
-    final value=(code+' '+label).toUpperCase();
-    String short='BANK';Color color=const Color(0xFF145DA0);
-    if(value.contains('BCA')){short='BCA';color=const Color(0xFF005BAC);}
-    else if(value.contains('BNI')){short='BNI';color=const Color(0xFFF15A22);}
-    else if(value.contains('BRI')){short='BRI';color=const Color(0xFF00529C);}
-    else if(value.contains('MANDIRI')){short='MDR';color=const Color(0xFF003D79);}
-    else if(value.contains('CIMB')){short='CIMB';color=const Color(0xFFEC1C24);}
-    else if(value.contains('PERMATA')){short='P';color=const Color(0xFF009D8C);}
-    else if(value.contains('DANAMON')){short='D';color=const Color(0xFF008B4B);}
-    else if(value.contains('BSI')){short='BSI';color=const Color(0xFF00A39D);}
-    else if(value.contains('BTN')){short='BTN';color=const Color(0xFF0065A8);}
-    else if(value.contains('DANA')){short='DANA';color=const Color(0xFF118EEA);}
-    else if(value.contains('OVO')){short='OVO';color=const Color(0xFF4C3494);}
-    else if(value.contains('GOPAY')||value.contains('GO-PAY')){short='GoPay';color=const Color(0xFF00AED6);}
-    else if(value.contains('SHOPEE')){short='SPay';color=const Color(0xFFEE4D2D);}
-    else if(value.contains('QRIS')){short='QRIS';color=const Color(0xFF0A8B6A);}
-    return Container(width:44,height:44,alignment:Alignment.center,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(9)),child:Text(short,style:TextStyle(color:Colors.white,fontSize:short=='CIMB'||short=='DANA'||short=='GoPay'?9:11,fontWeight:FontWeight.w900),textAlign:TextAlign.center));
-  }
 
   Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap,String? paymentChannelCode}) {
     return Opacity(opacity:enabled?1:0.48,child:Card(child:ListTile(
       enabled:enabled,
-      leading:paymentChannelCode==null?Icon(icon,color:enabled?const Color(0xFF145DA0):Colors.grey):_paymentChannelLogo(paymentChannelCode,title),
+      leading:paymentChannelCode==null?Icon(icon,color:enabled?const Color(0xFF145DA0):Colors.grey):paymentChannelLogo(paymentChannelCode,title),
       title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),
       subtitle:Text(subtitle,style:const TextStyle(fontSize:12)),
       trailing:Icon(enabled?Icons.chevron_right:Icons.block,color:enabled?const Color(0xFF145DA0):Colors.grey),
@@ -2943,7 +2945,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         title:const Text('Metode pembayaran lainnya'),
         content:SizedBox(width:double.maxFinite,height:MediaQuery.of(ctx).size.height*0.55,child:ListView.separated(itemCount:channels.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(context,index){
           final c=channels[index];final code=(c['code']??'').toString();final label=(c['label']??code).toString();
-          return ListTile(leading:_paymentChannelLogo(code,label),title:Text(label),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran melalui penyedia pembayaran'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.pop(ctx,c));
+          return ListTile(leading:paymentChannelLogo(code,label),title:Text(label),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran melalui penyedia pembayaran'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.pop(ctx,c));
         })),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
       ));
@@ -2955,7 +2957,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap,String? paymentChannelCode}) {
     return Opacity(opacity:enabled?1:0.48,child:Card(child:ListTile(
       enabled:enabled,
-      leading:paymentChannelCode==null?Icon(icon,color:enabled?const Color(0xFF145DA0):Colors.grey):_paymentChannelLogo(paymentChannelCode,title),
+      leading:paymentChannelCode==null?Icon(icon,color:enabled?const Color(0xFF145DA0):Colors.grey):paymentChannelLogo(paymentChannelCode,title),
       title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),
       subtitle:Text(subtitle,style:const TextStyle(fontSize:12)),
       trailing:Icon(enabled?Icons.chevron_right:Icons.block,color:enabled?const Color(0xFF145DA0):Colors.grey),
@@ -5177,7 +5179,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
         title:const Text('Pilih Metode Pembayaran'),
         content:SizedBox(width:double.maxFinite,height:MediaQuery.of(ctx).size.height*0.55,child:ListView.separated(itemCount:channels.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(context,index){
           final c=channels[index];final code=(c['code']??'').toString(),label=(c['label']??code).toString();
-          return ListTile(leading:_paymentChannelLogo(code,label),title:Text(label),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran melalui penyedia pembayaran'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.pop(ctx,c));
+          return ListTile(leading:paymentChannelLogo(code,label),title:Text(label),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran melalui penyedia pembayaran'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.pop(ctx,c));
         })),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
       ));
