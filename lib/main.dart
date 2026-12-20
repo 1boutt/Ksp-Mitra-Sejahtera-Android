@@ -672,8 +672,6 @@ class KspMitraSejahteraApp extends StatelessWidget {
 class KspMitraSejahteraUpdateService {
   static const _releaseApi =
       'https://api.github.com/repos/1boutt/Ksp-Mitra-Sejahtera-Android/releases?per_page=100';
-  static const _latestReleasePage =
-      'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases/latest';
   static const MethodChannel _installerChannel = MethodChannel('kspmitra/installer');
   static bool _dialogShown = false;
   static bool _checking = false;
@@ -705,7 +703,7 @@ class KspMitraSejahteraUpdateService {
       if (response.statusCode != 200) return null;
 
       final tagPattern = RegExp(
-        r'href="(?:https://github\\.com)?/1boutt/Ksp-Mitra-Sejahtera-Android/releases/tag/([^"?#]+)"',
+        r'href="(?:https://github\.com)?/1boutt/Ksp-Mitra-Sejahtera-Android/releases/tag/([^"?#]+)"',
         caseSensitive: false,
       );
       var highestBuild = 0;
