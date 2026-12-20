@@ -51,11 +51,17 @@ function normalizeChannels(items: any[]): any[] {
   return items.filter((item: any) => item && (item.code || item.channel_code))
     .map((item: any) => {
       const code = String(item.code ?? item.channel_code).trim().toUpperCase();
+      const presentation = item.presentation ?? item.display ?? null;
+      const logoValue = item.logo_url ?? item.icon_url ?? item.image_url ?? item.logo ?? item.icon ??
+        presentation?.logo_url ?? presentation?.icon_url ?? presentation?.image_url ?? presentation?.logo ?? null;
+      const logoUrl = typeof logoValue === "string" ? logoValue :
+        (logoValue && typeof logoValue === "object" ? String(logoValue.url ?? logoValue.src ?? "") : "");
       return {
         code,
         label: String(item.label ?? item.name ?? item.channel_name ?? code),
         payment_category: item.payment_category ?? item.category ?? null,
-        presentation: item.presentation ?? null,
+        presentation,
+        logo_url: /^https:\/\//i.test(logoUrl) ? logoUrl : null,
         requires_phone: item.requires_phone === true || item.phone_required === true || item.require_phone === true,
       };
     })
@@ -120,6 +126,7 @@ Deno.serve(async (req: Request) => {
             label: String(instructions.payment_channel_label ?? code),
             payment_category: instructions.payment_category ?? null,
             presentation: instructions.presentation ?? null,
+            logo_url: instructions.logo_url ?? instructions.presentation?.logo_url ?? null,
             requires_phone: instructions.requires_phone === true,
           });
         }
