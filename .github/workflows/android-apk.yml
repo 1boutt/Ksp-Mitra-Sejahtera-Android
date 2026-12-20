@@ -42,6 +42,35 @@ jobs:
       - name: Generate Android project
         run: flutter create --platforms=android --org id.ksp --project-name mitrasejahtera .
 
+      - name: Configure resilient Maven Central mirror
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/settings.gradle.kts")
+          s = p.read_text()
+          mirror = 'maven { url = uri("https://maven-central-eu.storage-download.googleapis.com/maven2/") }'
+          # Add the Google-hosted Maven Central mirror before rate-limited Central.
+          for block_name in ("pluginManagement", "dependencyResolutionManagement"):
+              start = s.find(block_name + " {")
+              if start < 0:
+                  continue
+              repos = s.find("repositories {", start)
+              if repos < 0:
+                  continue
+              insert_at = repos + len("repositories {")
+              if mirror not in s[repos:s.find("}", insert_at) + 1]:
+                  s = s[:insert_at] + "\\n        " + mirror + s[insert_at:]
+          p.write_text(s)
+          # Flutter's generated root build file also declares project repositories.
+          p = Path("android/build.gradle.kts")
+          s = p.read_text()
+          if mirror not in s:
+              s = s.replace("repositories {", "repositories {\\n        " + mirror, 1)
+              p.write_text(s)
+          print("Configured Google-hosted Maven Central mirror for Gradle plugin and project dependencies.")
+          PY
+
       - name: Set KSP Android identity and launcher
         run: |
           python3 - <<'PY'
