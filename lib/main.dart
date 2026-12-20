@@ -3779,6 +3779,7 @@ class _AdminAccountsPageState extends State<AdminAccountsPage> {
   Future<void> changeStatus(Map<String,dynamic> user) async {
     final current=user['suspension'];
     if(current!=null){
+      importStage='menampilkan pemeriksaan data';
       final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:const Text('Aktifkan kembali akun?'),
         content:Text('Akun ${(user['full_name']??'Customer').toString()} akan dapat masuk kembali ke Ksp Mitra Sejahtera.'),
@@ -4402,6 +4403,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   }
 
   Future<void> importProductsMassal() async {
+    var importStage='membuka pemilih file';
     try{
       final pick=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['xlsx','zip'],allowMultiple:true,withData:true);
       if(pick==null)return;
@@ -4409,13 +4411,17 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       for(final f in pick.files){if(f.name.toLowerCase().endsWith('.xlsx'))xlsx=f;if(f.name.toLowerCase().endsWith('.zip'))zip=f;}
       final excelFile=xlsx;
       if(excelFile==null)throw Exception('Pilih file Excel .xlsx. ZIP foto dapat dipilih bersamaan.');
+      importStage='membaca isi file Excel';
       final excelBytes=await _bulkReadFileBytes(excelFile);
+      importStage='membuka struktur workbook Excel';
       final book=excel_pkg.Excel.decodeBytes(excelBytes);
       if(book.tables.isEmpty)throw Exception('Sheet Excel tidak ditemukan atau file rusak.');
+      importStage='memeriksa lembar produk Excel';
       final firstSheetName=book.tables.keys.first;
       final sheet=book.tables[firstSheetName];
       if(sheet==null)throw Exception('Lembar pertama pada file Excel tidak dapat dibaca.');
       if(sheet.rows.length<2)throw Exception('Belum ada data produk di Excel.');
+      importStage='membaca judul kolom Excel';
       final headers=sheet.rows.first.map((c)=>_bulkHeader(c?.value?.toString()??'')).toList();
       int col(List<String> aliases)=>headers.indexWhere((h)=>aliases.map(_bulkHeader).contains(h));
       final cBrand=col(['merek','merk','brand']),cName=col(['nama produk','nama','model','product name','product']),cPrice=col(['harga jual','harga','cash price','price']);
@@ -4436,8 +4442,11 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       }
       final cSku=col(['sku','kode sku']),cDesc=col(['deskripsi','description']),cStock=col(['stok','stock']),cDp=col(['uang muka','dp','down payment']),cRate=col(['bunga','bunga bulanan','bunga flat per bulan','monthly flat interest']),cCompare=col(['harga sebelum diskon','harga normal','compare at price']),cPhoto=col(['foto','foto produk','image','nama foto','image filename']);
       final data=<Map<String,dynamic>>[],photoRows=<int,String>{},groups=<String,int>{},errors=<String>[];
+      importStage='memeriksa baris produk';
       for(var i=1;i<sheet.rows.length;i++){
-        final row=sheet.rows[i];if(row.every((c)=>c?.value==null||c!.value.toString().trim().isEmpty))continue;
+        final row=sheet.rows[i];
+        final isEmpty=row.every((cell){final value=cell?.value;return value==null||value.toString().trim().isEmpty;});
+        if(isEmpty)continue;
         try{
           final name=val(row,cName);if(name.isEmpty)throw Exception('Nama produk kosong');
           final brand=_bulkBrand(cBrand<0?'':val(row,cBrand),name),price=_bulkNumber(val(row,cPrice));
@@ -4453,6 +4462,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       if(!mounted)return;
       final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Periksa Upload Massal'),content:SizedBox(width:420,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('${data.length} produk siap disimpan.'),...groups.entries.map((e)=>Text('${e.key}: ${e.value} produk')),Text('${photoRows.length} foto dipasangkan dari ZIP.'),if(errors.isNotEmpty)Text('${errors.length} baris dilewati: ${errors.take(4).join(" • ")}',style:const TextStyle(color:Colors.deepOrange,fontSize:12))]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))]));
       if(yes!=true)return;
+      importStage='menyimpan produk ke database';
       showDialog<void>(context:context,barrierDismissible:false,builder:(_)=>const AlertDialog(content:Row(children:[CircularProgressIndicator(),SizedBox(width:14),Expanded(child:Text('Mengunggah produk...'))])));
       final uploaded=<String>[];
       try{
@@ -4475,7 +4485,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         if(mounted)Navigator.of(context,rootNavigator:true).pop();
         if(mounted){setState(()=>products=loadProducts());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${data.length} produk berhasil ditambahkan ke kelompok merek masing-masing.')));}
       }catch(e){if(uploaded.isNotEmpty){try{await supabase.storage.from('product-images').remove(uploaded);}catch(_){}}if(mounted)Navigator.of(context,rootNavigator:true).pop();rethrow;}
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Upload massal gagal: ${e.toString().replaceFirst("Exception: ","")}')));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Upload massal gagal pada tahap ${importStage}: ${e.toString().replaceFirst("Exception: ","")}')));}
   }
 
   Future<void> addProduct([Map<String,dynamic>? existing]) async {
