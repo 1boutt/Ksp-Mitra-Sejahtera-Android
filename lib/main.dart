@@ -4467,15 +4467,10 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       importStage='membaca isi file Excel';
       final excelBytes=await _bulkReadFileBytes(excelFile);
       importStage='membuka struktur workbook Excel';
-      final book=excel_pkg.Excel.decodeBytes(excelBytes);
-      if(book.tables.isEmpty)throw Exception('Sheet Excel tidak ditemukan atau file rusak.');
-      importStage='memeriksa lembar produk Excel';
-      final firstSheetName=book.tables.keys.first;
-      final sheet=book.tables[firstSheetName];
-      if(sheet==null)throw Exception('Lembar pertama pada file Excel tidak dapat dibaca.');
-      if(sheet.rows.length<2)throw Exception('Belum ada data produk di Excel.');
+      final workbookRows=_bulkDecodeXlsxRows(excelBytes);
+      if(workbookRows.length<2)throw Exception('Lembar pertama Excel kosong atau tidak memiliki baris produk.');
       importStage='membaca judul kolom Excel';
-      final headers=sheet.rows.first.map((c)=>_bulkHeader(c?.value?.toString()??'')).toList();
+      final headers=workbookRows.first.map((c)=>_bulkHeader(c?.toString()??'')).toList();
       int col(List<String> aliases)=>headers.indexWhere((h)=>aliases.map(_bulkHeader).contains(h));
       final cBrand=col(['merek','merk','brand']),cName=col(['nama produk','nama','model','product name','product']),cPrice=col(['harga jual','harga','cash price','price']);
       if(cBrand<0||cName<0||cPrice<0)throw Exception('Header wajib: Merek, Nama Produk, Harga Jual.');
@@ -4496,9 +4491,9 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       final cSku=col(['sku','kode sku']),cDesc=col(['deskripsi','description']),cStock=col(['stok','stock']),cDp=col(['uang muka','dp','down payment']),cRate=col(['bunga','bunga bulanan','bunga flat per bulan','monthly flat interest']),cCompare=col(['harga sebelum diskon','harga normal','compare at price']),cPhoto=col(['foto','foto produk','image','nama foto','image filename']);
       final data=<Map<String,dynamic>>[],photoRows=<int,String>{},groups=<String,int>{},errors=<String>[];
       importStage='memeriksa baris produk';
-      for(var i=1;i<sheet.rows.length;i++){
-        final row=sheet.rows[i];
-        final isEmpty=row.every((cell){final value=cell?.value;return value==null||value.toString().trim().isEmpty;});
+      for(var i=1;i<workbookRows.length;i++){
+        final row=workbookRows[i];
+        final isEmpty=row.every((cell)=>cell==null||cell.toString().trim().isEmpty);
         if(isEmpty)continue;
         try{
           final name=val(row,cName);if(name.isEmpty)throw Exception('Nama produk kosong');
