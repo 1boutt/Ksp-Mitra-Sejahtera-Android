@@ -4390,16 +4390,31 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     if(s.contains(',')&&s.contains('.')){s=s.replaceAll('.','').replaceAll(',','.');}else if(s.contains(',')){s=s.replaceAll(',','.');}else if('.'.allMatches(s).length>1){s=s.replaceAll('.','');}
     final n=double.tryParse(s);if(n==null||n<0)throw FormatException('Angka tidak valid: $raw');return n;
   }
+  Future<Uint8List> _bulkReadFileBytes(PlatformFile file) async {
+    final memoryBytes=file.bytes;
+    if(memoryBytes!=null)return memoryBytes;
+    final filePath=file.path;
+    if(filePath!=null&&filePath.isNotEmpty){
+      final localFile=File(filePath);
+      if(await localFile.exists())return await localFile.readAsBytes();
+    }
+    throw Exception('Isi file ${file.name} tidak dapat dibaca. Silakan pilih ulang file dari penyimpanan perangkat.');
+  }
+
   Future<void> importProductsMassal() async {
     try{
       final pick=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['xlsx','zip'],allowMultiple:true,withData:true);
       if(pick==null)return;
       PlatformFile? xlsx,zip;
       for(final f in pick.files){if(f.name.toLowerCase().endsWith('.xlsx'))xlsx=f;if(f.name.toLowerCase().endsWith('.zip'))zip=f;}
-      if(xlsx==null)throw Exception('Pilih file Excel .xlsx. ZIP foto dapat dipilih bersamaan.');
-      final book=excel_pkg.Excel.decodeBytes(xlsx.bytes!);
-      if(book.tables.isEmpty)throw Exception('Sheet Excel tidak ditemukan.');
-      final sheet=book.tables[book.tables.keys.first]!;
+      final excelFile=xlsx;
+      if(excelFile==null)throw Exception('Pilih file Excel .xlsx. ZIP foto dapat dipilih bersamaan.');
+      final excelBytes=await _bulkReadFileBytes(excelFile);
+      final book=excel_pkg.Excel.decodeBytes(excelBytes);
+      if(book.tables.isEmpty)throw Exception('Sheet Excel tidak ditemukan atau file rusak.');
+      final firstSheetName=book.tables.keys.first;
+      final sheet=book.tables[firstSheetName];
+      if(sheet==null)throw Exception('Lembar pertama pada file Excel tidak dapat dibaca.');
       if(sheet.rows.length<2)throw Exception('Belum ada data produk di Excel.');
       final headers=sheet.rows.first.map((c)=>_bulkHeader(c?.value?.toString()??'')).toList();
       int col(List<String> aliases)=>headers.indexWhere((h)=>aliases.map(_bulkHeader).contains(h));
@@ -4407,7 +4422,18 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       if(cBrand<0||cName<0||cPrice<0)throw Exception('Header wajib: Merek, Nama Produk, Harga Jual.');
       String val(List<dynamic> row,int c)=>c<0||c>=row.length?'':(row[c]?.value?.toString()??'').trim();
       final pics=<String,List<int>>{};
-      if(zip!=null){final z=ZipDecoder().decodeBytes(zip.bytes!);for(final f in z){if(!f.isFile)continue;final name=f.name.replaceAll('\\','/').split('/').last.toLowerCase();final ext=name.contains('.')?name.split('.').last:'';if(['jpg','jpeg','png','webp'].contains(ext)&&f.content is List<int>)pics[name]=f.content as List<int>;}}
+      final photoZip=zip;
+      if(photoZip!=null){
+        final zipBytes=await _bulkReadFileBytes(photoZip);
+        final z=ZipDecoder().decodeBytes(zipBytes);
+        for(final entry in z){
+          if(!entry.isFile)continue;
+          final name=entry.name.replaceAll('\\\\','/').split('/').last.toLowerCase();
+          final ext=name.contains('.')?name.split('.').last:'';
+          final content=entry.content;
+          if(['jpg','jpeg','png','webp'].contains(ext)&&content is List<int>)pics[name]=content;
+        }
+      }
       final cSku=col(['sku','kode sku']),cDesc=col(['deskripsi','description']),cStock=col(['stok','stock']),cDp=col(['uang muka','dp','down payment']),cRate=col(['bunga','bunga bulanan','bunga flat per bulan','monthly flat interest']),cCompare=col(['harga sebelum diskon','harga normal','compare at price']),cPhoto=col(['foto','foto produk','image','nama foto','image filename']);
       final data=<Map<String,dynamic>>[],photoRows=<int,String>{},groups=<String,int>{},errors=<String>[];
       for(var i=1;i<sheet.rows.length;i++){
@@ -4430,7 +4456,21 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       showDialog<void>(context:context,barrierDismissible:false,builder:(_)=>const AlertDialog(content:Row(children:[CircularProgressIndicator(),SizedBox(width:14),Expanded(child:Text('Mengunggah produk...'))])));
       final uploaded=<String>[];
       try{
-        for(final entry in photoRows.entries){final name=entry.value,ext=name.split('.').last,bytes=Uint8List.fromList(pics[name]!);final path='bulk/${supabase.auth.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}_${entry.key}.$ext';await supabase.storage.from('product-images').uploadBinary(path,bytes,fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));uploaded.add(path);data[entry.key]['image_path']=path;}
+        if(photoRows.isNotEmpty){
+          final adminUser=supabase.auth.currentUser;
+          if(adminUser==null)throw Exception('Sesi Admin berakhir. Silakan masuk kembali.');
+          for(final entry in photoRows.entries){
+            final name=entry.value;
+            final ext=name.split('.').last;
+            final photoBytes=pics[name];
+            if(photoBytes==null)throw Exception('Data foto $name tidak tersedia saat akan diunggah.');
+            final bytes=Uint8List.fromList(photoBytes);
+            final path='bulk/${adminUser.id}/${DateTime.now().millisecondsSinceEpoch}_${entry.key}.$ext';
+            await supabase.storage.from('product-images').uploadBinary(path,bytes,fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));
+            uploaded.add(path);
+            data[entry.key]['image_path']=path;
+          }
+        }
         await supabase.from('products').insert(data);
         if(mounted)Navigator.of(context,rootNavigator:true).pop();
         if(mounted){setState(()=>products=loadProducts());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${data.length} produk berhasil ditambahkan ke kelompok merek masing-masing.')));}
