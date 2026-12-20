@@ -6003,18 +6003,41 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
             '\\nNomor rekening: '+r['bank_account_number'].toString()+
             '\\nStatus: '+r['status'].toString()+
             (r['admin_note'].toString().isEmpty?'':'\\nCatatan: '+r['admin_note'].toString());
-          return Card(child:ListTile(
-            leading:const Icon(Icons.payments_outlined),
-            title:Text('Permintaan Pencairan • '+money(r['amount'])),
-            subtitle:Text(details),isThreeLine:true,
-            trailing:r['status']=='requested'
-              ?PopupMenuButton<String>(onSelected:(v){if(v=='interest')_setDisbursementInterest(r);else if(v=='approve')_confirmDisbursement(r);else _rejectDisbursement(r);},itemBuilder:(_)=>const[
-                PopupMenuItem(value:'interest',child:Text('Atur bunga pinjaman')),
-                PopupMenuItem(value:'approve',child:Text('Setujui pencairan')),
-                PopupMenuItem(value:'reject',child:Text('Tolak pencairan')),
-              ])
-              :r['status']=='disbursed'?const Icon(Icons.check_circle,color:Color(0xFF23845B))
-              :r['status']=='rejected'?const Icon(Icons.cancel,color:Colors.red):null,
+          return Card(child:Column(
+            crossAxisAlignment:CrossAxisAlignment.stretch,
+            children:[
+              ListTile(
+                leading:const Icon(Icons.payments_outlined),
+                title:Text('Permintaan Pencairan • '+money(r['amount'])),
+                subtitle:Text(details),isThreeLine:true,
+                trailing:r['status']=='disbursed'?const Icon(Icons.check_circle,color:Color(0xFF23845B))
+                  :r['status']=='rejected'?const Icon(Icons.cancel,color:Colors.red):null,
+              ),
+              if(r['status']=='requested') Padding(
+                padding:const EdgeInsets.fromLTRB(16,0,12,12),
+                child:Wrap(
+                  alignment:WrapAlignment.end,
+                  spacing:8,
+                  runSpacing:4,
+                  children:[
+                    OutlinedButton.icon(
+                      onPressed:()=>_setDisbursementInterest(r),
+                      icon:const Icon(Icons.percent),
+                      label:const Text('Atur Bunga'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed:()=>_confirmDisbursement(r),
+                      child:const Text('Setujui Pencairan'),
+                    ),
+                    IconButton(
+                      tooltip:'Tolak pencairan',
+                      onPressed:()=>_rejectDisbursement(r),
+                      icon:const Icon(Icons.close,color:Colors.red),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ));
         }).toList()));
       }),
