@@ -186,14 +186,17 @@ jobs:
           manifest.write_text(s)
           xml = Path("android/app/src/main/res/xml")
           xml.mkdir(parents=True, exist_ok=True)
-          (xml / "ksp_file_paths.xml").write_text("""<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="cache" path="."/></paths>""")
+          (xml / "ksp_file_paths.xml").write_text("""<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="cache" path="."/><external-files-path name="external_downloads" path="Download/"/></paths>""")
           kotlin = Path("android/app/src/main/kotlin/id/ksp/mitrasejahtera/MainActivity.kt")
           kotlin.parent.mkdir(parents=True, exist_ok=True)
           kotlin.write_text("""package id.ksp.mitrasejahtera
 
+          import android.app.DownloadManager
+          import android.content.Context
           import android.content.Intent
           import android.net.Uri
           import android.os.Build
+          import android.os.Environment
           import android.provider.Settings
           import androidx.core.content.FileProvider
           import io.flutter.embedding.android.FlutterActivity
@@ -220,6 +223,77 @@ jobs:
                                           val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                               Uri.parse("package:$packageName"))
                                           startActivity(intent)
+                                      }
+                                      result.success(true)
+                                  }
+                                  "startBackgroundDownload" -> {
+                                      val url = call.argument<String>("url")
+                                      val build = call.argument<Int>("build")
+                                      if (url.isNullOrBlank() || build == null || build <= 0 ||
+                                          Uri.parse(url).scheme != "https" ||
+                                          Uri.parse(url).host != "github.com") {
+                                          result.error("INVALID_DOWNLOAD", "Alamat unduhan tidak valid.", null)
+                                      } else {
+                                          val request = DownloadManager.Request(Uri.parse(url)).apply {
+                                              setTitle("Pembaruan KSP Mitra Sejahtera")
+                                              setDescription("Mengunduh pembaruan aplikasi Beta $build")
+                                              setMimeType("application/vnd.android.package-archive")
+                                              setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                              setAllowedOverMetered(true)
+                                              setAllowedOverRoaming(false)
+                                              setDestinationInExternalFilesDir(
+                                                  this@MainActivity,
+                                                  Environment.DIRECTORY_DOWNLOADS,
+                                                  "kspmitra-update-$build.apk"
+                                              )
+                                          }
+                                          val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                          result.success(manager.enqueue(request))
+                                      }
+                                  }
+                                  "getBackgroundDownloadStatus" -> {
+                                      val id = call.argument<Number>("id")?.toLong()
+                                      if (id == null || id <= 0L) {
+                                          result.error("INVALID_DOWNLOAD_ID", "ID unduhan tidak valid.", null)
+                                      } else {
+                                          val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                          val cursor = manager.query(DownloadManager.Query().setFilterById(id))
+                                          cursor.use {
+                                              if (!it.moveToFirst()) {
+                                                  result.success(null)
+                                              } else {
+                                                  val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                                                  val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                                                  val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                                                  val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                                                  val localUri = it.getString(it.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
+                                                  val state = when (status) {
+                                                      DownloadManager.STATUS_PENDING -> "pending"
+                                                      DownloadManager.STATUS_RUNNING -> "running"
+                                                      DownloadManager.STATUS_PAUSED -> "paused"
+                                                      DownloadManager.STATUS_SUCCESSFUL -> "successful"
+                                                      DownloadManager.STATUS_FAILED -> "failed"
+                                                      else -> "unknown"
+                                                  }
+                                                  val path = if (state == "successful" && !localUri.isNullOrBlank()) {
+                                                      Uri.parse(localUri).path
+                                                  } else null
+                                                  result.success(mapOf(
+                                                      "status" to state,
+                                                      "reason" to reason,
+                                                      "downloaded" to downloaded,
+                                                      "total" to total,
+                                                      "path" to path
+                                                  ))
+                                              }
+                                          }
+                                      }
+                                  }
+                                  "cancelBackgroundDownload" -> {
+                                      val id = call.argument<Number>("id")?.toLong()
+                                      if (id != null && id > 0L) {
+                                          val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                          manager.remove(id)
                                       }
                                       result.success(true)
                                   }
