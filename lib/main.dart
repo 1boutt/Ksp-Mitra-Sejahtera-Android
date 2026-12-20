@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+140
+// Ksp Mitra Sejahtera release 1.0.0+141
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -13,6 +13,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
@@ -5465,6 +5466,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
           leading:Icon(r['status']=='disbursed'?Icons.check_circle:Icons.hourglass_top,color:r['status']=='disbursed'?const Color(0xFF23845B):Colors.orange,size:28),
           title:Text(r['status']=='disbursed'?'Selamat Pencairan Limit anda sebesar '+money(r['amount'])+' telah berhasil.':r['status']=='rejected'?'Pencairan limit Anda ditolak.':'Pencairan limit Anda sedang diproses.'),
           subtitle:Text((r['disbursed_at']==null?'':DateFormat('dd/MM/yyyy').format(DateTime.parse(r['disbursed_at'].toString()).toLocal())+' • ')+(r['transaction_number']??'').toString()),
+          trailing:TextButton.icon(onPressed:()=>_showLoanDetail(r),icon:const Icon(Icons.visibility_outlined,size:18),label:const Text('Lihat detail')),
           onTap:()=>_showLoanDetail(r),
         ))).toList());
       }),
