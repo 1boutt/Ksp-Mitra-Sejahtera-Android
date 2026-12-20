@@ -5486,7 +5486,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
             });
           }),
         ]);
-      }),),
+      }),
       const SizedBox(height:16),
       const Text('Riwayat Pengajuan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
       FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(ctx,snap){
