@@ -3997,6 +3997,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   }
   String selectedAdminBrand='SEMUA';
   bool productsGridView=false;
+  final Set<String> selectedProductIds=<String>{};
   RealtimeChannel? applicationChannel;
   RealtimeChannel? downPaymentChannel;
   RealtimeChannel? productChannel;
@@ -4053,6 +4054,36 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     return rows;
   }
   Future<List<Map<String,dynamic>>> loadProducts() async => List<Map<String,dynamic>>.from(await supabase.from('products').select().order('created_at', ascending: false));
+  Future<void> deleteSelectedProducts() async {
+    final ids=selectedProductIds.toList();
+    if(ids.isEmpty)return;
+    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Hapus produk terpilih?'),
+      content:Text('Sebanyak ${ids.length} produk yang diberi tanda centang akan dihapus permanen dari katalog. Tindakan ini tidak dapat dibatalkan.'),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),style:FilledButton.styleFrom(backgroundColor:Colors.red),child:const Text('Hapus produk')),
+      ],
+    ));
+    if(yes!=true)return;
+    try{
+      final rows=List<Map<String,dynamic>>.from(await supabase.from('products').select('id,image_path').inFilter('id',ids));
+      await supabase.from('products').delete().inFilter('id',ids);
+      final paths=rows.map((r)=>(r['image_path']??'').toString()).where((p)=>p.isNotEmpty).toList();
+      if(paths.isNotEmpty){
+        try{await supabase.storage.from('product-images').remove(paths);}catch(_){}
+      }
+      if(!mounted)return;
+      setState((){
+        selectedProductIds.clear();
+        products=loadProducts();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${rows.length} produk berhasil dihapus.')));
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Produk tidak dapat dihapus. Produk mungkin masih digunakan pada pengajuan atau transaksi pelanggan.')));
+    }
+  }
+
   Future<List<Map<String,dynamic>>> loadPaymentMethods() async => List<Map<String,dynamic>>.from(await supabase.from('payment_methods').select().order('created_at', ascending: false));
   Future<List<Map<String,dynamic>>> loadMarketingCodes() async => List<Map<String,dynamic>>.from(await supabase.from('marketing_referral_codes').select('code,is_active,application_limit,used_count,created_at').order('code'));
   Future<List<Map<String,dynamic>>> loadVerifications() async { final rows=List<Map<String,dynamic>>.from(await supabase.from('customer_verifications').select('*').order('created_at',ascending:false)); if(rows.isEmpty)return rows; final ids=rows.map((r)=>r['customer_id'].toString()).toList(); final ps=List<Map<String,dynamic>>.from(await supabase.from('profiles').select('id,full_name,phone').inFilter('id',ids)); final map={for(final p in ps)p['id'].toString():p}; for(final r in rows){r['profile']=map[r['customer_id'].toString()];} return rows; }
@@ -4690,7 +4721,15 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       final filteredProducts=selectedAdminBrand=='SEMUA'?rows:rows.where((p)=>(p['brand']??'').toString().toUpperCase()==selectedAdminBrand).toList();
       return Column(children:[
         Padding(padding:const EdgeInsets.all(12),child:Column(children:[
-          Row(children:[const Expanded(child:Text('Katalog HP',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton.filledTonal(tooltip:productsGridView?'Tampilan daftar':'Tampilan grid',onPressed:()=>setState(()=>productsGridView=!productsGridView),icon:Icon(productsGridView?Icons.view_list:Icons.grid_view)),const SizedBox(width:6),OutlinedButton.icon(onPressed:importProductsMassal,icon:const Icon(Icons.upload_file),label:const Text('Upload Massal')),const SizedBox(width:6),FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))]),
+          Row(children:[const Expanded(child:Text('Katalog HP',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton.filledTonal(tooltip:productsGridView?'Tampilan daftar':'Tampilan grid',onPressed:()=>setState(()=>productsGridView=!productsGridView),icon:Icon(productsGridView?Icons.view_list:Icons.grid_view))]),
+          const SizedBox(height:8),
+          Row(children:[
+            if(selectedProductIds.isNotEmpty)Expanded(child:FilledButton.icon(onPressed:deleteSelectedProducts,style:FilledButton.styleFrom(backgroundColor:Colors.red),icon:const Icon(Icons.delete_outline),label:Text('Hapus (${selectedProductIds.length})'))),
+            if(selectedProductIds.isNotEmpty)const SizedBox(width:6),
+            Expanded(child:OutlinedButton.icon(onPressed:importProductsMassal,icon:const Icon(Icons.upload_file),label:const Text('Upload Massal'))),
+            const SizedBox(width:6),
+            Expanded(child:FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))),
+          ]),
           Align(alignment:Alignment.centerLeft,child:Text(productsGridView?'Tampilan: dua produk berjajar':'Tampilan: daftar ke bawah',style:const TextStyle(fontSize:12,color:Colors.black54))),
           const SizedBox(height:8),
           DropdownButtonFormField<String>(value:selectedAdminBrand,decoration:const InputDecoration(labelText:'Filter kategori',border:OutlineInputBorder()),items:['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'].map((v)=>DropdownMenuItem(value:v,child:Text(v=='SEMUA'?'Semua merek':v))).toList(),onChanged:(v)=>setState(()=>selectedAdminBrand=v??'SEMUA'))
@@ -4698,7 +4737,9 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         Expanded(child:productsGridView
           ? GridView.builder(padding:const EdgeInsets.all(10),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:.72),itemCount:filteredProducts.length,itemBuilder:(context,index){
               final p=filteredProducts[index];
-              return Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>addProduct(p),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              final productId=p['id'].toString();
+              return Card(clipBehavior:Clip.antiAlias,child:Stack(children:[
+                InkWell(onTap:()=>addProduct(p),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
                 Expanded(child:(p['image_path']??'').toString().isEmpty?const Center(child:Icon(Icons.phone_android,size:52)):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image,size:42))),
                 Padding(padding:const EdgeInsets.all(9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                   Text('${p['brand']??''} ${p['model']??''}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
@@ -4706,13 +4747,18 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
                   Text('Stok ${p['stock']} • ${p['is_active']==true?'Aktif':'Nonaktif'}',style:const TextStyle(fontSize:11,color:Colors.black54)),
                   Align(alignment:Alignment.centerRight,child:IconButton(visualDensity:VisualDensity.compact,onPressed:()=>addProduct(p),icon:const Icon(Icons.edit_outlined)))
                 ]))
-              ])));
+              ])),
+                Positioned(top:2,right:2,child:Material(color:Colors.white.withOpacity(.92),shape:const CircleBorder(),child:Checkbox(value:selectedProductIds.contains(productId),onChanged:(checked)=>setState((){if(checked==true){selectedProductIds.add(productId);}else{selectedProductIds.remove(productId);}})))),
+              ]));
             })
           : ListView(padding:const EdgeInsets.symmetric(horizontal:12),children:filteredProducts.map((p)=>Card(child:ListTile(
               leading:(p['image_path']??'').toString().isEmpty?const CircleAvatar(child:Icon(Icons.phone_android)):ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),width:64,height:64,fit:BoxFit.cover,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
               title:Text((p['brand']??'').toString()+' '+(p['model']??'').toString()),
               subtitle:Text(money(p['cash_price'])+' • Stok '+p['stock'].toString()+' • Bunga '+p['monthly_flat_interest'].toString()+'% • ${p['is_active']==true?'Aktif':'Nonaktif'}'),
-              trailing:IconButton(tooltip:'Edit seluruh data produk',icon:const Icon(Icons.edit),onPressed:()=>addProduct(p)),
+              trailing:Row(mainAxisSize:MainAxisSize.min,children:[
+                Checkbox(value:selectedProductIds.contains(p['id'].toString()),onChanged:(checked)=>setState((){if(checked==true){selectedProductIds.add(p['id'].toString());}else{selectedProductIds.remove(p['id'].toString());}})),
+                IconButton(tooltip:'Edit seluruh data produk',icon:const Icon(Icons.edit),onPressed:()=>addProduct(p)),
+              ]),
               onTap:()=>addProduct(p),
             ))).toList())),
       ]);
