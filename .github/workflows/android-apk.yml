@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: ksp-beta146-${{ github.ref }}
+  group: ksp-android-release-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -17,6 +17,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Resolve APK version from pubspec
+        id: app_version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d \"'\\\")"
+          [[ "$VERSION" == *+* ]]
+          BUILD_NAME="${VERSION%%+*}"
+          BUILD_NUMBER="${VERSION##*+}"
+          [[ "$BUILD_NAME" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]
+          [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]]
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_name=$BUILD_NAME" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "Building KSP version $VERSION"
 
       - uses: subosito/flutter-action@v2
         with:
@@ -330,7 +346,7 @@ jobs:
       - name: Build and verify signed APK
         run: |
           set -euo pipefail
-          flutter build apk --release
+          flutter build apk --release --build-name='${{ steps.app_version.outputs.build_name }}' --build-number='${{ steps.app_version.outputs.build_number }}'
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk | tee "$RUNNER_TEMP/apk-signature.txt"
           APK_CERT_SHA256="$(awk -F': ' '/V2 Signer: certificate SHA-256 digest:/ {print tolower($NF); exit}' "$RUNNER_TEMP/apk-signature.txt" | tr -d '[:space:]:')"
@@ -340,16 +356,16 @@ jobs:
           echo "APK signature verified against the persistent KSP keystore."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ksp-Mitra-Sejahtera-Beta-147
+          name: Ksp-Mitra-Sejahtera-Beta-${{ steps.app_version.outputs.build_number }}
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
-      - name: Publish Beta 147 release
+      - name: Publish Beta ${{ steps.app_version.outputs.build_number }} release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-beta+147
-          name: Ksp Mitra Sejahtera Beta 147
-          body: Standalone KSP Android application. Keep this release signing key for all future updates.
+          tag_name: v${{ steps.app_version.outputs.version }}
+          name: Ksp Mitra Sejahtera Beta ${{ steps.app_version.outputs.build_number }}
+          body: Standalone KSP Android application. APK version is generated directly from pubspec.yaml.
           files: build/app/outputs/flutter-apk/app-release.apk
           prerelease: true
           fail_on_unmatched_files: true
