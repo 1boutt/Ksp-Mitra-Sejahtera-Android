@@ -17,16 +17,19 @@ function base64Url(value: string | Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary)
-    .replaceAll(" ", "").replaceAll(String.fromCharCode(10), "").replaceAll(String.fromCharCode(13), "").replaceAll(String.fromCharCode(9), "");
+    .replace(/=/g, "")
     .replaceAll("+", "-")
     .replaceAll("/", "_");
 }
 
 function pemToBytes(pem: string): Uint8Array {
   const base64 = pem
-    .replaceAll(" ", "").replaceAll(String.fromCharCode(10), "").replaceAll(String.fromCharCode(13), "").replaceAll(String.fromCharCode(9), "");
-    .replaceAll(" ", "").replaceAll(String.fromCharCode(10), "").replaceAll(String.fromCharCode(13), "").replaceAll(String.fromCharCode(9), "");
-    .replaceAll(" ", "").replaceAll(String.fromCharCode(10), "").replaceAll(String.fromCharCode(13), "").replaceAll(String.fromCharCode(9), "");
+    .replace("-----BEGIN PRIVATE KEY-----", "")
+    .replace("-----END PRIVATE KEY-----", "")
+    .replaceAll(" ", "")
+    .replaceAll(String.fromCharCode(10), "")
+    .replaceAll(String.fromCharCode(13), "")
+    .replaceAll(String.fromCharCode(9), "");
   const binary = atob(base64);
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
