@@ -1074,23 +1074,6 @@ class KspMitraSejahteraUpdateService {
       } finally {
         _downloading = false;
       }
-      } catch (error) {
-        debugPrint('Ksp Mitra Sejahtera updater download failed: $error');
-        if (context.mounted) {
-          if (progressDialogOpen) Navigator.of(context, rootNavigator: true).pop();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Unduhan update gagal. Coba lagi beberapa menit kemudian. ($error)'),
-              duration: const Duration(seconds: 8),
-            ),
-          );
-        }
-      } finally {
-        client?.close();
-        downloadProgress.dispose();
-        downloadStatus.dispose();
-        _downloading = false;
-      }
     } catch (error, stackTrace) {
       debugPrint('Ksp Mitra Sejahtera updater check error: $error\n$stackTrace');
     } finally {
