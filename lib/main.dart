@@ -314,7 +314,7 @@ Future<bool> requireApprovedMember(BuildContext context,{String action='melanjut
   if(!context.mounted)return false;
   await showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(
     title:const Text('Verifikasi Anggota Diperlukan'),
-    content:Text('Anggota baru wajib melengkapi verifikasi data dan menunggu persetujuan Admin sebelum $action.'),
+    content:Text('Anggota baru wajib melengkapi verifikasi data dan menunggu persetujuan sebelum $action.'),
     actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Nanti')),FilledButton(onPressed:(){Navigator.pop(dialogContext);Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage()));},child:const Text('Verifikasi Sekarang'))],
   ));
   return false;
@@ -2143,7 +2143,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
       final row=snap.data; final status=(row?['status']??'belum').toString();
       if(status=='approved')return Card(color:Colors.green.shade50,child:const ListTile(leading:Icon(Icons.verified,color:Colors.green,size:30),title:Text('Selamat verifikasi Anggota anda telah berhasil kini anda dapat Melakukan transaksi.')));
-      if(status=='pending'||status=='reviewing')return const Card(child:ListTile(leading:Icon(Icons.hourglass_top,color:Colors.orange),title:Text('Verifikasi sedang diproses'),subtitle:Text('Tim Admin sedang memeriksa data Anda.')));
+      if(status=='pending'||status=='reviewing')return const Card(child:ListTile(leading:Icon(Icons.hourglass_top,color:Colors.orange),title:Text('Verifikasi sedang diproses'),subtitle:Text('Data Anda sedang diperiksa.')));
       return Card(child:ListTile(leading:const Icon(Icons.info_outline),title:Text(status=='rejected'?'Data perlu diperbaiki':'Mulai pengajuan Anda'),subtitle:Text(status=='rejected'?(row?['admin_note']??'Silakan periksa kembali data Anda.').toString():'Isi pengajuan data diri agar dapat memilih produk.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))));
     }),
   ]);
@@ -2161,7 +2161,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     final status=(row['status']??'pending').toString();
     final approved=status=='approved', rejected=status=='rejected';
     return ListView(padding:const EdgeInsets.all(18),children:[
-      Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[Icon(approved?Icons.verified:rejected?Icons.error_outline:Icons.hourglass_top,color:approved?Colors.green:rejected?Colors.red:Colors.orange,size:48),const SizedBox(height:8),Text(approved?'Selamat verifikasi Anggota anda telah berhasil kini anda dapat Melakukan transaksi.':rejected?'Data perlu diperbaiki':'Pengajuan sedang diverifikasi',style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold),textAlign:TextAlign.center),const SizedBox(height:8),Text(approved?'Kini anda dapat mengakses layanan kami.':(row['admin_note']??'Admin sedang melakukan pemeriksaan data.').toString(),textAlign:TextAlign.center)]))),
+      Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[Icon(approved?Icons.verified:rejected?Icons.error_outline:Icons.hourglass_top,color:approved?Colors.green:rejected?Colors.red:Colors.orange,size:48),const SizedBox(height:8),Text(approved?'Selamat verifikasi Anggota anda telah berhasil kini anda dapat Melakukan transaksi.':rejected?'Data perlu diperbaiki':'Pengajuan sedang diverifikasi',style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold),textAlign:TextAlign.center),const SizedBox(height:8),Text(approved?'Kini anda dapat mengakses layanan kami.':(row['admin_note']??'Data Anda sedang dalam pemeriksaan.').toString(),textAlign:TextAlign.center)]))),
       ListTile(title:const Text('Nama lengkap'),subtitle:Text(row['full_name'].toString())),
       ListTile(title:const Text('NIK KTP'),subtitle:Text((row['nik_ktp']??'-').toString())),
       ListTile(title:const Text('Nomor HP'),subtitle:Text(row['phone'].toString())),
@@ -4045,7 +4045,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     try{
       await supabase.from('customer_verifications').update({'status':status,'admin_note':note.text.trim(),'reviewed_by':supabase.auth.currentUser!.id,'reviewed_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
       final approved=status=='approved';
-      await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'title':approved?'Verifikasi disetujui':'Verifikasi perlu diperbaiki','message':approved?'Selamat, data Anda telah terverifikasi dan disetujui. Silakan pilih produk untuk melanjutkan.':'Data verifikasi Anda perlu diperbaiki. Catatan Admin: ${note.text.trim()}','notification_type':approved?'success':'warning'});
+      await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'title':approved?'Verifikasi disetujui':'Verifikasi perlu diperbaiki','message':approved?'Selamat, data Anda telah terverifikasi dan disetujui. Silakan pilih produk untuk melanjutkan.':'Data verifikasi Anda perlu diperbaiki. Catatan pemeriksaan: ${note.text.trim()}','notification_type':approved?'success':'warning'});
       if(mounted){setState(()=>verifications=loadVerifications());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(approved?'Verifikasi disetujui.':'Catatan perbaikan dikirim.')));}
     }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status verifikasi gagal diperbarui.')));}
     note.dispose();
