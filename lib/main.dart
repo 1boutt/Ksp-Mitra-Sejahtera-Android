@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+162
+// Ksp Mitra Sejahtera release 1.0.0+163
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -801,6 +801,74 @@ class KspMitraSejahteraUpdateService {
     }
   }
 
+  static Future<bool> _handlePendingDownload(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    final downloadId = prefs.getInt('ksp_update_download_id');
+    if (downloadId == null) return false;
+
+    final status = await _installerChannel.invokeMapMethod<String, dynamic>(
+      'getBackgroundDownloadStatus',
+      {'id': downloadId},
+    );
+    if (status == null) {
+      await prefs.remove('ksp_update_download_id');
+      await prefs.remove('ksp_update_download_build');
+      _lastPromptedBuild = 0;
+      _lastDownloadAttemptAt = null;
+      return false;
+    }
+
+    final state = (status['status'] ?? 'unknown').toString();
+    if (state == 'pending' || state == 'running' || state == 'paused') {
+      return true;
+    }
+    if (state == 'failed') {
+      final reason = (status['reason'] ?? 'Tidak diketahui').toString();
+      await prefs.remove('ksp_update_download_id');
+      await prefs.remove('ksp_update_download_build');
+      _lastPromptedBuild = 0;
+      _lastDownloadAttemptAt = null;
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Unduhan update gagal: $reason. Silakan coba kembali.'),
+          duration: const Duration(seconds: 8),
+        ));
+      }
+      return false;
+    }
+    if (state != 'successful') return true;
+
+    final path = (status['path'] ?? '').toString();
+    if (path.isEmpty || !await File(path).exists()) {
+      await prefs.remove('ksp_update_download_id');
+      await prefs.remove('ksp_update_download_build');
+      _lastPromptedBuild = 0;
+      _lastDownloadAttemptAt = null;
+      return false;
+    }
+    if (!context.mounted) return true;
+
+    final canInstall = await _installerChannel.invokeMethod<bool>('canInstallPackages') ?? false;
+    if (!canInstall) {
+      await _installerChannel.invokeMethod<void>('requestInstallPermission');
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Unduhan selesai. Aktifkan izin “Izinkan dari sumber ini”, lalu buka kembali aplikasi untuk memasang update.'),
+        duration: Duration(seconds: 8),
+      ));
+      return true;
+    }
+
+    final launched = await _installerChannel.invokeMethod<bool>(
+      'installApk',
+      {'path': path},
+    ) ?? false;
+    if (launched) {
+      await prefs.remove('ksp_update_download_id');
+      await prefs.remove('ksp_update_download_build');
+    }
+    return true;
+  }
+
   static Future<void> checkAndPrompt(BuildContext context) async {
     if (!Platform.isAndroid ||
         !context.mounted ||
@@ -818,6 +886,7 @@ class KspMitraSejahteraUpdateService {
 
     _checking = true;
     try {
+      if (await _handlePendingDownload(context)) return;
       List<dynamic> decoded;
       try {
         final apiUri = Uri.parse(_releaseApi).replace(
@@ -955,7 +1024,8 @@ class KspMitraSejahteraUpdateService {
       if (shouldUpdate != true || !context.mounted) return;
 
       // Android 8+ requires explicit per-app permission before an APK installer
-      // activity can be launched. Ask for it before downloading the APK.
+      // activity can be launched. The actual download is delegated to Android
+      // DownloadManager so it survives screen-off and app backgrounding.
       final canInstall = await _installerChannel.invokeMethod<bool>('canInstallPackages') ?? false;
       if (!canInstall) {
         await _installerChannel.invokeMethod<void>('requestInstallPermission');
@@ -973,124 +1043,37 @@ class KspMitraSejahteraUpdateService {
       _lastPromptedBuild = latestBuild;
       _lastDownloadAttemptAt = DateTime.now();
       _downloading = true;
-      final downloadProgress = ValueNotifier<double?>(null);
-      final downloadStatus = ValueNotifier<String>('Menghubungkan ke server unduhan...');
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Mengunduh pembaruan'),
-          content: SizedBox(
-            width: 300,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ValueListenableBuilder<String>(
-                  valueListenable: downloadStatus,
-                  builder: (_, value, __) => Text(value),
-                ),
-                const SizedBox(height: 14),
-                ValueListenableBuilder<double?>(
-                  valueListenable: downloadProgress,
-                  builder: (_, value, __) => LinearProgressIndicator(value: value),
-                ),
-                const SizedBox(height: 8),
-                const Text('Jangan tutup aplikasi sampai unduhan selesai.'),
-              ],
-            ),
-          ),
-        ),
-      );
-
-      var progressDialogOpen = true;
-      http.Client? client;
       try {
-        // Stream the APK to disk; do not buffer the complete ~60 MB file in RAM.
-        client = http.Client();
-        final request = http.Request('GET', parsedUrl)
-          ..followRedirects = true
-          ..headers.addAll({
-            'Accept': 'application/octet-stream',
-            'Cache-Control': 'no-cache',
-            'User-Agent': 'KSP-Mitra-Sejahtera-Android-Updater',
-          });
-        final response = await client.send(request).timeout(const Duration(minutes: 10));
-        if (response.statusCode != 200) {
-          throw Exception('Unduhan gagal (HTTP ${response.statusCode}).');
+        final prefs = await SharedPreferences.getInstance();
+        final previousId = prefs.getInt('ksp_update_download_id');
+        if (previousId != null) {
+          await _installerChannel.invokeMethod<void>('cancelBackgroundDownload', {'id': previousId});
         }
-
-        final expectedLength = response.contentLength ?? -1;
-        if (expectedLength > 0) {
-          downloadStatus.value = 'Server terhubung. Ukuran file: ${(expectedLength / (1024 * 1024)).toStringAsFixed(1)} MB';
-        } else {
-          downloadStatus.value = 'Server terhubung. Memulai unduhan...';
+        final downloadId = await _installerChannel.invokeMethod<int>(
+          'startBackgroundDownload',
+          {'url': downloadUrl, 'build': latestBuild},
+        );
+        if (downloadId == null || downloadId <= 0) {
+          throw Exception('Android tidak dapat memulai unduhan.');
         }
-        final directory = await getTemporaryDirectory();
-        final file = File('${directory.path}/kspmitra-update-$latestBuild.apk');
-        if (await file.exists()) await file.delete();
-        final sink = file.openWrite();
-        var receivedBytes = 0;
-        final stopwatch = Stopwatch()..start();
-        try {
-          await for (final chunk in response.stream.timeout(const Duration(seconds: 60))) {
-            if (stopwatch.elapsed > const Duration(minutes: 12)) {
-              throw Exception('Unduhan melewati batas waktu 12 menit.');
-            }
-            sink.add(chunk);
-            receivedBytes += chunk.length;
-            if (expectedLength > 0) {
-              final fraction = receivedBytes / expectedLength;
-              downloadProgress.value = fraction.clamp(0.0, 1.0).toDouble();
-              downloadStatus.value =
-                  '${(receivedBytes / (1024 * 1024)).toStringAsFixed(1)} / '
-                  '${(expectedLength / (1024 * 1024)).toStringAsFixed(1)} MB '
-                  '(${(fraction * 100).clamp(0, 100).toStringAsFixed(0)}%)';
-            } else {
-              downloadStatus.value =
-                  '${(receivedBytes / (1024 * 1024)).toStringAsFixed(1)} MB diterima';
-            }
-          }
-          await sink.flush();
-        } catch (_) {
-          await sink.close();
-          rethrow;
-        }
-        await sink.close();
-        stopwatch.stop();
-
-        final actualLength = await file.length();
-        if (actualLength < 1024 * 1024 ||
-            (expectedLength > 0 && actualLength != expectedLength)) {
-          await file.delete();
-          throw Exception('Unduhan tidak lengkap ($actualLength dari $expectedLength byte).');
-        }
-
-        final handle = await file.open();
-        final signature = await handle.read(4);
-        await handle.close();
-        if (signature.length < 4 ||
-            signature[0] != 0x50 || signature[1] != 0x4B ||
-            signature[2] != 0x03 || signature[3] != 0x04) {
-          await file.delete();
-          throw Exception('File yang diterima bukan APK yang valid.');
-        }
-
-        if (!context.mounted) return;
-        Navigator.of(context, rootNavigator: true).pop();
-        progressDialogOpen = false;
-        final launched = await _installerChannel.invokeMethod<bool>(
-          'installApk',
-          {'path': file.path},
-        ) ?? false;
-        if (!launched && context.mounted) {
+        await prefs.setInt('ksp_update_download_id', downloadId);
+        await prefs.setInt('ksp_update_download_build', latestBuild);
+        if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('APK berhasil diunduh, tetapi pemasang Android tidak dapat dibuka. Aktifkan izin pemasangan aplikasi lalu coba update kembali.'),
+            content: Text('Unduhan pembaruan berjalan di latar belakang. Anda boleh mematikan layar atau membuka aplikasi lain. Pantau progres melalui notifikasi.'),
             duration: Duration(seconds: 8),
           ));
-          _lastPromptedBuild = 0;
-          _lastDownloadAttemptAt = null;
         }
+      } catch (error) {
+        _lastPromptedBuild = 0;
+        _lastDownloadAttemptAt = null;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('ksp_update_download_id');
+        await prefs.remove('ksp_update_download_build');
+        rethrow;
+      } finally {
+        _downloading = false;
+      }
       } catch (error) {
         debugPrint('Ksp Mitra Sejahtera updater download failed: $error');
         if (context.mounted) {
