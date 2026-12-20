@@ -5741,7 +5741,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
       if(bank.text.trim().isEmpty||owner.text.trim().isEmpty||number.text.trim().isEmpty)throw Exception('Lengkapi data rekening.');
       await supabase.from('cash_loan_disbursement_requests').insert({
         'customer_id':uid,'application_id':application['id'],'amount':available,'tenor_months':duration,
-        'interest_rate':3,'bank_name':bank.text.trim(),'bank_account_name':owner.text.trim(),
+        'bank_name':bank.text.trim(),'bank_account_name':owner.text.trim(),
         'bank_account_number':number.text.trim(),'status':'requested'
       });
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan pencairan berhasil dikirim untuk diproses.')));}
@@ -5817,8 +5817,17 @@ class AdminMemberFinancePage extends StatefulWidget {
 }
 class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
   late Future<List<Map<String,dynamic>>> wallets,loans,members;
+  late Future<Map<String,dynamic>?> interestSettings;
+  final TextEditingController globalInterestController=TextEditingController(text:'3');
   @override void initState(){super.initState();_load();}
-  void _load(){wallets=_walletEntries();loans=_loanEntries();members=supabase.from('profiles').select('id,full_name,phone').eq('role','customer').order('full_name');}
+  @override void dispose(){globalInterestController.dispose();super.dispose();}
+  void _load(){wallets=_walletEntries();loans=_loanEntries();members=supabase.from('profiles').select('id,full_name,phone').eq('role','customer').order('full_name');interestSettings=supabase.from('cash_loan_settings').select('interest_rate,updated_at').eq('id',true).maybeSingle();}
+  Future<void> _saveGlobalInterest() async{
+    final value=double.tryParse(globalInterestController.text.trim().replaceAll(',','.'));
+    if(value==null||value<0||value>100){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Bunga harus antara 0 sampai 100 persen.')));return;}
+    try{await supabase.rpc('admin_set_global_cash_loan_interest_rate',params:{'p_interest_rate':value});if(mounted){setState(()=>interestSettings=supabase.from('cash_loan_settings').select('interest_rate,updated_at').eq('id',true).maybeSingle());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Bunga pinjaman umum berhasil disimpan: '+value.toStringAsFixed(2)+'% per bulan.')));}}
+    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Gagal menyimpan bunga: '+e.toString().replaceFirst('Exception: ',''))));}
+  }
   Future<List<Map<String,dynamic>>> _walletEntries() async {
     final requests=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select().order('created_at',ascending:false));
     final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('id,customer_id,transaction_number,amount,status,created_at,payment_channel,paid_at').order('created_at',ascending:false));
@@ -5906,50 +5915,14 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan pencairan berhasil ditolak.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
-  Future<void> _setDisbursementInterest(Map<String,dynamic> r) async{
-    final controller=TextEditingController(text:((r['interest_rate'] as num?)??3).toString());
-    final value=await showDialog<double>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Atur Bunga Pinjaman'),
-      content:TextField(
-        controller:controller,
-        autofocus:true,
-        keyboardType:const TextInputType.numberWithOptions(decimal:true),
-        decoration:const InputDecoration(labelText:'Bunga flat (%)',hintText:'Contoh: 2.5',suffixText:'%'),
-      ),
-      actions:[
-        TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),
-        FilledButton(onPressed:(){
-          final parsed=double.tryParse(controller.text.trim().replaceAll(',','.'));
-          if(parsed==null||parsed<0||parsed>100){
-            ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content:Text('Bunga harus antara 0 sampai 100 persen.')));
-            return;
-          }
-          Navigator.pop(ctx,parsed);
-        },child:const Text('Simpan Bunga')),
-      ],
-    ));
-    controller.dispose();
-    if(value==null)return;
-    try{
-      await supabase.rpc('admin_set_cash_loan_interest_rate',params:{
-        'p_request_id':r['id'],'p_interest_rate':value,
-      });
-      if(mounted){
-        await _refresh();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Bunga pinjaman disimpan: ${value.toStringAsFixed(2)}%.')));
-      }
-    }catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Gagal menyimpan bunga: ${e.toString().replaceFirst("Exception: ","")}')));
-    }
-  }
   Future<void> _confirmDisbursement(Map<String,dynamic> r) async{
     try{
       await supabase.rpc('admin_confirm_cash_loan_disbursement',params:{'p_request_id':r['id']});
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pencairan pinjaman dikonfirmasi dan limit terpakai diperbarui.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
-  @override Widget build(BuildContext context)=>DefaultTabController(length:3,child:Column(children:[
-    const TabBar(isScrollable:true,tabs:[Tab(text:'Saldo'),Tab(text:'Pinjaman'),Tab(text:'Limit Anggota')]),
+  @override Widget build(BuildContext context)=>DefaultTabController(length:4,child:Column(children:[
+    const TabBar(isScrollable:true,tabs:[Tab(text:'Saldo'),Tab(text:'Pinjaman'),Tab(text:'Limit Anggota'),Tab(text:'Pengaturan Bunga')]),
     Expanded(child:TabBarView(children:[
       FutureBuilder<List<Map<String,dynamic>>>(future:wallets,builder:(ctx,snap){
         if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
@@ -6020,11 +5993,6 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
                   spacing:8,
                   runSpacing:4,
                   children:[
-                    OutlinedButton.icon(
-                      onPressed:()=>_setDisbursementInterest(r),
-                      icon:const Icon(Icons.percent),
-                      label:const Text('Atur Bunga'),
-                    ),
                     FilledButton.tonal(
                       onPressed:()=>_confirmDisbursement(r),
                       child:const Text('Setujui Pencairan'),
@@ -6042,6 +6010,7 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
         }).toList()));
       }),
       FutureBuilder<List<Map<String,dynamic>>>(future:members,builder:(ctx,snap){if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(snap.hasError)return const Center(child:Text('Gagal memuat anggota.'));final rows=snap.data??[];return RefreshIndicator(onRefresh:_refresh,child:ListView(children:rows.map((m)=>ListTile(title:Text(m['full_name'].toString()),subtitle:Text(m['phone'].toString()),trailing:IconButton(onPressed:()=>_limit(m),icon:const Icon(Icons.tune)))).toList()));}),
+      FutureBuilder<Map<String,dynamic>?>(future:interestSettings,builder:(ctx,snap){if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(snap.hasError)return const Center(child:Text('Pengaturan bunga gagal dimuat.'));final row=snap.data;final rate=(row?['interest_rate'] as num?)?.toDouble()??3.0;if(!globalInterestController.value.isComposingRangeValid || !globalInterestController.selection.isValid){} if(!globalInterestController.selection.isValid)globalInterestController.text=rate.toString();return ListView(padding:const EdgeInsets.all(18),children:[Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Bunga Pinjaman Umum',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Tetapkan bunga flat per bulan di sini sebelum anggota diberi limit. Nilai ini otomatis digunakan untuk setiap permintaan pencairan baru.'),const SizedBox(height:16),TextField(controller:globalInterestController,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Bunga flat per bulan',suffixText:'%')),const SizedBox(height:14),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_saveGlobalInterest,icon:const Icon(Icons.save),label:const Text('Simpan Pengaturan Bunga'))),const SizedBox(height:10),Text('Bunga aktif saat ini: '+rate.toStringAsFixed(2)+'% per bulan',style:const TextStyle(fontWeight:FontWeight.w700)),if(row?['updated_at']!=null)Text('Terakhir diperbarui: '+DateFormat('dd/MM/yyyy HH:mm').format(DateTime.parse(row!['updated_at'].toString()).toLocal()),style:const TextStyle(color:Colors.grey,fontSize:12))])))]);}),
     ]))
   ]));
 }
