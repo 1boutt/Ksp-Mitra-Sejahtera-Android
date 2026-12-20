@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+142
+// Ksp Mitra Sejahtera release 1.0.0+143
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -683,35 +683,51 @@ class KspMitraSejahteraUpdateService {
   static DateTime? _lastDownloadAttemptAt;
 
   // Fallback when GitHub's unauthenticated API is temporarily unavailable.
+  // Fallback reads the full releases page, which includes prereleases.
+  // GitHub's /releases/latest deliberately excludes Beta releases.
   static Future<Map<String, dynamic>?> _fetchLatestReleaseFallback() async {
     try {
-      final latestUri = Uri.parse(_latestReleasePage).replace(
-        queryParameters: {'fresh_check': DateTime.now().millisecondsSinceEpoch.toString()},
-      );
+      final releasesUri = Uri.parse(
+        'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases',
+      ).replace(queryParameters: {
+        'page': '1',
+        'fresh_check': DateTime.now().millisecondsSinceEpoch.toString(),
+      });
       final response = await http.get(
-        latestUri,
+        releasesUri,
         headers: const {
           'Cache-Control': 'no-cache, no-store, max-age=0',
           'Pragma': 'no-cache',
           'User-Agent': 'KSP-Mitra-Sejahtera-Android-Updater',
+          'Accept': 'text/html',
         },
-      ).timeout(const Duration(seconds: 8));
+      ).timeout(const Duration(seconds: 12));
       if (response.statusCode != 200) return null;
-      final finalUri = response.request?.url;
-      if (finalUri == null) return null;
-      final segments = finalUri.pathSegments;
-      final tagIndex = segments.indexOf('tag');
-      if (tagIndex < 0 || tagIndex + 1 >= segments.length) return null;
-      final tag = Uri.decodeComponent(segments[tagIndex + 1]);
-      final plusIndex = tag.lastIndexOf('+');
-      if (plusIndex <= 0 || int.tryParse(tag.substring(plusIndex + 1)) == null) {
-        return null;
+
+      final tagPattern = RegExp(
+        r'href="(?:https://github\\.com)?/1boutt/Ksp-Mitra-Sejahtera-Android/releases/tag/([^"?#]+)"',
+        caseSensitive: false,
+      );
+      var highestBuild = 0;
+      String? highestTag;
+      for (final match in tagPattern.allMatches(response.body)) {
+        final rawTag = match.group(1);
+        if (rawTag == null) continue;
+        final tag = Uri.decodeComponent(rawTag);
+        final plusIndex = tag.lastIndexOf('+');
+        if (plusIndex <= 0) continue;
+        final build = int.tryParse(tag.substring(plusIndex + 1));
+        if (build == null || build <= highestBuild) continue;
+        highestBuild = build;
+        highestTag = tag;
       }
-      final encodedTag = Uri.encodeComponent(tag);
+      if (highestTag == null) return null;
+
+      final encodedTag = Uri.encodeComponent(highestTag);
       return {
-        'tag_name': tag,
+        'tag_name': highestTag,
         'draft': false,
-        'prerelease': false,
+        'prerelease': true,
         'assets': [
           {
             'name': 'app-release.apk',
