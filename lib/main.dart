@@ -2904,7 +2904,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       const SizedBox(height:14),
       FilledButton.icon(onPressed:balance>=amount?()=>Navigator.pop(ctx,'wallet'):null,icon:const Icon(Icons.account_balance_wallet_outlined),label:const Text('Bayar dengan Saldo Simpanan')),
       const SizedBox(height:8),
-      OutlinedButton.icon(onPressed:()=>Navigator.pop(ctx,'tipzy'),icon:const Icon(Icons.payment),label:const Text('Bayar dengan Tipzy')),
+      OutlinedButton.icon(onPressed:()=>Navigator.pop(ctx,'tipzy'),icon:const Icon(Icons.payment),label:const Text('Metode lainnya')),
     ]))));
     if(choice==null||!mounted)return;
     if(choice=='wallet'){
@@ -2922,11 +2922,11 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       if(channels.isEmpty)throw Exception('Belum ada metode pembayaran Tipzy yang tersedia.');
       if(!mounted)return;
       final selected=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>AlertDialog(
-        title:const Text('Pilih Metode Tipzy'),
-        content:SizedBox(width:double.maxFinite,child:Column(mainAxisSize:MainAxisSize.min,children:channels.map((c){
-          final code=(c['code']??'').toString();
-          return ListTile(leading:const Icon(Icons.payment),title:Text((c['label']??code).toString()),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran Tipzy'),onTap:()=>Navigator.pop(ctx,c));
-        }).toList())),
+        title:const Text('Metode pembayaran lainnya'),
+        content:SizedBox(width:double.maxFinite,height:MediaQuery.of(ctx).size.height*0.55,child:ListView.separated(itemCount:channels.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(context,index){
+          final c=channels[index];final code=(c['code']??'').toString();final label=(c['label']??code).toString();
+          return ListTile(leading:_paymentChannelLogo(code,label),title:Text(label),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran melalui penyedia pembayaran'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.pop(ctx,c));
+        })),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
       ));
       if(selected==null||!mounted)return;
