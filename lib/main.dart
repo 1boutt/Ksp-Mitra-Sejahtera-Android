@@ -12,6 +12,7 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
 import 'package:image_picker/image_picker.dart';
@@ -30,6 +31,29 @@ const passwordRecoveryRedirect = 'kspmitra://auth-callback';
 final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
     GlobalKey<ScaffoldMessengerState>();
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+
+final FlutterLocalNotificationsPlugin kspLocalNotifications =
+    FlutterLocalNotificationsPlugin();
+
+const AndroidNotificationChannel kspNotificationChannel =
+    AndroidNotificationChannel(
+  'ksp_member_notifications',
+  'Notifikasi KSP Mitra Sejahtera',
+  description: 'Pemberitahuan akun, pengajuan, pembayaran, dan cicilan.',
+  importance: Importance.max,
+  playSound: true,
+  enableVibration: true,
+);
+
+void _openCustomerNotificationCenter() {
+  final navigator = rootNavigatorKey.currentState;
+  if (navigator == null || supabase.auth.currentUser == null) return;
+  navigator.push(
+    MaterialPageRoute<void>(
+      builder: (_) => const CustomerNotificationsPage(),
+    ),
+  );
+}
 
 Widget paymentChannelLogo(String code,String label,{String? logoUrl}){
   final value=(code+' '+label).toUpperCase();
@@ -97,6 +121,23 @@ class FirebasePushService {
     if (_initialized) return;
     _initialized = true;
 
+    try {
+      await kspLocalNotifications.initialize(
+        const InitializationSettings(
+          android: AndroidInitializationSettings('@drawable/ksp_launcher'),
+        ),
+        onDidReceiveNotificationResponse: (_) {
+          _openCustomerNotificationCenter();
+        },
+      );
+      await kspLocalNotifications
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.createNotificationChannel(kspNotificationChannel);
+    } catch (error) {
+      debugPrint('Ksp local notification initialization failed: $error');
+    }
+
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     WidgetsBinding.instance.addObserver(_lifecycleObserver);
 
@@ -110,29 +151,47 @@ class FirebasePushService {
       }
     });
 
-    FirebaseMessaging.onMessage.listen((message) {
+    FirebaseMessaging.onMessage.listen((message) async {
       final title = message.notification?.title ??
           (message.data['title'] ?? 'Ksp Mitra Sejahtera').toString();
       final body = message.notification?.body ??
           (message.data['message'] ?? 'Ada pembaruan untuk akun Anda.').toString();
-      rootScaffoldMessengerKey.currentState?.showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-              Text(body),
-            ],
+      final notificationId =
+          DateTime.now().millisecondsSinceEpoch.remainder(2147483647);
+      try {
+        await kspLocalNotifications.show(
+          id: notificationId,
+          title: title,
+          body: body,
+          notificationDetails: const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'ksp_member_notifications',
+              'Notifikasi KSP Mitra Sejahtera',
+              channelDescription:
+                  'Pemberitahuan akun, pengajuan, pembayaran, dan cicilan.',
+              importance: Importance.max,
+              priority: Priority.high,
+              playSound: true,
+              enableVibration: true,
+            ),
           ),
-        ),
-      );
+          payload: jsonEncode(message.data),
+        );
+      } catch (error) {
+        debugPrint('Ksp foreground notification display failed: $error');
+      }
     });
 
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
-      debugPrint('Ksp Mitra Sejahtera notification opened: ${message.data}');
+      _openCustomerNotificationCenter();
     });
+
+    final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
+    if (initialMessage != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openCustomerNotificationCenter();
+      });
+    }
 
     FirebaseMessaging.instance.onTokenRefresh.listen((token) {
       // Keep refreshed tokens queued until an authenticated session is ready.
