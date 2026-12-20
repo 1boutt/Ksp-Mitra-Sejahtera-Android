@@ -123,7 +123,7 @@ class FirebasePushService {
 
     try {
       await kspLocalNotifications.initialize(
-        const InitializationSettings(
+        settings: const InitializationSettings(
           android: AndroidInitializationSettings('@drawable/ksp_launcher'),
         ),
         onDidReceiveNotificationResponse: (_) {
