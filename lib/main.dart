@@ -32,7 +32,7 @@ final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
     GlobalKey<ScaffoldMessengerState>();
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
-Widget paymentChannelLogo(String code,String label){
+Widget paymentChannelLogo(String code,String label,{String? logoUrl}){
   final value=(code+' '+label).toUpperCase();
   String short='BANK';Color color=const Color(0xFF145DA0);
   if(value.contains('BCA')){short='BCA';color=const Color(0xFF005BAC);}
@@ -49,8 +49,35 @@ Widget paymentChannelLogo(String code,String label){
   else if(value.contains('GOPAY')||value.contains('GO-PAY')){short='GoPay';color=const Color(0xFF00AED6);}
   else if(value.contains('SHOPEE')){short='SPay';color=const Color(0xFFEE4D2D);}
   else if(value.contains('QRIS')){short='QRIS';color=const Color(0xFF0A8B6A);}
-  final compact=short.length>5;
-  return Container(width:64,height:42,alignment:Alignment.center,padding:const EdgeInsets.symmetric(horizontal:3),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(9),border:Border.all(color:color.withOpacity(.28)),boxShadow:[BoxShadow(color:color.withOpacity(.08),blurRadius:5,offset:const Offset(0,2))]),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(Icons.account_balance_rounded,size:15,color:color),Text(short,style:TextStyle(color:color,fontSize:compact?7.5:9.5,fontWeight:FontWeight.w900,letterSpacing:-.2),textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis)]));
+  final uri=Uri.tryParse((logoUrl??'').trim());
+  final validLogo=uri!=null&&uri.scheme=='https'&&uri.host.isNotEmpty;
+  Widget fallback(){
+    final compact=short.length>5;
+    return Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+      Icon(Icons.account_balance_rounded,size:15,color:color),
+      Text(short,style:TextStyle(color:color,fontSize:compact?7.5:9.5,fontWeight:FontWeight.w900,letterSpacing:-.2),textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis),
+    ]);
+  }
+  return Container(width:64,height:42,alignment:Alignment.center,padding:const EdgeInsets.symmetric(horizontal:3),
+    decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(9),border:Border.all(color:color.withOpacity(.28)),boxShadow:[BoxShadow(color:color.withOpacity(.08),blurRadius:5,offset:const Offset(0,2))]),
+    child:validLogo
+      ?ClipRRect(borderRadius:BorderRadius.circular(6),child:Image.network(uri.toString(),width:56,height:34,fit:BoxFit.contain,errorBuilder:(_,__,___)=>fallback()))
+      :fallback());
+}
+
+void showKspPaymentLoading(BuildContext context,String message){
+  unawaited(showDialog<void>(context:context, useRootNavigator:true, barrierDismissible:false, builder:(ctx)=>PopScope(
+    canPop:false,
+    child:Dialog(child:Padding(padding:const EdgeInsets.symmetric(horizontal:22,vertical:20),child:Row(mainAxisSize:MainAxisSize.min,children:[
+      const SizedBox(width:24,height:24,child:CircularProgressIndicator(strokeWidth:2.5)),
+      const SizedBox(width:16),
+      Flexible(child:Text(message,style:const TextStyle(fontWeight:FontWeight.w600))),
+    ]))),
+  )));
+}
+void hideKspPaymentLoading(BuildContext context){
+  final navigator=Navigator.of(context,rootNavigator:true);
+  if(navigator.canPop())navigator.pop();
 }
 
 
@@ -2960,6 +2987,9 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         controller.dispose();
         if(phone==null||phone.trim().isEmpty)return;
       }
+      var paymentLoading=false;
+      showKspPaymentLoading(context,'Sedang memproses pembayaran melalui Tipzy...');
+      paymentLoading=true;
       final response=await supabase.functions.invoke('ksp-tipzy-create-credit-payment',body:{
         'transaction_type':transactionType,
         'payment_channel':paymentChannel,
@@ -2967,6 +2997,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         if(installmentId!=null)'installment_id':installmentId,
         if(phone!=null)'phone':phone,
       });
+      if(paymentLoading&&mounted){hideKspPaymentLoading(context);paymentLoading=false;}
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
       if(response.status>=400||payload['error']!=null) throw Exception((payload['error']??'Pembayaran Tipzy belum dapat dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
@@ -2997,7 +3028,10 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       )));
       if(mounted){setState(() { apps=applications(); cicilanData=_loadCicilanData(); });ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pembayaran akan diperbarui otomatis setelah Tipzy mengirim konfirmasi.')));}
     }catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));
+      if(mounted){
+        if(Navigator.of(context,rootNavigator:true).canPop())hideKspPaymentLoading(context);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));
+      }
     }
   }
 
@@ -3036,10 +3070,17 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     ]))));
     if(choice==null||!mounted)return;
     if(choice=='wallet'){
+      var loading=false;
       try{
+        showKspPaymentLoading(context,'Sedang memproses pembayaran uang muka dari saldo simpanan...');
+        loading=true;
         await supabase.rpc('member_pay_credit_down_payment',params:{'p_application_id':application['id']});
+        if(loading&&mounted){hideKspPaymentLoading(context);loading=false;}
         if(mounted){setState(() { apps=applications(); cicilanData=_loadCicilanData(); });ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Uang muka berhasil dibayar menggunakan saldo simpanan.')));}
-      }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+      }catch(e){
+        if(loading&&mounted&&Navigator.of(context,rootNavigator:true).canPop())hideKspPaymentLoading(context);
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+      }
       return;
     }
     try{
@@ -3053,7 +3094,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         title:const Text('Metode pembayaran lainnya'),
         content:SizedBox(width:double.maxFinite,height:MediaQuery.of(ctx).size.height*0.55,child:ListView.separated(itemCount:channels.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(context,index){
           final c=channels[index];final code=(c['code']??'').toString();final label=(c['label']??code).toString();
-          return ListTile(leading:paymentChannelLogo(code,label),title:Text(label),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran melalui penyedia pembayaran'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.pop(ctx,c));
+          return ListTile(leading:paymentChannelLogo(code,label,logoUrl:c['logo_url']?.toString()),title:Text(label),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran melalui penyedia pembayaran'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.pop(ctx,c));
         })),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
       ));
@@ -5293,7 +5334,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
         title:const Text('Pilih Metode Pembayaran'),
         content:SizedBox(width:double.maxFinite,height:MediaQuery.of(ctx).size.height*0.55,child:ListView.separated(itemCount:channels.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(context,index){
           final c=channels[index];final code=(c['code']??'').toString(),label=(c['label']??code).toString();
-          return ListTile(leading:paymentChannelLogo(code,label),title:Text(label),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran melalui penyedia pembayaran'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.pop(ctx,c));
+          return ListTile(leading:paymentChannelLogo(code,label,logoUrl:c['logo_url']?.toString()),title:Text(label),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran melalui penyedia pembayaran'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.pop(ctx,c));
         })),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
       ));
@@ -5352,6 +5393,13 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
                 ]),
                 const SizedBox(height:3),
                 const Text('Nominal simpanan',style:TextStyle(color:Colors.white70,fontSize:11)),
+                const SizedBox(height:2),
+                if(snap.connectionState!=ConnectionState.done)
+                  const SizedBox(height:16,width:16,child:CircularProgressIndicator(color:Colors.white,strokeWidth:2))
+                else if(snap.hasError)
+                  const Text('Saldo simpanan belum dapat dimuat',style:TextStyle(color:Colors.white,fontSize:12))
+                else
+                  Text(money(balance),style:const TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.w900)),
                 const SizedBox(height:3),
                 const Text('2,5% p.a. cair harian',style:TextStyle(color:Color(0xFFFFD36A),fontSize:12,fontWeight:FontWeight.w800)),
               ]),
