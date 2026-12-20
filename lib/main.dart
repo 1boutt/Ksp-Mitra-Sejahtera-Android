@@ -3352,62 +3352,6 @@ Widget _simpleChoiceField(BuildContext context,String label,String? selected,Lis
   });
 }
 
-String _normalizeMerchantCity(dynamic value) {
-  return (value ?? '').toString().trim().toLowerCase()
-      .replaceFirst(RegExp(r'^(kota|kabupaten|kab\.)\s+'), '')
-      .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
-}
-
-bool _merchantCityMatches(String customerCity,String branchCity) {
-  if(customerCity.isEmpty||branchCity.isEmpty)return false;
-  return branchCity==customerCity ||
-      branchCity.startsWith('$customerCity ') ||
-      customerCity.startsWith('$branchCity ');
-}
-
-Future<List<Map<String,dynamic>>> findAvailableMerchantStores(String customerCity) async {
-  final city=_normalizeMerchantCity(customerCity);
-  if(city.isEmpty) throw Exception('Isi kota pelanggan terlebih dahulu.');
-  final rows=List<Map<String,dynamic>>.from(await supabase
-      .from('merchant_stores')
-      .select('merchant_name,branch_name,full_address,village,district,city_regency,province,postal_code,latitude,longitude,is_active')
-      .eq('is_active',true));
-  final stores=rows.map((store){
-    final branchCity=_normalizeMerchantCity(store['city_regency']);
-    final fullAddress=_normalizeMerchantCity(store['full_address']);
-    final branchName=_normalizeMerchantCity(store['branch_name']);
-    final sameCity=_merchantCityMatches(city,branchCity) ||
-        (branchCity.isEmpty && fullAddress.isNotEmpty && fullAddress.contains(city)) ||
-        (branchCity.isEmpty && branchName.isNotEmpty && branchName.contains(city));
-    final address=[
-      store['full_address'],store['village'],store['district'],
-      store['city_regency'],store['province'],store['postal_code']
-    ].where((value)=>value!=null&&value.toString().trim().isNotEmpty)
-     .map((value)=>value.toString().trim()).join(', ');
-    return <String,dynamic>{
-      'merchant_name':store['merchant_name'],
-      'name':'${store['merchant_name']} - ${store['branch_name']}',
-      'address':address.isEmpty?'Alamat cabang belum lengkap':address,
-      'latitude':store['latitude'],
-      'longitude':store['longitude'],
-      'distance_km':null,
-      'source':'merchant_stores',
-      'stock_available':!sameCity,
-      'stock_status':sameCity?'Stok Tidak Tersedia':'Stok Tersedia',
-    };
-  }).toList();
-  stores.sort((a,b){
-    final byAvailability=(a['stock_available']==true?0:1).compareTo(b['stock_available']==true?0:1);
-    return byAvailability!=0?byAvailability:(a['name'] as String).compareTo(b['name'] as String);
-  });
-  return stores;
-}
-
-Future<void> showGuardValidationNotice(BuildContext context,VoidCallback continueToApplication) async {await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Pemberitahuan'),content:const SingleChildScrollView(child:Text('Transaksi ambil di toko Memakai Sistem protection Guard Validation, Anda tidak bisa memilih toko rekanan kami ,Toko rekanan akan di pilih oleh sistem secara otomatis berdasarkan data terdekat dengan alamat pengiriman yang kamu isi. Informasi toko, alamat dan kode pengambilan akan tertera di invoice. Pastikan anda membawa invoice dan Identitas saat menuju toko rekanan kami.\\n\\nProtection Guard validation adalah cara kami melindungi Data transaksimu agar tidak jatuh kepada pihak yang tidak bertanggung jawab')),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Close'))]));if(context.mounted)continueToApplication();}
-
-
 class ProductCatalogVariantPicker extends StatefulWidget {
   final Map<String,dynamic> product;
   final bool verified;
