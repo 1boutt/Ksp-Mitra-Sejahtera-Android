@@ -2163,6 +2163,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     return ListView(padding:const EdgeInsets.all(18),children:[
       Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[Icon(approved?Icons.verified:rejected?Icons.error_outline:Icons.hourglass_top,color:approved?Colors.green:rejected?Colors.red:Colors.orange,size:48),const SizedBox(height:8),Text(approved?'Selamat verifikasi Anggota anda telah berhasil kini anda dapat Melakukan transaksi.':rejected?'Data perlu diperbaiki':'Pengajuan sedang diverifikasi',style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold),textAlign:TextAlign.center),const SizedBox(height:8),Text(approved?'Kini anda dapat mengakses layanan kami.':(row['admin_note']??'Admin sedang melakukan pemeriksaan data.').toString(),textAlign:TextAlign.center)]))),
       ListTile(title:const Text('Nama lengkap'),subtitle:Text(row['full_name'].toString())),
+      ListTile(title:const Text('NIK KTP'),subtitle:Text((row['nik_ktp']??'-').toString())),
       ListTile(title:const Text('Nomor HP'),subtitle:Text(row['phone'].toString())),
       ListTile(title:const Text('Status'),subtitle:Text(status.toUpperCase())),
       FutureBuilder<Map<String,dynamic>?>(future:approvedApplication,builder:(context,appSnap){
@@ -4723,6 +4724,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text((r['full_name']??p['full_name']??'Pelanggan').toString(),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:17)),
           Text((r['phone']??p['phone']??'').toString()),
+          Text('NIK KTP: ${(r['nik_ktp']??'-').toString()}'),
           Text('Jenis kelamin: ${(r['gender']??'-').toString()} • Agama: ${(r['religion']??'-').toString()}'),
           Text('Pendidikan: ${(r['education']??'-').toString()}'),
           Text(((r['monthly_salary'] as num?)??0)>0?'Pekerjaan: ${r['occupation']} • Gaji: ${money(r['monthly_salary'])}':'Pekerjaan: ${r['occupation']}'),
