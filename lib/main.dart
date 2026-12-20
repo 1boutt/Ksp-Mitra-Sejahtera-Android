@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+161
+// Ksp Mitra Sejahtera release 1.0.0+162
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -2449,7 +2449,10 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
       ));
       if(mounted)Navigator.pop(context);
     }catch(e){
-      if(mounted)setState(()=>error='Pengajuan verifikasi belum berhasil dikirim. Periksa koneksi lalu coba kembali.');
+      if(mounted){
+        final duplicateNik=e is PostgrestException&&e.code=='23505';
+        setState(()=>error=duplicateNik?'NIK KTP ini sudah terdaftar pada akun anggota lain. Gunakan NIK KTP milik Anda sendiri.':'Pengajuan verifikasi belum berhasil dikirim. Periksa koneksi lalu coba kembali.');
+      }
     }
     if(mounted)setState(()=>busy=false);
   }
