@@ -60,7 +60,7 @@ jobs:
                   continue
               insert_at = repos + len("repositories {")
               if mirror not in s[repos:s.find("}", insert_at) + 1]:
-                  s = s[:insert_at] + "\\n        " + mirror + s[insert_at:]
+                  s = s[:insert_at] + chr(10) + "        " + mirror + s[insert_at:]
           p.write_text(s)
           # Flutter's generated root build file also declares project repositories.
           p = Path("android/build.gradle.kts")
