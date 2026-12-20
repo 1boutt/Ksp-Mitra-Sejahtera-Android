@@ -1,12 +1,13 @@
 name: ksp_mitra_sejahtera
 description: Ksp Mitra Sejahtera - katalog gadget, variasi produk, pembelian tunai, cicilan, dan pickup toko berbasis GPS/OpenStreetMap.
 publish_to: 'none'
-version: 1.0.0+140
+version: 1.0.0+141
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:
   flutter:
     sdk: flutter
+  flutter_svg: 2.0.17
   supabase_flutter: ^2.8.0
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
