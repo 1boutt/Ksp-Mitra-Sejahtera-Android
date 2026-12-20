@@ -80,7 +80,11 @@ jobs:
           s = p.read_text()
           s = re.sub(r'namespace = "[^"]+"', 'namespace = "id.ksp.mitrasejahtera"', s)
           s = re.sub(r'applicationId = "[^"]+"', 'applicationId = "id.ksp.mitrasejahtera"', s)
-          s = re.sub(r'compileSdk = flutter.compileSdkVersion', 'compileSdk = 36', s)
+          s = re.sub(r'compileSdk = flutter.compileSdkVersion', 'compileSdk = 37', s)
+          if 'isCoreLibraryDesugaringEnabled' not in s:
+              s = s.replace('compileOptions {', 'compileOptions {\\n        isCoreLibraryDesugaringEnabled = true', 1)
+          if 'coreLibraryDesugaring(' not in s:
+              s += '\\ndependencies {\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\\n}\\n'
           p.write_text(s)
           # Keep the Kotlin entrypoint package aligned with the independent KSP application ID.
           kotlin_root = Path("android/app/src/main/kotlin")
