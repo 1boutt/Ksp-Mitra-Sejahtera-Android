@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:xml/xml.dart' as xml;
 
 const supabaseUrl = 'https://kaqpvbownytdkrbkolnt.supabase.co';
 const supabaseAnonKey = 'sb_publishable_dZyHq9J-I_228kbgtA5FVg_QJqDNXz_';
@@ -4401,6 +4402,59 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     throw Exception('Isi file ${file.name} tidak dapat dibaca. Silakan pilih ulang file dari penyimpanan perangkat.');
   }
 
+  List<List<dynamic>> _bulkDecodeXlsxRows(Uint8List bytes) {
+    final archive=ZipDecoder().decodeBytes(bytes);
+    final files=<String,ArchiveFile>{};
+    for(final entry in archive){if(entry.isFile)files[entry.name]=entry;}
+    List<int> fileBytes(String path){
+      final entry=files[path];
+      if(entry==null)throw FormatException('Bagian workbook tidak ditemukan: $path');
+      final content=entry.content;
+      if(content is List<int>)return content;
+      throw FormatException('Bagian workbook tidak dapat dibaca: $path');
+    }
+    final workbook=xml.XmlDocument.parse(utf8.decode(fileBytes('xl/workbook.xml')));
+    final sheetNode=workbook.descendants.where((n)=>n is xml.XmlElement&&n.name.local=='sheet').cast<xml.XmlElement>().firstOrNull;
+    if(sheetNode==null)throw const FormatException('Workbook tidak memiliki lembar kerja.');
+    final relId=sheetNode.attributes.where((a)=>a.name.local=='id').map((a)=>a.value).firstOrNull;
+    if(relId==null)throw const FormatException('Relasi lembar kerja Excel tidak ditemukan.');
+    final rels=xml.XmlDocument.parse(utf8.decode(fileBytes('xl/_rels/workbook.xml.rels')));
+    final rel=rels.descendants.where((n)=>n is xml.XmlElement&&n.name.local=='Relationship').cast<xml.XmlElement>().where((e)=>e.getAttribute('Id')==relId).firstOrNull;
+    if(rel==null)throw const FormatException('Alamat lembar kerja Excel tidak ditemukan.');
+    var target=rel.getAttribute('Target')??'';
+    if(target.startsWith('/'))target=target.substring(1);
+    else if(!target.startsWith('xl/'))target='xl/$target';
+    final shared=<String>[];
+    final sharedEntry=files['xl/sharedStrings.xml'];
+    if(sharedEntry!=null){
+      final sharedDoc=xml.XmlDocument.parse(utf8.decode(fileBytes('xl/sharedStrings.xml')));
+      for(final si in sharedDoc.descendants.where((n)=>n is xml.XmlElement&&n.name.local=='si').cast<xml.XmlElement>()){
+        shared.add(si.descendants.where((n)=>n is xml.XmlElement&&n.name.local=='t').map((n)=>n.innerText).join());
+      }
+    }
+    final doc=xml.XmlDocument.parse(utf8.decode(fileBytes(target)));
+    final result=<List<dynamic>>[];
+    int columnIndex(String ref){
+      final letters=RegExp(r'^[A-Za-z]+').firstMatch(ref)?.group(0)??'A';
+      var n=0;for(final c in letters.toUpperCase().codeUnits){n=n*26+c-64;}return n-1;
+    }
+    for(final rowNode in doc.descendants.where((n)=>n is xml.XmlElement&&n.name.local=='row').cast<xml.XmlElement>()){
+      final cells=<int,dynamic>{};var max=-1;
+      for(final cell in rowNode.children.whereType<xml.XmlElement>().where((e)=>e.name.local=='c')){
+        final ref=cell.getAttribute('r')??'A1';final col=columnIndex(ref);if(col<0)continue;
+        final type=cell.getAttribute('t')??'';
+        final valueNode=cell.children.whereType<xml.XmlElement>().where((e)=>e.name.local=='v').firstOrNull;
+        dynamic value=valueNode?.innerText??'';
+        if(type=='s'){final ix=int.tryParse(value.toString());value=ix!=null&&ix>=0&&ix<shared.length?shared[ix]:'';}
+        else if(type=='inlineStr'){value=cell.descendants.where((n)=>n is xml.XmlElement&&n.name.local=='t').map((n)=>n.innerText).join();}
+        else if(type=='b'){value=value.toString()=='1';}
+        cells[col]=value; if(col>max)max=col;
+      }
+      if(max>=0){final values=List<dynamic>.filled(max+1,null);for(final e in cells.entries){values[e.key]=e.value;}result.add(values);}
+    }
+    return result;
+  }
+
   Future<void> importProductsMassal() async {
     var importStage='membuka pemilih file';
     try{
@@ -4425,7 +4479,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       int col(List<String> aliases)=>headers.indexWhere((h)=>aliases.map(_bulkHeader).contains(h));
       final cBrand=col(['merek','merk','brand']),cName=col(['nama produk','nama','model','product name','product']),cPrice=col(['harga jual','harga','cash price','price']);
       if(cBrand<0||cName<0||cPrice<0)throw Exception('Header wajib: Merek, Nama Produk, Harga Jual.');
-      String val(List<dynamic> row,int c)=>c<0||c>=row.length?'':(row[c]?.value?.toString()??'').trim();
+      String val(List<dynamic> row,int c)=>c<0||c>=row.length?'':(row[c]?.toString()??'').trim();
       final pics=<String,List<int>>{};
       final photoZip=zip;
       if(photoZip!=null){
