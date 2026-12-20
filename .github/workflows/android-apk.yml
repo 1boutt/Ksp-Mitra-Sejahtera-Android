@@ -66,7 +66,7 @@ jobs:
           p = Path("android/build.gradle.kts")
           s = p.read_text()
           if mirror not in s:
-              s = s.replace("repositories {", "repositories {\\n        " + mirror, 1)
+              s = s.replace("repositories {", "repositories {" + chr(10) + "        " + mirror, 1)
               p.write_text(s)
           print("Configured Google-hosted Maven Central mirror for Gradle plugin and project dependencies.")
           PY
