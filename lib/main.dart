@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+148
+// Ksp Mitra Sejahtera release 1.0.0+149
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -5375,15 +5375,15 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
             clipBehavior:Clip.antiAlias,
             shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)),
             child:Container(
-              width:double.infinity,padding:const EdgeInsets.all(22),
+              width:double.infinity,padding:const EdgeInsets.all(17),
               decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF102A4C),Color(0xFF1B4774)])),
               child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 const Row(children:[Icon(Icons.savings_rounded,color:Color(0xFFFFC857),size:30),SizedBox(width:10),Text('SALDO SIMPANAN',style:TextStyle(color:Colors.white70,fontWeight:FontWeight.w800,letterSpacing:.8))]),
-                const SizedBox(height:18),
+                const SizedBox(height:13),
                 if(snap.connectionState!=ConnectionState.done)const SizedBox(height:34,width:34,child:CircularProgressIndicator(color:Colors.white,strokeWidth:2.5))
                 else if(snap.hasError)const Text('Saldo belum dapat dimuat. Tarik layar untuk mencoba lagi.',style:TextStyle(color:Colors.white))
                 else FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(money(balance),style:const TextStyle(color:Colors.white,fontSize:30,fontWeight:FontWeight.w900))),
-                const SizedBox(height:12),
+                const SizedBox(height:8),
                 const Text('Saldo Akan di perbaharui setelah transaksi anda berhasil',style:TextStyle(color:Colors.white70,fontSize:11)),
                 const SizedBox(height:12),
                 Row(children:[
