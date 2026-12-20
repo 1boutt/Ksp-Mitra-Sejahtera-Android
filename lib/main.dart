@@ -2620,18 +2620,8 @@ class CashPurchaseAddressPage extends StatefulWidget {
 }
 class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
   final name=TextEditingController(),phone=TextEditingController(),street=TextEditingController(),rtRw=TextEditingController(),kelurahan=TextEditingController(),kecamatan=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
-  static const methods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
-  String shipping='JNE (Reguler)';bool insurance=false,busy=false,findingPickupStores=false;String? error,selectedMerchant;Map<String,dynamic>? selectedPickupStore;List<Map<String,dynamic>> pickupStores=[];
-  List<String> get merchantNames=>pickupStores.map((s)=>(s['merchant_name']??'').toString()).where((s)=>s.isNotEmpty).toSet().toList()..sort();
-  List<Map<String,dynamic>> get selectedMerchantStores=>pickupStores.where((s)=>s['merchant_name']==selectedMerchant).toList();
+  String shipping='JNE (Reguler)';bool insurance=false,busy=false;String? error;
   @override void initState(){super.initState();_loadProfile();}
-  Future<void> _findPickupStores() async {
-    if(findingPickupStores)return;
-    setState(()=>findingPickupStores=true);
-    try{final found=await findAvailableMerchantStores(city.text);if(!mounted)return;setState(()=>pickupStores=found);}
-    catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Cabang merchant yang tersedia belum ditemukan untuk kota tersebut.')));}
-    if(mounted)setState(()=>findingPickupStores=false);
-  }
   Future<void> _loadProfile()async{try{final p=await supabase.from('profiles').select('full_name,phone,shipping_address').eq('id',supabase.auth.currentUser!.id).single();name.text=(p['full_name']??'').toString();phone.text=(p['phone']??'').toString();street.text=(p['shipping_address']??'').toString();}catch(_){}}
   Future<void> _submit()async{
     final fields=[name,phone,street,rtRw,kelurahan,kecamatan,city,postal];
@@ -3337,10 +3327,6 @@ Future<XFile?> pickApplicationPhoto(BuildContext context) async {
 }
 
 
-Widget _merchantChoiceField(BuildContext context,String? selected,List<String> options,bool disabled,ValueChanged<String> onSelected) {
-  return _simpleChoiceField(context,'Pilih merek merchant',selected,options,disabled,onSelected);
-}
-
 Widget _choiceField(String label,String value,bool disabled,VoidCallback onTap) {
   return Padding(padding:const EdgeInsets.only(top:8,bottom:4),child:InkWell(
     onTap:disabled?null:onTap,
@@ -3364,30 +3350,6 @@ Widget _simpleChoiceField(BuildContext context,String label,String? selected,Lis
     ])));
     if(value!=null)onSelected(value);
   });
-}
-
-Widget _branchChoiceField(BuildContext context,List<Map<String,dynamic>> branches,Map<String,dynamic>? selected,bool disabled,ValueChanged<Map<String,dynamic>> onSelected) {
-  final label=selected==null?'Pilih cabang merchant':'Cabang terpilih';
-  final value=selected==null?label:(selected['name']??'').toString();
-  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    _choiceField(label,value,disabled,() async {
-      final result=await showModalBottomSheet<Map<String,dynamic>>(context:context,isScrollControlled:true,builder:(ctx)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Padding(padding:const EdgeInsets.all(16),child:Text('Pilih cabang merchant',style:Theme.of(ctx).textTheme.titleMedium)),
-        ConstrainedBox(constraints:BoxConstraints(maxHeight:MediaQuery.of(ctx).size.height*0.7),child:ListView(shrinkWrap:true,children:branches.map((store){
-          final available=store['stock_available']==true;
-          return ListTile(
-            title:Text(store['name'].toString()),
-            subtitle:Text('${store['address']}\\n${store['stock_status']}',style:TextStyle(color:available?Colors.green:Colors.red)),
-            trailing:available?const Icon(Icons.check_circle_outline,color:Colors.green):const Icon(Icons.block,color:Colors.red),
-            enabled:available,
-            onTap:available?()=>Navigator.pop(ctx,store):null,
-          );
-        }).toList())),
-      ])));
-      if(result!=null)onSelected(result);
-    }),
-    if(selected!=null)Padding(padding:const EdgeInsets.only(top:4),child:Text('${selected['address']} • ${selected['stock_status']}',style:const TextStyle(fontSize:12,color:Colors.green))),
-  ]);
 }
 
 String _normalizeMerchantCity(dynamic value) {
@@ -3634,7 +3596,7 @@ class _ApplyPageState extends State<ApplyPage>{
   final note=TextEditingController();
   final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
   int tenor=12;String? shippingMethod;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
-  static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel','Ambil Di Toko'];
+  static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
   List<int> get tenors=>const [3,6,9,12,18,24];
   double get cash=>((widget.product['selected_variant'] is Map?widget.product['selected_variant']['cash_price']:widget.product['cash_price']) as num).toDouble();
   double get down=>cash*dpPercent/100;
@@ -3646,7 +3608,7 @@ class _ApplyPageState extends State<ApplyPage>{
   Future<void> send()async{
     if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
     if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
-    if(shippingMethod!='Ambil Di Toko'&&!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
+    if(!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
     if(dpPercent<1||dpPercent>100){setState(()=>error='Uang muka harus antara 1 sampai 100 persen.');return;}
     if([shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal].any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh alamat pengiriman.');return;}
     setState(() { busy=true; error=null; });
@@ -3684,10 +3646,10 @@ class _ApplyPageState extends State<ApplyPage>{
     const SizedBox(height:8),Text('Nominal uang muka ($dpPercent%): '+money(down)),Text('Sisa pokok: '+money(principal)),
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
-     _simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy,(v)=>setState(() { shippingMethod=v; if(v=='Ambil Di Toko') shippingInsurance=false; })),
-    if(shippingMethod!=null&&shippingMethod!='Ambil Di Toko')const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
+     _simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy,(v)=>setState(()=>shippingMethod=v)),
+    if(shippingMethod!=null)const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     const SizedBox(height:12),
-    if(shippingMethod!='Ambil Di Toko')CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')), 
+    CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')), 
     const SizedBox(height:10),
     DropdownButtonFormField<int>(value:tenor,decoration:const InputDecoration(labelText:'Tenor cicilan',border:OutlineInputBorder()),items:tenors.map((v)=>DropdownMenuItem(value:v,child:Text('$v bulan'))).toList(),onChanged:busy?null:(v)=>setState(()=>tenor=v??tenor)),
     const SizedBox(height:12),Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
