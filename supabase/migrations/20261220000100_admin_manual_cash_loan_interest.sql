@@ -5,7 +5,7 @@ create or replace function public.admin_set_cash_loan_interest_rate(
 )
 returns void
 language plpgsql
-security definer
+security invoker
 set search_path=''
 as $function$
 begin
