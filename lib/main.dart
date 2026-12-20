@@ -2143,7 +2143,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     else if(value.contains('GOPAY')||value.contains('GO-PAY')){short='GoPay';color=const Color(0xFF00AED6);}
     else if(value.contains('SHOPEE')){short='SPay';color=const Color(0xFFEE4D2D);}
     else if(value.contains('QRIS')){short='QRIS';color=const Color(0xFF0A8B6A);}
-    return Container(width:44,height:44,alignment:Alignment.center,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(9)),child:Text(short,style:const TextStyle(color:Colors.white,fontSize:short=='CIMB'||short=='DANA'||short=='GoPay'?9:11,fontWeight:FontWeight.w900),textAlign:TextAlign.center));
+    return Container(width:44,height:44,alignment:Alignment.center,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(9)),child:Text(short,style:TextStyle(color:Colors.white,fontSize:short=='CIMB'||short=='DANA'||short=='GoPay'?9:11,fontWeight:FontWeight.w900),textAlign:TextAlign.center));
   }
 
   Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap,String? paymentChannelCode}) {
