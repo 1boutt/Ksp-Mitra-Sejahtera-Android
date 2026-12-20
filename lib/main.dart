@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+146
+// Ksp Mitra Sejahtera release 1.0.0+147
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -30,6 +30,7 @@ const passwordRecoveryRedirect = 'kspmitra://auth-callback';
 
 final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
     GlobalKey<ScaffoldMessengerState>();
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 Widget paymentChannelLogo(String code,String label){
   final value=(code+' '+label).toUpperCase();
@@ -660,6 +661,7 @@ class KspMitraSejahteraApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     scaffoldMessengerKey: rootScaffoldMessengerKey,
+    navigatorKey: rootNavigatorKey,
     title: 'Ksp Mitra Sejahtera',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
@@ -668,9 +670,17 @@ class KspMitraSejahteraApp extends StatelessWidget {
       scaffoldBackgroundColor: const Color(0xDDF8FBFD),
       appBarTheme: const AppBarTheme(backgroundColor: Color(0xEEF8FBFD), foregroundColor: Color(0xFF102A4C), surfaceTintColor: Colors.transparent),
     ),
-    builder: (context, child) => ColoredBox(
-      color: const Color(0xFFEAF2F6),
-      child: child ?? const SizedBox.shrink(),
+    builder: (context, child) => Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.network(
+          'https://kdmp.isso.co.id/public/asset/galeri/1782090164_WhatsApp%20Image%202026-05-29%20at%2009.20.23.jpeg',
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEAF2F6)),
+        ),
+        const ColoredBox(color: Color(0x66FFFFFF)),
+        child ?? const SizedBox.shrink(),
+      ],
     ),
     home: const AuthGate(),
   );
@@ -1409,12 +1419,14 @@ class KspActivityBackdrop extends StatelessWidget {
     this.imageOpacity = .90,
   });
 
+  // Dokumentasi kegiatan koperasi Indonesia: rapat, pelatihan, pelayanan,
+  // kebersamaan anggota, dan kegiatan ekonomi masyarakat.
   static const Map<String, String> _photos = {
-    'login': 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=1600&auto=format&fit=crop&q=85',
-    'home': 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=1600&auto=format&fit=crop&q=85',
-    'activity': 'https://images.unsplash.com/photo-1556761175-b413da4baf72?w=1600&auto=format&fit=crop&q=85',
-    'profile': 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=1600&auto=format&fit=crop&q=85',
-    'default': 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=1600&auto=format&fit=crop&q=85',
+    'login': 'https://kdmp.isso.co.id/public/asset/galeri/1782089997_e0b09d96-b8cb-45cf-b67d-8cbd6174bfef.jpeg',
+    'home': 'https://kdmp.isso.co.id/public/asset/galeri/1782089914_IMG-20250825-WA0020.jpg',
+    'activity': 'https://kdmp.isso.co.id/public/asset/galeri/1782090038_4b7aa96e-a52c-4a83-97dd-83bce13b13bf.jpeg',
+    'profile': 'https://kdmp.isso.co.id/public/asset/galeri/1782089943_WhatsApp%20Image%202023-09-12%20at%2013.12.48999.jpeg',
+    'default': 'https://kdmp.isso.co.id/public/asset/galeri/1782090164_WhatsApp%20Image%202026-05-29%20at%2009.20.23.jpeg',
   };
 
   @override
@@ -1506,8 +1518,29 @@ class _LoginPageState extends State<LoginPage> {
         data: {'full_name': fullName.text.trim(), 'phone': phone.text.trim(), 'referral_code': referral},
       );
       if (response.user != null) {
-        // Show success for every account created by Supabase, even when
-        // email confirmation is enabled and Supabase does not return a session.
+        // The root navigator keeps this confirmation visible even if Supabase
+        // emits a signed-in event immediately after account creation.
+        if (mounted) {
+          setState(() {
+            busy = false;
+            registering = false;
+            registrationSent = false;
+            error = null;
+          });
+        }
+        final dialogContext = rootNavigatorKey.currentContext;
+        if (dialogContext != null) {
+          await showDialog<void>(
+            context: dialogContext,
+            useRootNavigator: true,
+            barrierDismissible: false,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('Pendaftaran Akun Berhasil'),
+              content: const Text('Selamat pendaftaran Akun anda telah berhasil, silahkan login untuk Verifikasi sebagai anggota !!'),
+              actions: [FilledButton(onPressed: () => Navigator.of(dialogContext, rootNavigator: true).pop(), child: const Text('OK'))],
+            ),
+          );
+        }
         if (response.session != null) {
           await FirebasePushService.signOut();
         }
@@ -1515,24 +1548,8 @@ class _LoginPageState extends State<LoginPage> {
           setState(() {
             registering = false;
             registrationSent = false;
-            error = null;
+            password.clear();
           });
-          await showDialog<void>(
-            context: context,
-            barrierDismissible: false,
-            builder: (dialogContext) => AlertDialog(
-              title: const Text('Pendaftaran Berhasil'),
-              content: const Text('Selamat pendaftaran anda telah berhasil,\\nSilahkan login untuk Verifikasi !!'),
-              actions: [FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('OK'))],
-            ),
-          );
-          if (mounted) {
-            setState(() {
-              registering = false;
-              registrationSent = false;
-              password.clear();
-            });
-          }
         }
       } else if (mounted) {
         setState(() => error = 'Pendaftaran belum berhasil. Silakan periksa kembali data Anda lalu coba lagi.');
@@ -1616,8 +1633,8 @@ class _LoginPageState extends State<LoginPage> {
       ),
       const SizedBox(height: 16),
       Container(
-        height: 116,
         width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           gradient: const LinearGradient(
@@ -1628,18 +1645,16 @@ class _LoginPageState extends State<LoginPage> {
         ),
         child: Stack(
           children: [
-            Positioned(right: 12, top: 10, child: Icon(Icons.savings_rounded, size: 90, color: Colors.white.withOpacity(.12))),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
-                  Text('PINJAMAN & SIMPANAN', style: TextStyle(color: Color(0xFFFFC857), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .8)),
-                  SizedBox(height: 7),
-                  Text('Kelola keuangan anggota dengan lebih mudah.', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17, height: 1.2)),
-                ],
-              ),
+            Positioned(right: 8, top: 4, child: Icon(Icons.savings_rounded, size: 82, color: Colors.white.withOpacity(.12))),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                Text('Pinjaman dan simpanan', style: TextStyle(color: Color(0xFFFFC857), fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: .2)),
+                SizedBox(height: 7),
+                Text('Dengan Aplikasi kini Anggota Lebih mudah kelola transaksi.', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17, height: 1.2)),
+                SizedBox(height: 9),
+                Text('*Aplikasi Ini hanya di tujukan untuk anggota yang telah terdaftar dan anggota baru yang di refrensikan.', style: TextStyle(color: Colors.white70, fontSize: 10, height: 1.3, fontStyle: FontStyle.italic)),
+              ],
             ),
           ],
         ),
@@ -5329,6 +5344,16 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
                 else FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(money(balance),style:const TextStyle(color:Colors.white,fontSize:30,fontWeight:FontWeight.w900))),
                 const SizedBox(height:12),
                 const Text('Saldo Akan di perbaharui setelah transaksi anda berhasil',style:TextStyle(color:Colors.white70,fontSize:11)),
+                const SizedBox(height:12),
+                Row(children:[
+                  const Text('Tabungan',style:TextStyle(color:Colors.white,fontSize:13,fontWeight:FontWeight.w800)),
+                  const SizedBox(width:5),
+                  const Icon(Icons.chevron_right_rounded,color:Colors.white70,size:18),
+                ]),
+                const SizedBox(height:3),
+                const Text('Nominal simpanan',style:TextStyle(color:Colors.white70,fontSize:11)),
+                const SizedBox(height:3),
+                const Text('2,5% p.a. cair harian',style:TextStyle(color:Color(0xFFFFD36A),fontSize:12,fontWeight:FontWeight.w800)),
               ]),
             ),
           );
