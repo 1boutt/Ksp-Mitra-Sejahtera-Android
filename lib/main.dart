@@ -5732,7 +5732,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
         TextField(controller:owner,decoration:const InputDecoration(labelText:'Nama rekening',border:OutlineInputBorder())),
         const SizedBox(height:12),
         TextField(controller:number,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nomor rekening',border:OutlineInputBorder())),
-        const Padding(padding:EdgeInsets.only(top:12),child:Text('Bunga pinjaman 3%. Pencairan akan diproses setelah pengajuan diterima.',style:TextStyle(fontWeight:FontWeight.w600))),
+        const Padding(padding:EdgeInsets.only(top:12),child:Text('Pencairan akan di proses setelah pengajuan, Pastikan Nama dan nomor rekening yang anda input sudah benar.',style:TextStyle(fontWeight:FontWeight.w600))),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Cairkan'))],
     )));
