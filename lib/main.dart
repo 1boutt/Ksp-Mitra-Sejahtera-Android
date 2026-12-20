@@ -2074,16 +2074,15 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     final channels=List<Map<String,dynamic>>.from((tipzy['channels'] is List?tipzy['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Pembayaran Pembelian Tunai'),
-      content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Text('Pilih metode pembayaran untuk pesanan Ksp Mitra Sejahtera.'),
-        const SizedBox(height:10),
-        if(channels.isEmpty)const Text('Metode pembayaran online belum tersedia. Silakan hubungi Admin.'),
+      content:SizedBox(width:double.maxFinite,height:MediaQuery.of(ctx).size.height*0.55,child:ListView(padding:const EdgeInsets.symmetric(vertical:6),children:[
+        const Padding(padding:EdgeInsets.all(12),child:Text('Pilih metode pembayaran untuk pesanan Ksp Mitra Sejahtera.')),
+        if(channels.isEmpty)const Padding(padding:EdgeInsets.all(12),child:Text('Metode pembayaran online belum tersedia. Silakan hubungi Admin.')),
         ...channels.map((channel){
           final code=(channel['code']??'').toString();
           final label=(channel['label']??code).toString();
           return _paymentChoiceTile(ctx,title:label,subtitle:channel['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,paymentChannelCode:code,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyCashPayment(orderId,code,requiresPhone:channel['requires_phone']==true);});
         }),
-      ]))),
+      ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Nanti'))],
     ));
   }
@@ -2907,11 +2906,11 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       if(!mounted)return;
       await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
         title:const Text('Pilih Metode Pembayaran'),
-        content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:channels.map((channel){
-          final code=(channel['code']??'').toString(),label=(channel['label']??code).toString();
+        content:SizedBox(width:double.maxFinite,height:MediaQuery.of(ctx).size.height*0.55,child:ListView.separated(itemCount:channels.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(context,index){
+          final channel=channels[index];final code=(channel['code']??'').toString(),label=(channel['label']??code).toString();
           final requiresPhone=channel['requires_phone']==true;
-          return _paymentChoiceTile(ctx,title:label,subtitle:requiresPhone?'Perlu nomor HP':'Pembayaran melalui Tipzy',icon:Icons.payment,paymentChannelCode:code,enabled:code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyPayment(transactionType:transactionType,paymentChannel:code,applicationId:applicationId,installmentId:installmentId,requiresPhone:requiresPhone);});
-        }).toList()))),
+          return _paymentChoiceTile(ctx,title:label,subtitle:requiresPhone?'Perlu nomor HP':'Pembayaran melalui penyedia pembayaran',icon:Icons.payment,paymentChannelCode:code,enabled:code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyPayment(transactionType:transactionType,paymentChannel:code,applicationId:applicationId,installmentId:installmentId,requiresPhone:requiresPhone);});
+        })),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
       ));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
@@ -5181,10 +5180,10 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
       if(!mounted)return;
       final selected=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>AlertDialog(
         title:const Text('Pilih Metode Pembayaran'),
-        content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:channels.map((c){
-          final code=(c['code']??'').toString(),label=(c['label']??code).toString();
-          return ListTile(leading:const Icon(Icons.payment,color:Color(0xFF145DA0)),title:Text(label),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran Tipzy'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.pop(ctx,c));
-        }).toList()))),
+        content:SizedBox(width:double.maxFinite,height:MediaQuery.of(ctx).size.height*0.55,child:ListView.separated(itemCount:channels.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(context,index){
+          final c=channels[index];final code=(c['code']??'').toString(),label=(c['label']??code).toString();
+          return ListTile(leading:_paymentChannelLogo(code,label),title:Text(label),subtitle:Text(c['requires_phone']==true?'Memerlukan nomor HP':'Pembayaran melalui penyedia pembayaran'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.pop(ctx,c));
+        })),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
       ));
       if(selected==null||!mounted)return;
