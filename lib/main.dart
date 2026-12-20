@@ -2081,7 +2081,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         ...channels.map((channel){
           final code=(channel['code']??'').toString();
           final label=(channel['label']??code).toString();
-          return _paymentChoiceTile(ctx,title:label,subtitle:channel['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyCashPayment(orderId,code,requiresPhone:channel['requires_phone']==true);});
+          return _paymentChoiceTile(ctx,title:label,subtitle:channel['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,paymentChannelCode:code,enabled:tipzy['available']==true&&code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyCashPayment(orderId,code,requiresPhone:channel['requires_phone']==true);});
         }),
       ]))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Nanti'))],
@@ -2128,10 +2128,34 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
 
-  Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap}) {
+  Widget _paymentChannelLogo(String code,String label){
+    final value=(code+' '+label).toUpperCase();
+    String? slug;
+    if(value.contains('BCA'))slug='bca';
+    else if(value.contains('BNI'))slug='bni';
+    else if(value.contains('BRI'))slug='bri';
+    else if(value.contains('MANDIRI'))slug='mandiri';
+    else if(value.contains('CIMB'))slug='cimb-niaga';
+    else if(value.contains('PERMATA'))slug='permata';
+    else if(value.contains('DANAMON'))slug='danamon';
+    else if(value.contains('BSI'))slug='bsi';
+    else if(value.contains('BTN'))slug='btn';
+    else if(value.contains('DANA'))slug='dana';
+    else if(value.contains('OVO'))slug='ovo';
+    else if(value.contains('GOPAY')||value.contains('GO-PAY'))slug='gopay';
+    else if(value.contains('SHOPEE'))slug='shopeepay';
+    else if(value.contains('QRIS'))slug='qris';
+    if(slug==null)return const CircleAvatar(backgroundColor:Color(0xFFEAF2FA),child:Icon(Icons.account_balance,color:Color(0xFF145DA0)));
+    final raw=code.toUpperCase().replaceAll(RegExp(r'[^A-Z]'),'');
+    final initials=raw.isEmpty?'BANK':raw.substring(0,raw.length>4?4:raw.length);
+    final fallback=CircleAvatar(backgroundColor:const Color(0xFFEAF2FA),child:Text(initials,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w800,color:Color(0xFF145DA0))));
+    return Container(width:44,height:44,padding:const EdgeInsets.all(5),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(9),border:Border.all(color:const Color(0xFFE1E8F0))),child:SvgPicture.network('https://cdn.jsdelivr.net/npm/idn-finlogos@2.5.0/dist/icons/'+slug+'.svg',fit:BoxFit.contain,placeholderBuilder:(_)=>fallback,errorBuilder:(_,__,___)=>fallback));
+  }
+
+  Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap,String? paymentChannelCode}) {
     return Opacity(opacity:enabled?1:0.48,child:Card(child:ListTile(
       enabled:enabled,
-      leading:Icon(icon,color:enabled?const Color(0xFF145DA0):Colors.grey),
+      leading:paymentChannelCode==null?Icon(icon,color:enabled?const Color(0xFF145DA0):Colors.grey):_paymentChannelLogo(paymentChannelCode,title),
       title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),
       subtitle:Text(subtitle,style:const TextStyle(fontSize:12)),
       trailing:Icon(enabled?Icons.chevron_right:Icons.block,color:enabled?const Color(0xFF145DA0):Colors.grey),
@@ -2886,7 +2910,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:channels.map((channel){
           final code=(channel['code']??'').toString(),label=(channel['label']??code).toString();
           final requiresPhone=channel['requires_phone']==true;
-          return _paymentChoiceTile(ctx,title:label,subtitle:requiresPhone?'Perlu nomor HP':'Pembayaran melalui Tipzy',icon:Icons.payment,enabled:code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyPayment(transactionType:transactionType,paymentChannel:code,applicationId:applicationId,installmentId:installmentId,requiresPhone:requiresPhone);});
+          return _paymentChoiceTile(ctx,title:label,subtitle:requiresPhone?'Perlu nomor HP':'Pembayaran melalui Tipzy',icon:Icons.payment,paymentChannelCode:code,enabled:code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyPayment(transactionType:transactionType,paymentChannel:code,applicationId:applicationId,installmentId:installmentId,requiresPhone:requiresPhone);});
         }).toList()))),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
       ));
@@ -2934,10 +2958,10 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
 
-  Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap}) {
+  Widget _paymentChoiceTile(BuildContext ctx,{required String title,required String subtitle,required IconData icon,required bool enabled,required VoidCallback onTap,String? paymentChannelCode}) {
     return Opacity(opacity:enabled?1:0.48,child:Card(child:ListTile(
       enabled:enabled,
-      leading:Icon(icon,color:enabled?const Color(0xFF145DA0):Colors.grey),
+      leading:paymentChannelCode==null?Icon(icon,color:enabled?const Color(0xFF145DA0):Colors.grey):_paymentChannelLogo(paymentChannelCode,title),
       title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),
       subtitle:Text(subtitle,style:const TextStyle(fontSize:12)),
       trailing:Icon(enabled?Icons.chevron_right:Icons.block,color:enabled?const Color(0xFF145DA0):Colors.grey),
