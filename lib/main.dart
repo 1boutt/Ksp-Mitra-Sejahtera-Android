@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+143
+// Ksp Mitra Sejahtera release 1.0.0+145
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -663,7 +663,24 @@ class KspMitraSejahteraApp extends StatelessWidget {
     scaffoldMessengerKey: rootScaffoldMessengerKey,
     title: 'Ksp Mitra Sejahtera',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF145DA0)), useMaterial3: true),
+    theme: ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF145DA0)),
+      useMaterial3: true,
+      scaffoldBackgroundColor: const Color(0xDDF8FBFD),
+      appBarTheme: const AppBarTheme(backgroundColor: Color(0xEEF8FBFD), foregroundColor: Color(0xFF102A4C), surfaceTintColor: Colors.transparent),
+    ),
+    builder: (context, child) => Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.network(
+          'https://barat.jakarta.go.id/storage/images/berita/50d158d49afac66302d8ba382c7eeb5d.jpg',
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEAF2F6)),
+        ),
+        const ColoredBox(color: Color(0x33FFFFFF)),
+        child ?? const SizedBox.shrink(),
+      ],
+    ),
     home: const AuthGate(),
   );
 }
@@ -1395,8 +1412,8 @@ class KspActivityBackdrop extends StatelessWidget {
   const KspActivityBackdrop({
     super.key,
     required this.child,
-    this.overlay = const Color(0xDDF8FAFC),
-    this.imageOpacity = .34,
+    this.overlay = const Color(0x55FFFFFF),
+    this.imageOpacity = .92,
   });
 
   @override
@@ -1406,13 +1423,10 @@ class KspActivityBackdrop extends StatelessWidget {
       Positioned.fill(
         child: Opacity(
           opacity: imageOpacity,
-          child: ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: 3.2, sigmaY: 3.2),
-            child: Image.network(
-              'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=1400&auto=format&fit=crop&q=75',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) => const ColoredBox(color: Color(0xFFE8EEF5)),
-            ),
+          child: Image.network(
+            'https://barat.jakarta.go.id/storage/images/berita/50d158d49afac66302d8ba382c7eeb5d.jpg',
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stack) => const ColoredBox(color: Color(0xFFE8EEF5)),
           ),
         ),
       ),
@@ -1741,8 +1755,8 @@ class _LoginPageState extends State<LoginPage> {
           children: [
             Positioned.fill(
               child: KspActivityBackdrop(
-                overlay: const Color(0xB5092B72),
-                imageOpacity: .40,
+                overlay: const Color(0x55092B72),
+                imageOpacity: .95,
                 child: const SizedBox.expand(),
               ),
             ),
@@ -4908,43 +4922,49 @@ class KspMitraSejahteraLogo extends StatelessWidget {
   final bool showText;
   const KspMitraSejahteraLogo({super.key,this.size=64,this.showText=true});
   @override
-  Widget build(BuildContext context)=>Column(mainAxisSize:MainAxisSize.min,children:[
+  Widget build(BuildContext context)=>Row(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.center,children:[
     Container(
       width:size,height:size,
       decoration:BoxDecoration(
         color:const Color(0xFF102A4C),
-        borderRadius:BorderRadius.circular(size*0.22),
+        borderRadius:BorderRadius.circular(size*0.24),
+        boxShadow:[BoxShadow(color:const Color(0xFF102A4C).withOpacity(.18),blurRadius:10,offset:const Offset(0,4))],
       ),
-      padding:EdgeInsets.all(size*0.10),
+      padding:EdgeInsets.all(size*0.12),
       child:CustomPaint(painter:KspMitraSejahteraMarkPainter()),
     ),
-    if(showText) Padding(padding:const EdgeInsets.only(top:6),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:size*0.22,fontWeight:FontWeight.w900,color:const Color(0xFF102A4C),letterSpacing:-0.3)),
-      const SizedBox(height:2),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:size*0.105,fontWeight:FontWeight.w600,color:const Color(0xFF1685B9),letterSpacing:.25)),
-    ])),
+    if(showText) ...[
+      SizedBox(width:size*0.16),
+      Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('KSP MITRA',style:TextStyle(fontSize:size*0.235,fontWeight:FontWeight.w900,color:const Color(0xFF102A4C),letterSpacing:-0.35,height:1.05)),
+        Text('SEJAHTERA',style:TextStyle(fontSize:size*0.235,fontWeight:FontWeight.w900,color:const Color(0xFF1685B9),letterSpacing:-0.35,height:1.05)),
+        SizedBox(height:size*0.045),
+        Text('KOPERASI SIMPAN PINJAM',style:TextStyle(fontSize:size*0.092,fontWeight:FontWeight.w800,color:const Color(0xFF9A742A),letterSpacing:.55)),
+      ]),
+    ],
   ]);
 }
 
 class KspMitraSejahteraMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas,Size size) {
-    final ringPaint = Paint()
-      ..color = const Color(0xFFD9A441)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.2;
     canvas.save();
     canvas.scale(size.width/100,size.height/100);
-    canvas.drawCircle(const Offset(50,50),45,ringPaint);
-    final textPainter=TextPainter(
-      text:const TextSpan(children:[
-        TextSpan(text:'K',style:TextStyle(color:Color(0xFFD9A441),fontSize:39,fontWeight:FontWeight.w900,letterSpacing:-3,fontFamily:'sans-serif')),
-        TextSpan(text:'M',style:TextStyle(color:Colors.white,fontSize:39,fontWeight:FontWeight.w900,letterSpacing:-3,fontFamily:'sans-serif')),
-        TextSpan(text:'S',style:TextStyle(color:Color(0xFFD9A441),fontSize:39,fontWeight:FontWeight.w900,letterSpacing:-3,fontFamily:'sans-serif')),
-      ]),
-      textDirection:ui.TextDirection.ltr,
-      textAlign:TextAlign.center,
-    )..layout(maxWidth:88);
-    textPainter.paint(canvas,Offset((100-textPainter.width)/2,(100-textPainter.height)/2-2));
+    final ring=Paint()..color=const Color(0xFFD9A441)..style=PaintingStyle.stroke..strokeWidth=3.2;
+    canvas.drawCircle(const Offset(50,50),45,ring);
+    final gold=Paint()..color=const Color(0xFFD9A441);
+    final white=Paint()..color=Colors.white;
+    // Three members standing together: a simple symbol of cooperative solidarity.
+    canvas.drawCircle(const Offset(50,31),8,gold);
+    canvas.drawCircle(const Offset(28,39),6.5,white);
+    canvas.drawCircle(const Offset(72,39),6.5,white);
+    final center=Path()..moveTo(35,72)..cubicTo(35,55,41,47,50,47)..cubicTo(59,47,65,55,65,72)..close();
+    final left=Path()..moveTo(13,72)..cubicTo(13,57,18,52,28,52)..cubicTo(34,52,38,57,40,64)..lineTo(40,72)..close();
+    final right=Path()..moveTo(60,64)..cubicTo(62,57,66,52,72,52)..cubicTo(82,52,87,57,87,72)..close();
+    canvas.drawPath(left,white);canvas.drawPath(right,white);canvas.drawPath(center,gold);
+    final hands=Paint()..color=const Color(0xFF7ED6C2)..strokeWidth=4.5..strokeCap=StrokeCap.round..style=PaintingStyle.stroke;
+    canvas.drawLine(const Offset(24,81),const Offset(50,88),hands);
+    canvas.drawLine(const Offset(50,88),const Offset(76,81),hands);
     canvas.restore();
   }
   @override bool shouldRepaint(covariant KspMitraSejahteraMarkPainter oldDelegate)=>false;
