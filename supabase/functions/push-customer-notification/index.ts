@@ -170,6 +170,8 @@ Deno.serve(async (request: Request) => {
               notification: {
                 channel_id: "ksp_member_notifications",
                 sound: "default",
+                // Re-delivery of the same database notification replaces the existing tray item.
+                tag: notificationId,
               },
             },
           },
