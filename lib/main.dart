@@ -870,31 +870,39 @@ class KspMitraSejahteraUpdateService {
   static Future<bool> _handlePendingDownload(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
     final downloadId = prefs.getInt('ksp_update_download_id');
-    if (downloadId == null) return false;
-
-    final downloadBuild = prefs.getInt('ksp_update_download_build') ?? 0;
     final pendingInstallBuild = prefs.getInt('ksp_update_install_build');
     final installedBuild = int.tryParse(
           (await PackageInfo.fromPlatform()).buildNumber,
         ) ??
         0;
     if (pendingInstallBuild != null && installedBuild >= pendingInstallBuild) {
-      try {
-        await _installerChannel.invokeMethod<void>(
-          'cancelBackgroundDownload',
-          {'id': downloadId},
-        );
-      } catch (_) {}
+      if (downloadId != null) {
+        try {
+          await _installerChannel.invokeMethod<void>(
+            'cancelBackgroundDownload',
+            {'id': downloadId},
+          );
+        } catch (_) {}
+      }
       await prefs.remove('ksp_update_download_id');
       await prefs.remove('ksp_update_download_build');
       await prefs.remove('ksp_update_download_started_at');
       await prefs.remove('ksp_update_install_build');
       await prefs.remove('ksp_update_install_requested_at');
+      await prefs.remove('ksp_update_permission_prompt_at');
       _lastPromptedBuild = 0;
       _lastDownloadAttemptAt = null;
       debugPrint('Ksp updater: versi $installedBuild sudah terpasang; status update dibersihkan.');
       return false;
     }
+    if (downloadId == null) {
+      if (pendingInstallBuild != null) {
+        await prefs.remove('ksp_update_install_build');
+        await prefs.remove('ksp_update_install_requested_at');
+      }
+      return false;
+    }
+    final downloadBuild = prefs.getInt('ksp_update_download_build') ?? 0;
     if (pendingInstallBuild != null) {
       // APK is already downloaded. Keep it pending until PackageInfo confirms
       // the new build; never show the "update available" prompt again.
