@@ -526,7 +526,6 @@ jobs:
           name: Ksp Mitra Sejahtera Beta ${{ steps.app_version.outputs.build_number }} - Admin & Anggota
           body: Two separate signed KSP Android applications. Admin and Member APKs share the existing backend and persistent signing identity.
           files: |
-            build/app/outputs/flutter-apk/app-admin-release.apk
             build/app/outputs/flutter-apk/app-member-release.apk
           prerelease: true
           fail_on_unmatched_files: true
