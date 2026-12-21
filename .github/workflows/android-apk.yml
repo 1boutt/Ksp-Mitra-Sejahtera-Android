@@ -3,7 +3,7 @@ name: Build Ksp Mitra Sejahtera APK - updater fix
 on:
   workflow_dispatch:
   push:
-    branches: [main, split-apk-preserve-beta170]
+    branches: [main, split-apk-preserve-beta170, member-admin-enhancements-beta172]
 
 concurrency:
   group: ksp-android-release-${{ github.ref }}
