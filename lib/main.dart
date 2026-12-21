@@ -1125,6 +1125,11 @@ class KspMitraSejahteraUpdateService {
         return;
       }
 
+      final installed = await PackageInfo.fromPlatform();
+      if (installed.packageName != expectedAppPackage) {
+        debugPrint('KSP updater: package terpasang tidak sesuai flavor: ${installed.packageName}; diharapkan $expectedAppPackage.');
+        return;
+      }
       final installedBuild = int.tryParse(installed.buildNumber) ?? 0;
       debugPrint(
         'Ksp Mitra Sejahtera updater: build terpasang=$installedBuild, '
@@ -1147,11 +1152,6 @@ class KspMitraSejahteraUpdateService {
       final assets = release['assets'];
       if (assets is! List) {
         debugPrint('Ksp Mitra Sejahtera updater: daftar aset rilis tidak valid.');
-        return;
-      }
-      final installed = await PackageInfo.fromPlatform();
-      if (installed.packageName != expectedAppPackage) {
-        debugPrint('KSP updater: package terpasang tidak sesuai flavor: ${installed.packageName}; diharapkan $expectedAppPackage.');
         return;
       }
       final expectedAssetName = isAdminApp ? 'app-admin-release.apk' : 'app-member-release.apk';
