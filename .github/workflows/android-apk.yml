@@ -126,23 +126,8 @@ jobs:
               <path android:fillColor="#D9A441" android:pathData="M37,78c0,-17 6,-26 17,-26s17,9 17,26z"/>
               <path android:strokeColor="#7ED6C2" android:strokeWidth="4" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M25,87l29,7 29,-7"/>
           </vector>""")
-          # Set compileSdk when each Android plugin is applied; avoid afterEvaluate.
-          root_gradle = Path("android/build.gradle.kts")
-          root = root_gradle.read_text()
-          override = """
-          subprojects {
-              plugins.withId("com.android.library") {
-                  val androidExtension = extensions.findByName("android") as? com.android.build.gradle.BaseExtension
-                  androidExtension?.compileSdkVersion(36)
-              }
-              plugins.withId("com.android.application") {
-                  val androidExtension = extensions.findByName("android") as? com.android.build.gradle.BaseExtension
-                  androidExtension?.compileSdkVersion(36)
-              }
-          }
-          """
-          if "plugins.withId(\"com.android.library\")" not in root:
-              root_gradle.write_text(root + "\n" + override)
+          # compileSdk is configured in the app module above. Do not mutate
+          # subproject compileSdk after Android plugins have been evaluated.
           PY
 
       - name: Configure Firebase Cloud Messaging
