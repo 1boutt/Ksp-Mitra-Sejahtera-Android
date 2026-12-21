@@ -1118,7 +1118,7 @@ class KspMitraSejahteraUpdateService {
         await prefs.setInt('ksp_update_download_build', latestBuild);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Unduhan pembaruan berjalan di latar belakang. Anda boleh mematikan layar atau membuka aplikasi lain. Pantau progres melalui notifikasi.'),
+            content: Text('Unduhan pembaruan dimulai. Progres unduhan dapat dipantau melalui notifikasi unduhan Android.'),
             duration: Duration(seconds: 8),
           ));
         }
