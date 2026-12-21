@@ -82,6 +82,9 @@ jobs:
           s = re.sub(r'applicationId = "[^"]+"', 'applicationId = "id.ksp.mitrasejahtera"', s)
           if 'create("member")' not in s:
               flavor_config = """
+              buildFeatures {
+                  resValues = true
+              }
               flavorDimensions += "audience"
               productFlavors {
                   create("member") {
