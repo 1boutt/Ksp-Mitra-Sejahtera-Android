@@ -2662,11 +2662,17 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Verifikasi Data')),
     body:loading?const Center(child:CircularProgressIndicator()):
-      locked?Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Icon((existing?['status']??'pending').toString()=='approved'?Icons.verified:Icons.hourglass_top_rounded,size:48,color:(existing?['status']??'pending').toString()=='approved'?Colors.green:const Color(0xFF145DA0)),
-        const SizedBox(height:12),
-        Text((existing?['status']??'pending').toString()=='approved'?'Selamat verifikasi Anggota anda telah berhasil kini anda dapat Melakukan transaksi.':'Data verifikasi sedang ditinjau',textAlign:TextAlign.center,style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
-      ]))):
+      locked?ListView(padding:const EdgeInsets.all(16),children:[
+        Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[
+          Icon((existing?['status']??'pending').toString()=='approved'?Icons.verified:Icons.hourglass_top_rounded,size:48,color:(existing?['status']??'pending').toString()=='approved'?Colors.green:const Color(0xFF145DA0)),
+          const SizedBox(height:12),
+          Text((existing?['status']??'pending').toString()=='approved'?'Selamat verifikasi Anggota anda telah berhasil kini anda dapat Melakukan transaksi.':'Data verifikasi sedang ditinjau',textAlign:TextAlign.center,style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
+          const SizedBox(height:12),
+          ListTile(title:const Text('Nama lengkap'),subtitle:Text(name.text)),
+          ListTile(title:const Text('NIK KTP'),subtitle:Text(nik.text)),
+        ]))),
+        Card(child:Column(children:[ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:12),leading:const Icon(Icons.location_on_outlined),title:const Text('Alamat',style:TextStyle(fontWeight:FontWeight.w700)),subtitle:Text(savedAddress==null?'Tambahkan alamat lengkap Anda':'Alamat telah disimpan'),trailing:Icon(addressExpanded?Icons.expand_less:Icons.expand_more),onTap:()=>setState(()=>addressExpanded=!addressExpanded)),if(addressExpanded)Padding(padding:const EdgeInsets.fromLTRB(12,0,12,12),child:Column(children:[TextField(controller:addressStreet,decoration:const InputDecoration(labelText:'Nama jalan dan Nomor',border:OutlineInputBorder())),const SizedBox(height:8),TextField(controller:addressRtRw,decoration:const InputDecoration(labelText:'RT/RW',border:OutlineInputBorder())),const SizedBox(height:8),TextField(controller:addressKelurahan,decoration:const InputDecoration(labelText:'KELURAHAN',border:OutlineInputBorder())),const SizedBox(height:8),TextField(controller:addressKecamatan,decoration:const InputDecoration(labelText:'KECAMATAN',border:OutlineInputBorder())),const SizedBox(height:8),TextField(controller:addressCity,decoration:const InputDecoration(labelText:'KOTA',border:OutlineInputBorder())),const SizedBox(height:8),TextField(controller:addressPostal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'KODE POS',border:OutlineInputBorder())),const SizedBox(height:10),SizedBox(width:double.infinity,child:FilledButton(onPressed:_saveAddress,child:const Text('Simpan')))]))])),
+      ]):
       ListView(padding:const EdgeInsets.all(16),children:[
         _photoBox('Foto KTP',ktp,selfiePhoto:false),
         _photoBox('Foto Selfie',selfie,selfiePhoto:true),
