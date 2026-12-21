@@ -2523,6 +2523,9 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
   final religion=TextEditingController();
   final education=TextEditingController();
   final job=TextEditingController();
+  final addressStreet=TextEditingController(),addressRtRw=TextEditingController(),addressKelurahan=TextEditingController(),addressKecamatan=TextEditingController(),addressCity=TextEditingController(),addressPostal=TextEditingController();
+  Map<String,dynamic>? savedAddress;
+  bool addressExpanded=false;
   XFile? ktp,selfie;
   String? gender,error;
   bool busy=false,loading=true,locked=false;
@@ -2548,8 +2551,21 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
         education.text=(old['education']??'').toString();
         job.text=(old['occupation']??'').toString();
       }
+      savedAddress=await supabase.from('customer_addresses').select().eq('customer_id',uid).order('created_at',ascending:false).limit(1).maybeSingle();
+      if(savedAddress!=null){addressStreet.text=(savedAddress!['street']??'').toString();addressRtRw.text=(savedAddress!['rt_rw']??'').toString();addressKelurahan.text=(savedAddress!['kelurahan']??'').toString();addressKecamatan.text=(savedAddress!['kecamatan']??'').toString();addressCity.text=(savedAddress!['city']??'').toString();addressPostal.text=(savedAddress!['postal_code']??'').toString();}
     }catch(e){error='Data verifikasi belum dapat dimuat.';}
     if(mounted)setState(()=>loading=false);
+  }
+
+  Future<void> _saveAddress() async {
+    final fields=[addressStreet,addressRtRw,addressKelurahan,addressKecamatan,addressCity,addressPostal];
+    if(fields.any((c)=>c.text.trim().isEmpty)){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Lengkapi seluruh kolom alamat.')));return;}
+    try{final uid=supabase.auth.currentUser!.id;final payload={'street':addressStreet.text.trim(),'rt_rw':addressRtRw.text.trim(),'kelurahan':addressKelurahan.text.trim(),'kecamatan':addressKecamatan.text.trim(),'city':addressCity.text.trim(),'postal_code':addressPostal.text.trim()};
+      if(savedAddress!=null){await supabase.from('customer_addresses').update(payload).eq('id',savedAddress!['id']);}
+      else{await supabase.from('customer_addresses').insert({...payload,'customer_id':uid});}
+      savedAddress=await supabase.from('customer_addresses').select().eq('customer_id',uid).order('created_at',ascending:false).limit(1).maybeSingle();
+      if(mounted){setState(()=>addressExpanded=false);ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat berhasil disimpan.')));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat belum dapat disimpan. Periksa koneksi internet.')));}
   }
 
   Future<void> _takePhoto({required bool frontCamera}) async {
@@ -2645,6 +2661,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
 
   @override void dispose(){
     name.dispose();nik.dispose();religion.dispose();education.dispose();job.dispose();
+    for(final c in [addressStreet,addressRtRw,addressKelurahan,addressKecamatan,addressCity,addressPostal]){c.dispose();}
     super.dispose();
   }
 
@@ -2681,6 +2698,8 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
         TextField(controller:name,decoration:const InputDecoration(labelText:'Nama lengkap',border:OutlineInputBorder())),
         const SizedBox(height:12),
         TextField(controller:nik,keyboardType:TextInputType.number,maxLength:16,inputFormatters:[FilteringTextInputFormatter.digitsOnly],decoration:const InputDecoration(labelText:'NIK KTP',hintText:'Masukkan 16 digit NIK',counterText:'',border:OutlineInputBorder())),
+        const SizedBox(height:12),
+        Card(child:Column(children:[ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:12),leading:const Icon(Icons.location_on_outlined),title:const Text('Alamat',style:TextStyle(fontWeight:FontWeight.w700)),subtitle:Text(savedAddress==null?'Tambahkan alamat lengkap Anda':'Alamat telah disimpan'),trailing:Icon(addressExpanded?Icons.expand_less:Icons.expand_more),onTap:()=>setState(()=>addressExpanded=!addressExpanded)),if(addressExpanded)Padding(padding:const EdgeInsets.fromLTRB(12,0,12,12),child:Column(children:[TextField(controller:addressStreet,decoration:const InputDecoration(labelText:'Nama jalan dan Nomor',border:OutlineInputBorder())),const SizedBox(height:8),TextField(controller:addressRtRw,decoration:const InputDecoration(labelText:'RT/RW',border:OutlineInputBorder())),const SizedBox(height:8),TextField(controller:addressKelurahan,decoration:const InputDecoration(labelText:'KELURAHAN',border:OutlineInputBorder())),const SizedBox(height:8),TextField(controller:addressKecamatan,decoration:const InputDecoration(labelText:'KECAMATAN',border:OutlineInputBorder())),const SizedBox(height:8),TextField(controller:addressCity,decoration:const InputDecoration(labelText:'KOTA',border:OutlineInputBorder())),const SizedBox(height:8),TextField(controller:addressPostal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'KODE POS',border:OutlineInputBorder())),const SizedBox(height:10),SizedBox(width:double.infinity,child:FilledButton(onPressed:_saveAddress,child:const Text('Simpan')))]))])),
         const SizedBox(height:12),
         DropdownButtonFormField<String>(
           value:gender,
@@ -5703,7 +5722,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
         }),
         const SizedBox(height:14),
         LayoutBuilder(builder:(context,constraints){
-          final topup=FilledButton.icon(onPressed:()=>_request('topup'),icon:const Icon(Icons.add_circle_outline),label:const Text('Top Up Simpanan'));
+          final topup=FilledButton.icon(onPressed:()=>_request('topup'),icon:const Icon(Icons.add_circle_outline),label:const Text('Isi Saldo Simpanan'));
           final withdrawal=OutlinedButton.icon(onPressed:()=>_request('withdrawal'),icon:const Icon(Icons.south_west),label:const Text('Tarik Saldo'));
           return constraints.maxWidth<360
             ? Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[topup,const SizedBox(height:9),withdrawal])
