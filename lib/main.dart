@@ -4408,7 +4408,7 @@ final events=appendShippingTrackingEvent(row,status);
             OutlinedButton(onPressed:()=>setShippingStatus(row,'Di kirim'),child:const Text('Di kirim')),
 OutlinedButton(onPressed:()=>setShippingStatus(row,'Sedang Transit'),child:const Text('Sedang Transit')),
              OutlinedButton(onPressed:()=>setShippingStatus(row,'Kurir Di tugaskan'),child:const Text('Kurir Di tugaskan')),
-             OutlinedButton(onPressed:()=>setShippingStatus(row,'Telah Sampai tujuan')
+             OutlinedButton(onPressed:()=>setShippingStatus(row,'Telah Sampai tujuan'),child:const Text('Telah Sampai tujuan')),
           ]),
           const Divider(),
           Text('Uang muka: ${money(row['proposed_down_payment'])}'),
