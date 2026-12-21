@@ -3795,7 +3795,7 @@ class _ApplyPageState extends State<ApplyPage>{
         'shipping_rt_rw':shipRtRw.text.trim(),'shipping_kelurahan':shipKelurahan.text.trim(),'shipping_kecamatan':shipKecamatan.text.trim(),
         'shipping_city':shipCity.text.trim(),'shipping_postal_code':shipPostal.text.trim(),'shipping_method':shippingMethod,
         'shipping_insurance':shippingInsurance,
-'shipping_status':'Di proses','terms_accepted':true,'status':'submitted'
+'shipping_status':'Di proses','shipping_tracking_events':[{'status':'Di proses','event_at':DateTime.now().toUtc().toIso8601String()}],'terms_accepted':true,'status':'submitted'
       }).select('order_number').single();
       if(!mounted)return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pengajuan pembelian berhasil dikirim. Nomor pesanan: ${app['order_number']}')));
@@ -3818,7 +3818,7 @@ class _ApplyPageState extends State<ApplyPage>{
     const SizedBox(height:8),Text('Nominal uang muka ($dpPercent%): '+money(down)),Text('Sisa pokok: '+money(principal)),
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
-_simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy||shippingCalculating,(v)async{if(v==null)return;setState(()=>shippingCalculating=true);await Future.delayed(const Duration(milliseconds:2500));if(!mounted)return;setState(()=>{shippingMethod=v,shippingCalculating=false});}),
+_simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy||shippingCalculating,(v)async{if(v==null)return;setState(()=>{shippingCalculating=true;shippingMethod=null;});await Future.delayed(const Duration(milliseconds:2500));if(!mounted)return;setState(()=>{shippingMethod=v,shippingCalculating=false});}),
 if(shippingCalculating)const Padding(padding:EdgeInsets.only(top:8),child:Row(children:[SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)),SizedBox(width:9),Expanded(child:Text('Sedang menghitung Ongkos Kirim jasa pengiriman',style:TextStyle(fontSize:12,color:Color(0xFF145DA0))))])),
      if(shippingMethod!=null&&!shippingCalculating)const Padding(padding:EdgeInsets.only(top:6),child:Text('Selamat ! Pengiriman ini gratis ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     const SizedBox(height:12),
@@ -5735,13 +5735,14 @@ Text('Status: '+(['expired','failed','cancelled','canceled'].contains((r['status
               final r=rows[index];
                final isTopup=r['request_type']=='topup';
                final rawStatus=(r['status']??'').toString().toLowerCase();
-               final failed=['expired','failed','cancelled','canceled'].contains(rawStatus);
+final expiresAt=DateTime.tryParse((r['expires_at']??'').toString());
+               final failed=['expired','failed','cancelled','canceled'].contains(rawStatus)||(expiresAt!=null&&expiresAt.isBefore(DateTime.now())&&!['paid','success','verified'].contains(rawStatus));
                final succeeded=['paid','success','verified'].contains(rawStatus);
                final statusLabel=failed?'Gagal':succeeded?'Berhasil':(r['status']??'Menunggu').toString();
                final dateText=DateFormat('dd/MM/yyyy').format(DateTime.parse(r['created_at'].toString()).toLocal());
                final txNo=(r['transaction_number']??r['id']??'-').toString();
                final amountText=money(r['amount']);
-               final topupMessage=failed?'Maaf, Topup Saldo Simpanan Sebesar $amountText gagal atau masa pembayaran telah berakhir. Silakan buat transaksi baru.':'Terima kasih, Topup Saldo Simpanan Sebesar $amountText Telah di kreditkan ke Saldo simpanan';
+               final topupMessage=failed?'Maaf, Topup Saldo Simpanan Sebesar $amountText gagal atau masa pembayaran telah berakhir. Silakan buat transaksi baru.':succeeded?'Terima kasih, Topup Saldo Simpanan Sebesar $amountText Telah di kreditkan ke Saldo simpanan':'Topup Saldo Simpanan Sebesar $amountText sedang menunggu pembayaran.';
                return Card(margin:const EdgeInsets.only(bottom:7),child:Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                  if(isTopup)Text(topupMessage,style:const TextStyle(fontSize:12.5,fontWeight:FontWeight.w600)) else Text('Tarik Simpanan $amountText',style:const TextStyle(fontWeight:FontWeight.w700)),
                  const SizedBox(height:4),Text('Tanggal: $dateText   Status: $statusLabel',style:TextStyle(fontSize:11.5,color:failed?Colors.red:Colors.black54)),
