@@ -2979,6 +2979,7 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
   }
   Future<void> _showShippingTimeline(Map<String,dynamic> order) async {
     final events=List<Map<String,dynamic>>.from(order['shipping_events']??[]);
+    if(!events.any((e)=>e['status']=='Di proses')&&(order['created_at']??'').toString().isNotEmpty){events.insert(0,{'status':'Di proses','occurred_at':order['created_at']});}
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(ctx)=>SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(18,18,18,26),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const Text('Rincian & Alur Pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
       const SizedBox(height:8),Text('Kurir : ${order['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontWeight:FontWeight.w700)),
