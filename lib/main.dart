@@ -2870,7 +2870,6 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
   );
 }
 
-class CashPurchaseOrdersPage extends StatefulWidget {
 Future<void> showShippingTimeline(BuildContext context,Map<String,dynamic> row) async {
   final events=List<Map<String,dynamic>>.from((row['shipping_tracking_events'] is List?row['shipping_tracking_events'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
   await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Rincian dan Alur Pengiriman'),content:SizedBox(width:380,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
@@ -2885,6 +2884,7 @@ List<Map<String,dynamic>> appendShippingTrackingEvent(Map<String,dynamic> row,St
   return events;
 }
 
+class CashPurchaseOrdersPage extends StatefulWidget {
   final Future<void> Function(String orderId) onPay;
   const CashPurchaseOrdersPage({super.key,required this.onPay});
   @override State<CashPurchaseOrdersPage> createState()=>_CashPurchaseOrdersPageState();
