@@ -608,7 +608,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
         : DateFormat('dd/MM/yyyy HH:mm').format(expiry.toLocal());
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.walletTopup ? 'Top Up Simpanan' : 'Pembayaran Tagihan Ksp Mitra Sejahtera')),
+      appBar: AppBar(title: Text(widget.walletTopup ? 'Isi Saldo Simpanan' : 'Pembayaran Tagihan Ksp Mitra Sejahtera')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -623,7 +623,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                     const Icon(Icons.verified_user_rounded, size: 42, color: Color(0xFF145DA0)),
                     const SizedBox(height: 8),
                     Text(
-                      widget.walletTopup ? 'Pembayaran Top Up Simpanan Ksp Mitra Sejahtera' : 'Pembayaran Tagihan Ksp Mitra Sejahtera',
+                      widget.walletTopup ? 'Pembayaran Isi Saldo Simpanan Ksp Mitra Sejahtera' : 'Pembayaran Tagihan Ksp Mitra Sejahtera',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF123D70)),
                     ),
@@ -2201,8 +2201,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   int creditHpTab=0;
   final List<int> _tabHistory=[];
   void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;if(next==2)creditHpTab=0;});}
-  Future<void> _openLoanMenu() async {await showPendingMemberNotifications(context);if(!mounted)return;await showMemberEligibilityNotice(context,service:'Pinjaman');if(!mounted)return;await Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()));}
-  Future<void> _openCreditMenu() async {await showPendingMemberNotifications(context);if(!mounted)return;await showMemberEligibilityNotice(context,service:'Kredit HP');if(!mounted)return;_goTab(2);}
+  Future<void> _openLoanMenu() async {await showMemberEligibilityNotice(context,service:'Pinjaman');if(!mounted)return;await Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()));}
+  Future<void> _openCreditMenu() async {await showMemberEligibilityNotice(context,service:'Kredit HP');if(!mounted)return;_goTab(2);}
   Future<bool> _handleBack() async {
     if(_tabHistory.isNotEmpty){
       setState(()=>tab=_tabHistory.removeLast());
@@ -2232,17 +2232,18 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   @override void initState(){
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) { if(mounted) unawaited(showPendingMemberNotifications(context)); });
     products=loadProducts(); verification=loadVerification(); hasOpenCredit=loadOpenCredit(); hasApprovedProductApplication=loadApprovedProductApplication(); approvedApplication=loadActiveApprovedApplication();
     final uid=supabase.auth.currentUser!.id;
     productChannel=supabase.channel('customer-products-live-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'products',callback:(_){if(!mounted)return;setState(()=>products=loadProducts());}).subscribe();
     applicationChannel=supabase.channel('customer-applications-live-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'credit_applications',filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),callback:(_){if(!mounted)return;setState(() {hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});}).subscribe();
+    // Notifikasi tidak dipaksa muncul sebagai popup/snackbar saat login.
+    // Semua notifikasi dibaca dari menu Notifikasi agar tidak menumpuk lintas menu.
     notificationChannel=supabase.channel('customer-floating-notifications-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
         filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),
-        callback:(payload){if(!mounted)return;final row=payload.newRecord;ScaffoldMessenger.of(context).showSnackBar(SnackBar(behavior:SnackBarBehavior.floating,duration:const Duration(seconds:5),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text((row['title']??'Notifikasi Ksp Mitra Sejahtera').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text((row['message']??'Ada pembaruan untuk akun Anda.').toString())]),action:SnackBarAction(label:'Buka',onPressed:()=>_goTab(8))));}).subscribe();
+        callback:(_){ }).subscribe();
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed&&mounted){setState(()=>products=loadProducts());}
@@ -5549,7 +5550,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
           if(DateTime.now().isBefore(availableDate)){
             final dateText=DateFormat('dd/MM/yyyy').format(availableDate);
             await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-              content:Text('Mohon Maaf, Penarikan saldo simpanan Dapat di lakukan setelah Tgl $dateText ( Satu minggu setelah topup)'),
+              content:Text('Mohon Maaf, Penarikan saldo simpanan Dapat di lakukan setelah Tgl $dateText '),
               actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Ok'))],
             ));
             return;
@@ -5726,7 +5727,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
                 child:ListTile(
                   contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:5),
                   leading:CircleAvatar(backgroundColor:r['request_type']=='topup'?const Color(0xFFE8F5EE):const Color(0xFFFFF3E0),child:Icon(r['request_type']=='topup'?Icons.add:Icons.south_west,color:r['request_type']=='topup'?const Color(0xFF23845B):const Color(0xFFE08A00))),
-                  title:Text((r['request_type']=='topup'?'Top Up Simpanan ':'Tarik Simpanan ')+money(r['amount']),style:const TextStyle(fontWeight:FontWeight.w700)),
+                  title:Text((r['request_type']=='topup'?'Isi Saldo Simpanan ':'Tarik Simpanan ')+money(r['amount']),style:const TextStyle(fontWeight:FontWeight.w700)),
                   subtitle:Text('Tanggal: '+DateFormat('dd/MM/yyyy').format(DateTime.parse(r['created_at'].toString()).toLocal())+'\\nStatus: '+r['status'].toString()+(r['transaction_number']==null?'':'\\nNomor transaksi: '+r['transaction_number'].toString())),
                   isThreeLine:true,onTap:()=>_showTransactionDetail(r),
                 ),
