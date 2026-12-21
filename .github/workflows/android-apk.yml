@@ -323,8 +323,8 @@ jobs:
                                               result.error("APK_NOT_READY", "File APK belum siap dipasang.", null)
                                           } else {
                                               val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
-                                                  setData(uri)
-                                                  type = "application/vnd.android.package-archive"
+                                                  // setType() clears Intent.data; preserve the APK URI and MIME type together.
+                                                  setDataAndType(uri, "application/vnd.android.package-archive")
                                                   putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
                                                   putExtra(Intent.EXTRA_RETURN_RESULT, false)
                                                   addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
