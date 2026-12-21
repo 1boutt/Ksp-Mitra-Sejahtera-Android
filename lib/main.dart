@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+165
+// Ksp Mitra Sejahtera release 1.0.0+168
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -864,28 +864,62 @@ class KspMitraSejahteraUpdateService {
     final downloadId = prefs.getInt('ksp_update_download_id');
     if (downloadId == null) return false;
 
-    final status = await _installerChannel.invokeMapMethod<String, dynamic>(
-      'getBackgroundDownloadStatus',
-      {'id': downloadId},
-    );
-    if (status == null) {
+    Future<void> clearSavedDownload() async {
       await prefs.remove('ksp_update_download_id');
       await prefs.remove('ksp_update_download_build');
+      await prefs.remove('ksp_update_download_started_at');
       _lastPromptedBuild = 0;
       _lastDownloadAttemptAt = null;
+    }
+
+    Map<String, dynamic>? status;
+    try {
+      status = await _installerChannel.invokeMapMethod<String, dynamic>(
+        'getBackgroundDownloadStatus',
+        {'id': downloadId},
+      );
+    } catch (error) {
+      debugPrint('Ksp updater: status unduhan lama tidak dapat dibaca; mengatur ulang: $error');
+      await clearSavedDownload();
+      return false;
+    }
+
+    if (status == null) {
+      await clearSavedDownload();
       return false;
     }
 
     final state = (status['status'] ?? 'unknown').toString();
     if (state == 'pending' || state == 'running' || state == 'paused') {
-      return true;
+      final startedAtMs = prefs.getInt('ksp_update_download_started_at') ?? 0;
+      // Older Beta builds did not persist the download start time. Treat those
+      // records as stale once so they cannot permanently block release checks.
+      final age = startedAtMs > 0
+          ? DateTime.now().difference(
+              DateTime.fromMillisecondsSinceEpoch(startedAtMs),
+            )
+          : const Duration(days: 1);
+      final maxAge = state == 'paused'
+          ? const Duration(minutes: 15)
+          : const Duration(minutes: 45);
+      if (age < maxAge) return true;
+
+      try {
+        await _installerChannel.invokeMethod<void>(
+          'cancelBackgroundDownload',
+          {'id': downloadId},
+        );
+      } catch (error) {
+        debugPrint('Ksp updater: pembatalan unduhan kedaluwarsa gagal: $error');
+      }
+      await clearSavedDownload();
+      debugPrint('Ksp updater: catatan unduhan $state kedaluwarsa dibersihkan; memeriksa rilis lagi.');
+      return false;
     }
+
     if (state == 'failed') {
       final reason = (status['reason'] ?? 'Tidak diketahui').toString();
-      await prefs.remove('ksp_update_download_id');
-      await prefs.remove('ksp_update_download_build');
-      _lastPromptedBuild = 0;
-      _lastDownloadAttemptAt = null;
+      await clearSavedDownload();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Unduhan update gagal: $reason. Silakan coba kembali.'),
@@ -894,19 +928,23 @@ class KspMitraSejahteraUpdateService {
       }
       return false;
     }
-    if (state != 'successful') return true;
+
+    if (state != 'successful') {
+      // Unknown DownloadManager states must never block future update checks.
+      await clearSavedDownload();
+      debugPrint('Ksp updater: status unduhan tidak dikenal ($state); catatan dibersihkan.');
+      return false;
+    }
 
     final path = (status['path'] ?? '').toString();
     if (path.isEmpty || !await File(path).exists()) {
-      await prefs.remove('ksp_update_download_id');
-      await prefs.remove('ksp_update_download_build');
-      _lastPromptedBuild = 0;
-      _lastDownloadAttemptAt = null;
+      await clearSavedDownload();
       return false;
     }
     if (!context.mounted) return true;
 
-    final canInstall = await _installerChannel.invokeMethod<bool>('canInstallPackages') ?? false;
+    final canInstall =
+        await _installerChannel.invokeMethod<bool>('canInstallPackages') ?? false;
     if (!canInstall) {
       await _installerChannel.invokeMethod<void>('requestInstallPermission');
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -920,10 +958,7 @@ class KspMitraSejahteraUpdateService {
       'installApk',
       {'path': path},
     ) ?? false;
-    if (launched) {
-      await prefs.remove('ksp_update_download_id');
-      await prefs.remove('ksp_update_download_build');
-    }
+    if (launched) await clearSavedDownload();
     return true;
   }
 
@@ -1116,6 +1151,7 @@ class KspMitraSejahteraUpdateService {
         }
         await prefs.setInt('ksp_update_download_id', downloadId);
         await prefs.setInt('ksp_update_download_build', latestBuild);
+        await prefs.setInt('ksp_update_download_started_at', DateTime.now().millisecondsSinceEpoch);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Unduhan pembaruan dimulai. Progres unduhan dapat dipantau melalui notifikasi unduhan Android.'),
