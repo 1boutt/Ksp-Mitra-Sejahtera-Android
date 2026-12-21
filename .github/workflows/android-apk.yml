@@ -322,8 +322,9 @@ jobs:
                                           if (uri == null) {
                                               result.error("APK_NOT_READY", "File APK belum siap dipasang.", null)
                                           } else {
-                                              val intent = Intent(Intent.ACTION_VIEW).apply {
-                                                  setDataAndType(uri, "application/vnd.android.package-archive")
+                                              val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+                                                  setData(uri)
+                                                  type = "application/vnd.android.package-archive"
                                                   putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
                                                   putExtra(Intent.EXTRA_RETURN_RESULT, false)
                                                   addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -533,6 +534,7 @@ jobs:
           name: Ksp Mitra Sejahtera Beta ${{ steps.app_version.outputs.build_number }} - Admin & Anggota
           body: Two separate signed KSP Android applications. Admin and Member APKs share the existing backend and persistent signing identity.
           files: |
+            build/app/outputs/flutter-apk/app-admin-release.apk
             build/app/outputs/flutter-apk/app-member-release.apk
           prerelease: true
           fail_on_unmatched_files: true
