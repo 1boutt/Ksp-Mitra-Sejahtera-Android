@@ -155,34 +155,9 @@ class FirebasePushService {
     });
 
     FirebaseMessaging.onMessage.listen((message) async {
-      final title = message.notification?.title ??
-          (message.data['title'] ?? 'Ksp Mitra Sejahtera').toString();
-      final body = message.notification?.body ??
-          (message.data['message'] ?? 'Ada pembaruan untuk akun Anda.').toString();
-      final notificationId =
-          DateTime.now().millisecondsSinceEpoch.remainder(2147483647);
-      try {
-        await kspLocalNotifications.show(
-          id: notificationId,
-          title: title,
-          body: body,
-          notificationDetails: const NotificationDetails(
-            android: AndroidNotificationDetails(
-              'ksp_member_notifications',
-              'Notifikasi KSP Mitra Sejahtera',
-              channelDescription:
-                  'Pemberitahuan akun, pengajuan, pembayaran, dan cicilan.',
-              importance: Importance.max,
-              priority: Priority.high,
-              playSound: true,
-              enableVibration: true,
-            ),
-          ),
-          payload: jsonEncode(message.data),
-        );
-      } catch (error) {
-        debugPrint('Ksp foreground notification display failed: $error');
-      }
+      // Saat aplikasi sedang terbuka, jangan tampilkan push sebagai popup kedua.
+      // Pesan tetap tersedia di menu Notifikasi dan ditampilkan saat menu tersebut dibuka.
+      debugPrint('Ksp foreground notification queued for notification center: ${message.messageId ?? message.data['title'] ?? 'update'}');
     });
 
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
