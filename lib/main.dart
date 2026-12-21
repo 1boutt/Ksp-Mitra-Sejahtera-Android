@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+163
+// Ksp Mitra Sejahtera release 1.0.0+165
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -5764,13 +5764,35 @@ class _CashLoanPageState extends State<CashLoanPage>{
         if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
         if(snap.hasError)return const Text('Riwayat pencairan gagal dimuat.');
         final rows=snap.data??[];if(rows.isEmpty)return const Text('Belum ada pencairan pinjaman.');
-        return Column(children:rows.map((r)=>Card(child:ListTile(
-          leading:Icon(r['status']=='disbursed'?Icons.check_circle:Icons.hourglass_top,color:r['status']=='disbursed'?const Color(0xFF23845B):Colors.orange,size:28),
-          title:Text(r['status']=='disbursed'?'Selamat Pencairan Limit anda sebesar '+money(r['amount'])+' telah berhasil.':r['status']=='rejected'?'Pencairan limit Anda ditolak.':'Pencairan limit Anda sedang diproses.'),
-          subtitle:Text((r['disbursed_at']==null?'':DateFormat('dd/MM/yyyy').format(DateTime.parse(r['disbursed_at'].toString()).toLocal())+' • ')+(r['transaction_number']??'').toString()),
-          trailing:TextButton.icon(onPressed:()=>_showLoanDetail(r),icon:const Icon(Icons.visibility_outlined,size:18),label:const Text('Lihat detail')),
-          onTap:()=>_showLoanDetail(r),
-        ))).toList());
+        return Column(children:rows.map((r)=>Card(
+          child:Padding(
+            padding:const EdgeInsets.fromLTRB(8,8,8,4),
+            child:Column(
+              crossAxisAlignment:CrossAxisAlignment.stretch,
+              children:[
+                ListTile(
+                  contentPadding:const EdgeInsets.symmetric(horizontal:8,vertical:2),
+                  leading:Icon(r['status']=='disbursed'?Icons.check_circle:Icons.hourglass_top,color:r['status']=='disbursed'?const Color(0xFF23845B):Colors.orange,size:28),
+                  title:Text(
+                    r['status']=='disbursed'?'Selamat, pencairan limit Anda sebesar '+money(r['amount'])+' telah berhasil.':r['status']=='rejected'?'Pencairan limit Anda ditolak.':'Pencairan limit Anda sedang diproses.',
+                    softWrap:true,
+                    style:const TextStyle(fontWeight:FontWeight.w600),
+                  ),
+                  subtitle:Text((r['disbursed_at']==null?'':DateFormat('dd/MM/yyyy').format(DateTime.parse(r['disbursed_at'].toString()).toLocal())+' • ')+(r['transaction_number']??'').toString()),
+                  onTap:()=>_showLoanDetail(r),
+                ),
+                Align(
+                  alignment:Alignment.centerRight,
+                  child:TextButton.icon(
+                    onPressed:()=>_showLoanDetail(r),
+                    icon:const Icon(Icons.visibility_outlined,size:18),
+                    label:const Text('Lihat detail'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        )).toList());
       }),
     ])));
 }
