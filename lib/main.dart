@@ -857,7 +857,7 @@ class KspMitraSejahteraUpdateService {
           {
             'name': isAdminApp ? 'app-admin-release.apk' : 'app-member-release.apk',
             'browser_download_url':
-                'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases/download/$encodedTag/app-release.apk',
+                'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases/download/$encodedTag/${isAdminApp ? 'app-admin-release.apk' : 'app-member-release.apk'}',
           },
         ],
       };
