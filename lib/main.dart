@@ -154,36 +154,8 @@ class FirebasePushService {
       }
     });
 
-    FirebaseMessaging.onMessage.listen((message) async {
-      final title = message.notification?.title ??
-          (message.data['title'] ?? 'Ksp Mitra Sejahtera').toString();
-      final body = message.notification?.body ??
-          (message.data['message'] ?? 'Ada pembaruan untuk akun Anda.').toString();
-      final notificationId =
-          DateTime.now().millisecondsSinceEpoch.remainder(2147483647);
-      try {
-        await kspLocalNotifications.show(
-          id: notificationId,
-          title: title,
-          body: body,
-          notificationDetails: const NotificationDetails(
-            android: AndroidNotificationDetails(
-              'ksp_member_notifications',
-              'Notifikasi KSP Mitra Sejahtera',
-              channelDescription:
-                  'Pemberitahuan akun, pengajuan, pembayaran, dan cicilan.',
-              importance: Importance.max,
-              priority: Priority.high,
-              playSound: true,
-              enableVibration: true,
-            ),
-          ),
-          payload: jsonEncode(message.data),
-        );
-      } catch (error) {
-        debugPrint('Ksp foreground notification display failed: $error');
-      }
-    });
+    // Foreground messages stay in the notification center, without unsolicited popups.
+    FirebaseMessaging.onMessage.listen((_) {});
 
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
       _openCustomerNotificationCenter();
@@ -2232,7 +2204,6 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   @override void initState(){
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) { if(mounted) unawaited(showPendingMemberNotifications(context)); });
     products=loadProducts(); verification=loadVerification(); hasOpenCredit=loadOpenCredit(); hasApprovedProductApplication=loadApprovedProductApplication(); approvedApplication=loadActiveApprovedApplication();
     final uid=supabase.auth.currentUser!.id;
     productChannel=supabase.channel('customer-products-live-$uid')
@@ -2242,7 +2213,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     notificationChannel=supabase.channel('customer-floating-notifications-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
         filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),
-        callback:(payload){if(!mounted)return;final row=payload.newRecord;ScaffoldMessenger.of(context).showSnackBar(SnackBar(behavior:SnackBarBehavior.floating,duration:const Duration(seconds:5),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text((row['title']??'Notifikasi Ksp Mitra Sejahtera').toString(),style:const TextStyle(fontWeight:FontWeight.bold)),Text((row['message']??'Ada pembaruan untuk akun Anda.').toString())]),action:SnackBarAction(label:'Buka',onPressed:()=>_goTab(8))));}).subscribe();
+         callback:(_){if(!mounted)return;/* Notifications are shown only from the Notifikasi menu. */
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.resumed&&mounted){setState(()=>products=loadProducts());}
@@ -2519,6 +2490,13 @@ class PreVerificationPage extends StatefulWidget {
 class _PreVerificationPageState extends State<PreVerificationPage>{
   final name=TextEditingController();
   final nik=TextEditingController();
+  final residentialStreet=TextEditingController();
+  final residentialRtRw=TextEditingController();
+  final residentialKelurahan=TextEditingController();
+  final residentialKecamatan=TextEditingController();
+  final residentialCity=TextEditingController();
+  final residentialPostal=TextEditingController();
+  bool addressExpanded=false;
   final religion=TextEditingController();
   final education=TextEditingController();
   final job=TextEditingController();
@@ -2537,11 +2515,15 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
       phone=(p['phone']??'').toString();
       existing=await supabase.from('customer_verifications').select().eq('customer_id',uid).maybeSingle();
       final old=existing;
+    final addressValues=[residentialStreet,residentialRtRw,residentialKelurahan,residentialKecamatan,residentialCity,residentialPostal].map((c)=>c.text.trim()).toList();
+    if(addressValues.any((v)=>v.isNotEmpty)&&addressValues.any((v)=>v.isEmpty)){setState(()=>error='Lengkapi seluruh kolom alamat atau kosongkan semuanya.');return;}
+    final residentialAddress=addressValues.every((v)=>v.isEmpty)?'':['Nama jalan dan Nomor: ${addressValues[0]}','RT/RW: ${addressValues[1]}','Kelurahan: ${addressValues[2]}','Kecamatan: ${addressValues[3]}','Kota: ${addressValues[4]}','Kode Pos: ${addressValues[5]}'].join(' | ');
       final status=(old?['status']??'').toString();
       locked=old!=null&&status!='rejected';
       if(old!=null){
         name.text=(old['full_name']??name.text).toString();
         nik.text=(old['nik_ktp']??'').toString();
+        residentialStreet.text=(old['residential_address']??'').toString();
         gender=(old['gender']??'').toString().isEmpty?null:old['gender'].toString();
         religion.text=(old['religion']??'').toString();
         education.text=(old['education']??'').toString();
@@ -2596,7 +2578,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
         'full_name':name.text.trim(),
         'nik_ktp':nik.text.trim(),
         'phone':phone,
-        'residential_address':'',
+        'residential_address':residentialAddress,
         'occupation':job.text.trim(),
         'monthly_salary':0,
         'emergency_contact_name':'',
@@ -2643,7 +2625,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
   }
 
   @override void dispose(){
-    name.dispose();nik.dispose();religion.dispose();education.dispose();job.dispose();
+name.dispose();nik.dispose();residentialStreet.dispose();residentialRtRw.dispose();residentialKelurahan.dispose();residentialKecamatan.dispose();residentialCity.dispose();residentialPostal.dispose();religion.dispose();education.dispose();job.dispose();
     super.dispose();
   }
 
@@ -2680,6 +2662,15 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
         TextField(controller:name,decoration:const InputDecoration(labelText:'Nama lengkap',border:OutlineInputBorder())),
         const SizedBox(height:12),
         TextField(controller:nik,keyboardType:TextInputType.number,maxLength:16,inputFormatters:[FilteringTextInputFormatter.digitsOnly],decoration:const InputDecoration(labelText:'NIK KTP',hintText:'Masukkan 16 digit NIK',counterText:'',border:OutlineInputBorder())),
+         const SizedBox(height:4),
+         Card(child:ExpansionTile(title:const Text('Alamat',style:TextStyle(fontWeight:FontWeight.w700)),subtitle:const Text('Klik untuk mengisi atau menyembunyikan alamat'),initiallyExpanded:addressExpanded,onExpansionChanged:(v)=>setState(()=>addressExpanded=v),childrenPadding:const EdgeInsets.fromLTRB(14,0,14,14),children:[
+           TextField(controller:residentialStreet,decoration:const InputDecoration(labelText:'Nama jalan dan Nomor',border:OutlineInputBorder())),const SizedBox(height:9),
+           TextField(controller:residentialRtRw,decoration:const InputDecoration(labelText:'RT/RW',border:OutlineInputBorder())),const SizedBox(height:9),
+           TextField(controller:residentialKelurahan,decoration:const InputDecoration(labelText:'KELURAHAN',border:OutlineInputBorder())),const SizedBox(height:9),
+           TextField(controller:residentialKecamatan,decoration:const InputDecoration(labelText:'KECAMATAN',border:OutlineInputBorder())),const SizedBox(height:9),
+           TextField(controller:residentialCity,decoration:const InputDecoration(labelText:'KOTA',border:OutlineInputBorder())),const SizedBox(height:9),
+           TextField(controller:residentialPostal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'KODE POS',border:OutlineInputBorder())),
+         ])),
         const SizedBox(height:12),
         DropdownButtonFormField<String>(
           value:gender,
@@ -5549,7 +5540,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
           if(DateTime.now().isBefore(availableDate)){
             final dateText=DateFormat('dd/MM/yyyy').format(availableDate);
             await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-              content:Text('Mohon Maaf, Penarikan saldo simpanan Dapat di lakukan setelah Tgl $dateText ( Satu minggu setelah topup)'),
+              content:Text('Mohon Maaf, penarikan saldo simpanan dapat dilakukan setelah Tgl $dateText'),
               actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Ok'))],
             ));
             return;
@@ -5561,7 +5552,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     final ok=await showDialog<bool>(context:context,builder:(ctx){
       if(type=='topup'){
         return Dialog(child:Padding(padding:const EdgeInsets.all(18),child:Column(mainAxisSize:MainAxisSize.min,children:[
-          Row(children:[const Expanded(child:Text('Top Up Simpanan',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800))),TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal'))]),
+          Row(children:[const Expanded(child:Text('Isi Saldo Simpanan',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800))),TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal'))]),
           TextField(controller:amount,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal (Rp)',border:OutlineInputBorder())),
           const SizedBox(height:22),
           SizedBox(width:double.infinity,height:50,child:FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Isi Sekarang'))),
@@ -5702,7 +5693,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
         }),
         const SizedBox(height:14),
         LayoutBuilder(builder:(context,constraints){
-          final topup=FilledButton.icon(onPressed:()=>_request('topup'),icon:const Icon(Icons.add_circle_outline),label:const Text('Top Up Simpanan'));
+          final topup=FilledButton.icon(onPressed:()=>_request('topup'),icon:const Icon(Icons.add_circle_outline),label:const Text('Isi Saldo Simpanan'));
           final withdrawal=OutlinedButton.icon(onPressed:()=>_request('withdrawal'),icon:const Icon(Icons.south_west),label:const Text('Tarik Saldo'));
           return constraints.maxWidth<360
             ? Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[topup,const SizedBox(height:9),withdrawal])
