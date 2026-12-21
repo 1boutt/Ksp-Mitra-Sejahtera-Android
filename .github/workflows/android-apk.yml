@@ -3,6 +3,8 @@ name: Build Ksp Mitra Sejahtera APK - updater fix
 on:
   workflow_dispatch:
   push:
+    branches: [main, split-apk-preserve-beta170, member-improvements-beta172]
+  pull_request:
     branches: [main]
 
 concurrency:
@@ -80,6 +82,25 @@ jobs:
           s = p.read_text()
           s = re.sub(r'namespace = "[^"]+"', 'namespace = "id.ksp.mitrasejahtera"', s)
           s = re.sub(r'applicationId = "[^"]+"', 'applicationId = "id.ksp.mitrasejahtera"', s)
+          if 'create("member")' not in s:
+              flavor_config = """
+              buildFeatures {
+                  resValues = true
+              }
+              flavorDimensions += "audience"
+              productFlavors {
+                  create("member") {
+                      dimension = "audience"
+                      resValue("string", "app_name", "KSP Mitra Sejahtera Anggota")
+                  }
+                  create("admin") {
+                      dimension = "audience"
+                      applicationIdSuffix = ".admin"
+                      resValue("string", "app_name", "KSP Mitra Sejahtera Admin")
+                  }
+              }
+              """
+              s = s.replace("android {", "android {" + chr(10) + flavor_config, 1)
           s = re.sub(r'compileSdk = flutter.compileSdkVersion', 'compileSdk = 37', s)
           if 'isCoreLibraryDesugaringEnabled' not in s:
               s = s.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
@@ -100,7 +121,7 @@ jobs:
               activity.unlink()
           m = Path("android/app/src/main/AndroidManifest.xml")
           s = m.read_text()
-          s = re.sub(r'android:label="[^"]+"', 'android:label="KSP Mitra Sejahtera"', s, count=1)
+          s = re.sub(r'android:label="[^"]+"', 'android:label="@string/app_name"', s, count=1)
           s = re.sub(r'android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/ksp_launcher"', s, count=1)
           if 'android:scheme="kspmitra"' not in s:
               pos = s.find("</activity>")
@@ -462,29 +483,52 @@ jobs:
           echo "Android NDK $NDK_VERSION installation could not be verified."
           exit 1
 
-      - name: Build and verify signed APK
+      - name: Build and verify Admin and Member APKs
         run: |
           set -euo pipefail
-          flutter build apk --release --build-name='${{ steps.app_version.outputs.build_name }}' --build-number='${{ steps.app_version.outputs.build_number }}'
+          flutter build apk --release --flavor member --dart-define=APP_FLAVOR=member --build-name='${{ steps.app_version.outputs.build_name }}' --build-number='${{ steps.app_version.outputs.build_number }}'
+          flutter build apk --release --flavor admin --dart-define=APP_FLAVOR=admin --build-name='${{ steps.app_version.outputs.build_name }}' --build-number='${{ steps.app_version.outputs.build_number }}'
+
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk | tee "$RUNNER_TEMP/apk-signature.txt"
-          APK_CERT_SHA256="$(awk -F': ' '/V2 Signer: certificate SHA-256 digest:/ {print tolower($NF); exit}' "$RUNNER_TEMP/apk-signature.txt" | tr -d '[:space:]:')"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           KEYSTORE_CERT_SHA256="$(cat "$RUNNER_TEMP/ksp-keystore-fingerprint")"
-          test -n "$APK_CERT_SHA256"
-          test "$APK_CERT_SHA256" = "$KEYSTORE_CERT_SHA256"
-          echo "APK signature verified against the persistent KSP keystore."
+
+          verify_apk() {
+            local apk="$1"
+            local expected_package="$2"
+            local signature_file="$RUNNER_TEMP/$(basename "$apk").signature.txt"
+            test -s "$apk"
+            "$APKSIGNER" verify --verbose --print-certs "$apk" | tee "$signature_file"
+            local apk_cert_sha256
+            apk_cert_sha256="$(awk -F': ' '/certificate SHA-256 digest:/ {print tolower($NF); exit}' "$signature_file" | tr -d '[:space:]:')"
+            test -n "$apk_cert_sha256"
+            test "$apk_cert_sha256" = "$KEYSTORE_CERT_SHA256"
+            local actual_package
+            actual_package="$("$AAPT" dump badging "$apk" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+            test "$actual_package" = "$expected_package"
+            echo "Verified $apk: package=$actual_package, signing certificate matches persistent KSP keystore."
+          }
+
+          verify_apk build/app/outputs/flutter-apk/app-member-release.apk id.ksp.mitrasejahtera
+          verify_apk build/app/outputs/flutter-apk/app-admin-release.apk id.ksp.mitrasejahtera.admin
+
       - uses: actions/upload-artifact@v4
         with:
-          name: Ksp-Mitra-Sejahtera-Beta-${{ steps.app_version.outputs.build_number }}
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: Ksp-Mitra-Sejahtera-Admin-Member-Beta-${{ steps.app_version.outputs.build_number }}
+          path: |
+            build/app/outputs/flutter-apk/app-admin-release.apk
+            build/app/outputs/flutter-apk/app-member-release.apk
           if-no-files-found: error
 
       - name: Publish Beta ${{ steps.app_version.outputs.build_number }} release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.app_version.outputs.version }}
-          name: Ksp Mitra Sejahtera Beta ${{ steps.app_version.outputs.build_number }}
-          body: Standalone KSP Android application. APK version is generated directly from pubspec.yaml.
-          files: build/app/outputs/flutter-apk/app-release.apk
+          name: Ksp Mitra Sejahtera Beta ${{ steps.app_version.outputs.build_number }} - Admin & Anggota
+          body: Two separate signed KSP Android applications. Admin and Member APKs share the existing backend and persistent signing identity.
+          files: |
+            build/app/outputs/flutter-apk/app-admin-release.apk
+            build/app/outputs/flutter-apk/app-member-release.apk
           prerelease: true
           fail_on_unmatched_files: true
