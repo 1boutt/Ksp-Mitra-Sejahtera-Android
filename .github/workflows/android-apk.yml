@@ -227,7 +227,7 @@ jobs:
                                               setTitle("Pembaruan KSP Mitra Sejahtera")
                                               setDescription("Mengunduh pembaruan aplikasi Beta $build")
                                               setMimeType("application/vnd.android.package-archive")
-                                              setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                              setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                                               setAllowedOverMetered(true)
                                               setAllowedOverRoaming(false)
                                               setDestinationInExternalFilesDir(
@@ -256,6 +256,9 @@ jobs:
                                                   val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
                                                   val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
                                                   val localUri = it.getString(it.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
+                                                  val localFilename = if (it.getColumnIndex(DownloadManager.COLUMN_LOCAL_FILENAME) >= 0) {
+                                                      it.getString(it.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_FILENAME))
+                                                  } else null
                                                   val state = when (status) {
                                                       DownloadManager.STATUS_PENDING -> "pending"
                                                       DownloadManager.STATUS_RUNNING -> "running"
@@ -264,8 +267,12 @@ jobs:
                                                       DownloadManager.STATUS_FAILED -> "failed"
                                                       else -> "unknown"
                                                   }
-                                                  val path = if (state == "successful" && !localUri.isNullOrBlank()) {
-                                                      Uri.parse(localUri).path
+                                                  val path = if (state == "successful") {
+                                                      when {
+                                                          !localFilename.isNullOrBlank() -> localFilename
+                                                          !localUri.isNullOrBlank() -> Uri.parse(localUri).path
+                                                          else -> null
+                                                      }
                                                   } else null
                                                   result.success(mapOf(
                                                       "status" to state,
