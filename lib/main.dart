@@ -2871,6 +2871,20 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
 }
 
 class CashPurchaseOrdersPage extends StatefulWidget {
+Future<void> showShippingTimeline(BuildContext context,Map<String,dynamic> row) async {
+  final events=List<Map<String,dynamic>>.from((row['shipping_tracking_events'] is List?row['shipping_tracking_events'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+  await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Rincian dan Alur Pengiriman'),content:SizedBox(width:380,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+    Text('Kurir: ${row['shipping_method']??'-'}',style:const TextStyle(fontWeight:FontWeight.w800)),const SizedBox(height:6),const Text('Pengiriman:',style:TextStyle(fontWeight:FontWeight.w800)),const SizedBox(height:8),
+    if(events.isEmpty)const Text('Belum ada pembaruan pengiriman dari Admin.'),
+    ...events.map((e){final dt=DateTime.tryParse((e['event_at']??'').toString())?.toLocal();final stamp=dt==null?'Tanggal belum tersedia':DateFormat('dd/MM/yyyy HH:mm').format(dt);return Padding(padding:const EdgeInsets.only(bottom:10),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.check_circle_outline,color:Color(0xFF23845B),size:19),const SizedBox(width:8),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(stamp,style:const TextStyle(fontWeight:FontWeight.w700)),Text((e['status']??'-').toString())]))]));}),
+  ]))),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))]));
+}
+List<Map<String,dynamic>> appendShippingTrackingEvent(Map<String,dynamic> row,String status) {
+  final events=List<Map<String,dynamic>>.from((row['shipping_tracking_events'] is List?row['shipping_tracking_events'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+  if(events.isEmpty||(events.last['status']??'').toString()!=status)events.add({'status':status,'event_at':DateTime.now().toUtc().toIso8601String()});
+  return events;
+}
+
   final Future<void> Function(String orderId) onPay;
   const CashPurchaseOrdersPage({super.key,required this.onPay});
   @override State<CashPurchaseOrdersPage> createState()=>_CashPurchaseOrdersPageState();
@@ -2897,7 +2911,7 @@ class _CashPurchaseOrdersPageState extends State<CashPurchaseOrdersPage>{
       if(r['product_variant_snapshot'] is Map && (r['product_variant_snapshot'] as Map).isNotEmpty)Text('Variasi: ${((r['product_variant_snapshot'] as Map)['color']??'Warna tidak dicatat')} • ${((r['product_variant_snapshot'] as Map)['ram']??'-')} RAM / ${((r['product_variant_snapshot'] as Map)['storage']??'-')}'),
       if(r['pickup_store_name']!=null)Text('Toko pengambilan: ${r['pickup_store_name']}\n${r['pickup_store_address']??''}'),
       Text('Pembayaran: ${r['payment_status']=='paid'?'Lunas':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}'),
-      Text('Pengiriman: ${r['shipping_status']} • ${r['shipping_method']}'),
+InkWell(onTap:()=>showShippingTimeline(context,r),child:Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Text('Kurir: ${r['shipping_method']} • Pengiriman: ${r['shipping_status']}  ›',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)))),
       if(r['refund_request'] is Map)Padding(padding:const EdgeInsets.only(top:8),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0)))),
       if(r['payment_status']=='paid' && r['shipping_status']=='Di proses' && r['refund_request']==null)Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'cash',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=_load());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
       if(r['payment_status']!='paid')Align(alignment:Alignment.centerRight,child:FilledButton(onPressed:()=>widget.onPay(r['id'].toString()),child:const Text('Bayar Sekarang'))),
@@ -3359,7 +3373,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
             Text('Uang muka ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan'),
             Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}',style:const TextStyle(fontWeight:FontWeight.w600)),
             const SizedBox(height:10),
-            Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'} • Pengiriman: ${r['shipping_status']??'Di proses'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700,fontSize:14)),
+InkWell(onTap:()=>showShippingTimeline(context,r),child:Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'} • Pengiriman: ${r['shipping_status']??'Di proses'}  ›',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700,fontSize:14)))),
             if(approved) ...[
               const SizedBox(height:10),
               Wrap(spacing:8,runSpacing:8,children:[
@@ -3745,7 +3759,7 @@ class _ApplyPageState extends State<ApplyPage>{
   int dpPercent=25;
   final note=TextEditingController();
   final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
-  int tenor=12;String? shippingMethod;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
+  int tenor=12;String? shippingMethod;bool busy=false,agreedTerms=false,shippingInsurance=false,shippingCalculating=false;String? error;
   static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
   List<int> get tenors=>const [3,6,9,12,18,24];
   double get cash=>((widget.product['selected_variant'] is Map?widget.product['selected_variant']['cash_price']:widget.product['cash_price']) as num).toDouble();
@@ -3804,8 +3818,9 @@ class _ApplyPageState extends State<ApplyPage>{
     const SizedBox(height:8),Text('Nominal uang muka ($dpPercent%): '+money(down)),Text('Sisa pokok: '+money(principal)),
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
-     _simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy,(v)=>setState(()=>shippingMethod=v)),
-    if(shippingMethod!=null)const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
+_simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy||shippingCalculating,(v)async{if(v==null)return;setState(()=>shippingCalculating=true);await Future.delayed(const Duration(milliseconds:2500));if(!mounted)return;setState(()=>{shippingMethod=v,shippingCalculating=false});}),
+if(shippingCalculating)const Padding(padding:EdgeInsets.only(top:8),child:Row(children:[SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)),SizedBox(width:9),Expanded(child:Text('Sedang menghitung Ongkos Kirim jasa pengiriman',style:TextStyle(fontSize:12,color:Color(0xFF145DA0))))])),
+     if(shippingMethod!=null&&!shippingCalculating)const Padding(padding:EdgeInsets.only(top:6),child:Text('Selamat ! Pengiriman ini gratis ongkir'
     const SizedBox(height:12),
     CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')), 
     const SizedBox(height:10),
@@ -4279,7 +4294,9 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   }
   Future<void> setShippingStatus(Map<String,dynamic> row, String status) async {
     try {
-      await supabase.from('credit_applications').update({'shipping_status':status}).eq('id',row['id']);
+final events=appendShippingTrackingEvent(row,status);
+      await supabase.from('credit_applications').update({'shipping_status':status,'shipping_tracking_events':events}).eq('id',row['id']);
+      row['shipping_tracking_events']=events;
       row['shipping_status']=status;
       if(mounted){setState(()=>applications=loadApplications());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Status pengiriman diperbarui: $status')));}
     } catch (_) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal memperbarui status pengiriman.'))); }
@@ -4389,7 +4406,9 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           Wrap(spacing:6,runSpacing:6,children:[
             OutlinedButton(onPressed:()=>setShippingStatus(row,'Di proses'),child:const Text('Di proses')),
             OutlinedButton(onPressed:()=>setShippingStatus(row,'Di kirim'),child:const Text('Di kirim')),
-            OutlinedButton(onPressed:()=>setShippingStatus(row,'Telah sampai tujuan'),child:const Text('Telah sampai tujuan')),
+OutlinedButton(onPressed:()=>setShippingStatus(row,'Sedang Transit'),child:const Text('Sedang Transit')),
+             OutlinedButton(onPressed:()=>setShippingStatus(row,'Kurir Di tugaskan'),child:const Text('Kurir Di tugaskan')),
+             OutlinedButton(onPressed:()=>setShippingStatus(row,'Telah Sampai tujuan')
           ]),
           const Divider(),
           Text('Uang muka: ${money(row['proposed_down_payment'])}'),
@@ -5076,12 +5095,14 @@ class AdminCashOrdersPage extends StatefulWidget {
 }
 class _AdminCashOrdersPageState extends State<AdminCashOrdersPage>{
   late Future<List<Map<String,dynamic>>> orders;
-  static const statuses=['Di proses','Di kirim','Telah sampai tujuan'];
+static const statuses=['Di proses','Di kirim','Sedang Transit','Kurir Di tugaskan','Telah Sampai tujuan'];
   @override void initState(){super.initState();orders=_load();}
   Future<List<Map<String,dynamic>>> _load()async=>List<Map<String,dynamic>>.from(await supabase.from('cash_purchase_orders').select('*').order('created_at',ascending:false));
   Future<void> _setShipping(Map<String,dynamic> row,String value)async{
     try{
-      await supabase.from('cash_purchase_orders').update({'shipping_status':value,'updated_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
+final events=appendShippingTrackingEvent(row,value);
+      await supabase.from('cash_purchase_orders').update({'shipping_status':value,'shipping_tracking_events':events,'updated_at':DateTime.now().toIso8601String()}).eq('id',row['id']);
+      row['shipping_tracking_events']=events;
       if(mounted){setState(()=>orders=_load());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pengiriman diperbarui.')));}
     }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Status pengiriman belum berhasil diperbarui.')));}
   }
@@ -5712,16 +5733,21 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
             itemCount:rows.length,
             itemBuilder:(ctx,index){
               final r=rows[index];
-              return Card(
-                margin:const EdgeInsets.only(bottom:9),
-                child:ListTile(
-                  contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:5),
-                  leading:CircleAvatar(backgroundColor:r['request_type']=='topup'?const Color(0xFFE8F5EE):const Color(0xFFFFF3E0),child:Icon(r['request_type']=='topup'?Icons.add:Icons.south_west,color:r['request_type']=='topup'?const Color(0xFF23845B):const Color(0xFFE08A00))),
-                  title:Text((r['request_type']=='topup'?'Top Up Simpanan ':'Tarik Simpanan ')+money(r['amount']),style:const TextStyle(fontWeight:FontWeight.w700)),
-                  subtitle:Text('Tanggal: '+DateFormat('dd/MM/yyyy').format(DateTime.parse(r['created_at'].toString()).toLocal())+'\\nStatus: '+r['status'].toString()+(r['transaction_number']==null?'':'\\nNomor transaksi: '+r['transaction_number'].toString())),
-                  isThreeLine:true,onTap:()=>_showTransactionDetail(r),
-                ),
-              );
+               final isTopup=r['request_type']=='topup';
+               final rawStatus=(r['status']??'').toString().toLowerCase();
+               final failed=['expired','failed','cancelled','canceled'].contains(rawStatus);
+               final succeeded=['paid','success','verified'].contains(rawStatus);
+               final statusLabel=failed?'Gagal':succeeded?'Berhasil':(r['status']??'Menunggu').toString();
+               final dateText=DateFormat('dd/MM/yyyy').format(DateTime.parse(r['created_at'].toString()).toLocal());
+               final txNo=(r['transaction_number']??r['id']??'-').toString();
+               final amountText=money(r['amount']);
+               final topupMessage=failed?'Maaf, Topup Saldo Simpanan Sebesar $amountText gagal atau masa pembayaran telah berakhir. Silakan buat transaksi baru.':'Terima kasih, Topup Saldo Simpanan Sebesar $amountText Telah di kreditkan ke Saldo simpanan';
+               return Card(margin:const EdgeInsets.only(bottom:7),child:Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                 if(isTopup)Text(topupMessage,style:const TextStyle(fontSize:12.5,fontWeight:FontWeight.w600)) else Text('Tarik Simpanan $amountText',style:const TextStyle(fontWeight:FontWeight.w700)),
+                 const SizedBox(height:4),Text('Tanggal: $dateText   Status: $statusLabel',style:TextStyle(fontSize:11.5,color:failed?Colors.red:Colors.black54)),
+                 if(isTopup)Text('No transaksi: $txNo',style:const TextStyle(fontSize:11.5,color:Colors.black54)) else if(r['transaction_number']!=null)Text('No transaksi: $txNo',style:const TextStyle(fontSize:11.5,color:Colors.black54)),
+                 Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>_showTransactionDetail(r),style:TextButton.styleFrom(visualDensity:VisualDensity.compact,padding:const EdgeInsets.symmetric(horizontal:8,vertical:2),minimumSize:Size.zero),child:const Text('Lihat detail'))),
+               ])));
             },
           ));
         })),      ]),
