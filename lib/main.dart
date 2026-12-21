@@ -5576,7 +5576,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     final ok=await showDialog<bool>(context:context,builder:(ctx){
       if(type=='topup'){
         return Dialog(child:Padding(padding:const EdgeInsets.all(18),child:Column(mainAxisSize:MainAxisSize.min,children:[
-          Row(children:[const Expanded(child:Text('Top Up Simpanan',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800))),TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal'))]),
+          Row(children:[const Expanded(child:Text('Isi Saldo Simpanan',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800))),TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal'))]),
           TextField(controller:amount,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal (Rp)',border:OutlineInputBorder())),
           const SizedBox(height:22),
           SizedBox(width:double.infinity,height:50,child:FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Isi Sekarang'))),
