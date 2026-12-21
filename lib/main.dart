@@ -2173,8 +2173,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   int creditHpTab=0;
   final List<int> _tabHistory=[];
   void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;if(next==2)creditHpTab=0;});}
-  Future<void> _openLoanMenu() async {await showPendingMemberNotifications(context);if(!mounted)return;await showMemberEligibilityNotice(context,service:'Pinjaman');if(!mounted)return;await Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()));}
-  Future<void> _openCreditMenu() async {await showPendingMemberNotifications(context);if(!mounted)return;await showMemberEligibilityNotice(context,service:'Kredit HP');if(!mounted)return;_goTab(2);}
+  Future<void> _openLoanMenu() async {await showMemberEligibilityNotice(context,service:'Pinjaman');if(!mounted)return;await Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()));}
+  Future<void> _openCreditMenu() async {await showMemberEligibilityNotice(context,service:'Kredit HP');if(!mounted)return;_goTab(2);}
   Future<bool> _handleBack() async {
     if(_tabHistory.isNotEmpty){
       setState(()=>tab=_tabHistory.removeLast());
