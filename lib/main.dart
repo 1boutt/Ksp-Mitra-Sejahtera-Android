@@ -5742,11 +5742,11 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
               final txNumber=(r['transaction_number']??'-').toString();
               final txMessage=isTopup
                 ? (txStatus=='paid'
-                    ? 'Terima kasih, Top Up Saldo simpanan Sebesar ${money(r['amount'])} Telah di kreditkan ke Saldo simpanan\\nTanggal : $txDate  Status : Berhasil\\nNo transaksi : $txNumber'
+                    ? 'Terima kasih, Top Up Saldo simpanan Sebesar ${money(r['amount'])} Telah di kreditkan ke Saldo simpanan\nTanggal : $txDate  Status : Berhasil\nNo transaksi : $txNumber'
                     : (txStatus=='expired'||txStatus=='failed'||txStatus=='cancelled'
-                        ? 'Maaf, pengisian Saldo simpanan Sebesar ${money(r['amount'])} tidak berhasil atau telah melewati batas waktu pembayaran.\\nTanggal : $txDate  Status : Gagal\\nNo transaksi : $txNumber'
-                        : 'Pengisian Saldo simpanan Sebesar ${money(r['amount'])} sedang menunggu pembayaran.\\nTanggal : $txDate  Status : Menunggu\\nNo transaksi : $txNumber'))
-                : 'Tanggal: $txDate\\nStatus: ${r['status']}\\nNo transaksi: $txNumber';
+                        ? 'Maaf, pengisian Saldo simpanan Sebesar ${money(r['amount'])} tidak berhasil atau telah melewati batas waktu pembayaran.\nTanggal : $txDate  Status : Gagal\nNo transaksi : $txNumber'
+                        : 'Pengisian Saldo simpanan Sebesar ${money(r['amount'])} sedang menunggu pembayaran.\nTanggal : $txDate  Status : Menunggu\nNo transaksi : $txNumber'))
+                : 'Tanggal: $txDate\nStatus: ${r['status']}\nNo transaksi: $txNumber';
               return Card(
                 margin:const EdgeInsets.only(bottom:7),
                 child:ListTile(
