@@ -533,6 +533,7 @@ jobs:
           tag_name: v${{ steps.app_version.outputs.version }}
           name: Ksp Mitra Sejahtera Beta ${{ steps.app_version.outputs.build_number }} - Admin & Anggota
           body: Two separate signed KSP Android applications. Admin and Member APKs share the existing backend and persistent signing identity.
+          # Publish both flavor APKs so each installed app can self-update.
           files: |
             build/app/outputs/flutter-apk/app-admin-release.apk
             build/app/outputs/flutter-apk/app-member-release.apk
