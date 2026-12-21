@@ -6212,8 +6212,13 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
               (r['admin_note'].toString().isEmpty?'':'\\nCatatan: '+r['admin_note'].toString());
             return Card(child:ListTile(
               title:Text((r['company_name']??'Pengajuan penetapan limit pinjaman').toString()+' • '+money(r['monthly_salary'])),
-              subtitle:Text(details+'\\nSlip gaji: '+((r['salary_slip_path']??'').toString().isEmpty?'Belum tersedia':'Terlampir')),isThreeLine:true,
-              onTap:()=>openVerificationDocument(r,'salary_slip_path','Foto Slip Gaji'),
+              subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(details+'\\nSlip gaji: '+((r['salary_slip_path']??'').toString().isEmpty?'Belum tersedia':'Terlampir')),
+                Wrap(spacing:4,children:[
+                  TextButton.icon(onPressed:()=>openVerificationDocument(r,'salary_slip_path','Foto Slip Gaji'),icon:const Icon(Icons.receipt_long_outlined,size:16),label:const Text('Slip Gaji')),
+                  TextButton.icon(onPressed:()=>openVerificationDocument(r,'business_document_path','Foto ID Card / Usaha'),icon:const Icon(Icons.badge_outlined,size:16),label:const Text('ID Card / Usaha')),
+                ]),
+              ]),
               trailing:r['status']=='submitted'||r['status']=='reviewing'
                 ?PopupMenuButton<String>(onSelected:(v)=>_loanReview(r,v),itemBuilder:(_)=>const[
                   PopupMenuItem(value:'reviewing',child:Text('Dalam Review')),
