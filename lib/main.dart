@@ -5511,7 +5511,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:Text(isTopup?'Detail Isi Saldo Simpanan':'Detail Tarik Simpanan'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('Nominal: '+money(r['amount'])),Text('Status: '+r['status'].toString()),
+        Text('Nominal: '+money(r['amount'])),Text('Status: '+(['expired','failed','cancelled'].contains(status)?'Gagal':status=='paid'?'Berhasil':r['status'].toString())),
         Text('Tanggal: '+DateFormat('dd/MM/yyyy HH:mm').format(DateTime.parse(r['created_at'].toString()).toLocal())),
         if(r['transaction_number']!=null)Text('Nomor transaksi: '+r['transaction_number'].toString()),
         if(r['payment_channel']!=null)Text('Metode: '+r['payment_channel'].toString()),
