@@ -2977,7 +2977,8 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
     final subs=List<Map<String,dynamic>>.from(await supabase.from('down_payment_submissions').select('application_id,status,payment_method,created_at').inFilter('application_id',ids));
     List<Map<String,dynamic>> doku=[];try{doku=List<Map<String,dynamic>>.from(await supabase.from('doku_payment_transactions').select('application_id,status,transaction_type').eq('customer_id',uid).eq('transaction_type','down_payment').inFilter('application_id',ids));}catch(_){}
     List<Map<String,dynamic>> refunds=[];try{refunds=List<Map<String,dynamic>>.from(await supabase.from('refund_requests').select('*').eq('order_type','credit').inFilter('order_id',ids));}catch(_){}
-    for(final r in rows){r['products']=pmap[r['product_id'].toString()];r['down_payment_submissions']=subs.where((x)=>x['application_id'].toString()==r['id'].toString()).toList();r['doku_payment_transactions']=doku.where((x)=>x['application_id'].toString()==r['id'].toString()).toList();final matches=refunds.where((x)=>x['order_id'].toString()==r['id'].toString()).toList();r['refund_request']=matches.isEmpty?null:matches.first;}
+    List<Map<String,dynamic>> shippingEvents=[];try{shippingEvents=List<Map<String,dynamic>>.from(await supabase.from('credit_application_shipping_events').select('application_id,status,occurred_at').inFilter('application_id',ids).order('occurred_at',ascending:true));}catch(error){debugPrint('Shipping timeline is not available yet: $error');}
+    for(final r in rows){r['products']=pmap[r['product_id'].toString()];r['shipping_events']=shippingEvents.where((x)=>x['application_id'].toString()==r['id'].toString()).toList();r['down_payment_submissions']=subs.where((x)=>x['application_id'].toString()==r['id'].toString()).toList();r['doku_payment_transactions']=doku.where((x)=>x['application_id'].toString()==r['id'].toString()).toList();final matches=refunds.where((x)=>x['order_id'].toString()==r['id'].toString()).toList();r['refund_request']=matches.isEmpty?null:matches.first;}
     return rows;
   }
   bool _paid(Map<String,dynamic> r){final subs=List<Map<String,dynamic>>.from(r['down_payment_submissions']??[]),doku=List<Map<String,dynamic>>.from(r['doku_payment_transactions']??[]);return subs.any((x)=>x['status']=='verified')||doku.any((x)=>x['status']=='paid');}
@@ -2989,11 +2990,24 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
       const SizedBox(height:8),Row(children:[Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:!paid?Colors.orange.shade50:status=='Dikirim'?Colors.green.shade50:Colors.blue.shade50,borderRadius:BorderRadius.circular(20)),child:Text(status,style:TextStyle(fontWeight:FontWeight.bold,color:!paid?Colors.orange.shade800:status=='Dikirim'?Colors.green.shade800:Colors.blue.shade800))),const Spacer(),Text(money(r['proposed_down_payment']),style:const TextStyle(fontWeight:FontWeight.bold))]),
       const SizedBox(height:6),Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}'),
       if(paid)Text('Status pengiriman: $shipping')else const Text('Menunggu pembayaran uang muka. Status berubah otomatis setelah pembayaran terkonfirmasi.',style:TextStyle(color:Colors.black54,fontSize:12)),
-      const SizedBox(height:6),Text('Tenor: ${r['tenor_months']} bulan • Kurir: ${r['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontSize:12,color:Colors.black54)),
+      const SizedBox(height:6),InkWell(onTap:()=>_showShippingTimeline(r),borderRadius:BorderRadius.circular(8),child:Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[Expanded(child:Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'} • Pengiriman: $shipping',style:const TextStyle(fontSize:12,color:Color(0xFF145DA0),fontWeight:FontWeight.w700))),const Icon(Icons.chevron_right,size:18,color:Color(0xFF145DA0))]))),
+      Text('Tenor: ${r['tenor_months']} bulan',style:const TextStyle(fontSize:12,color:Colors.black54)),
       if(r['refund_request'] is Map) Padding(padding:const EdgeInsets.only(top:10),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0)))),
       if(paid && shipping=='Di proses' && r['refund_request']==null) Padding(padding:const EdgeInsets.only(top:10),child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'credit',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=loadOrders());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
     ])));
   }
+  Future<void> _showShippingTimeline(Map<String,dynamic> order) async {
+    final events=List<Map<String,dynamic>>.from(order['shipping_events']??[]);
+    await showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(ctx)=>SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(18,18,18,26),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      const Text('Rincian & Alur Pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
+      const SizedBox(height:8),Text('Kurir : ${order['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontWeight:FontWeight.w700)),
+      const Divider(),
+      if(events.isEmpty)ListTile(leading:const Icon(Icons.local_shipping_outlined),title:Text((order['shipping_status']??'Di proses').toString()),subtitle:const Text('Belum ada pembaruan waktu dari Admin.')),
+      ...events.map((e)=>ListTile(dense:true,contentPadding:EdgeInsets.zero,leading:const Icon(Icons.check_circle_outline,color:Color(0xFF23845B)),title:Text((e['status']??'-').toString(),style:const TextStyle(fontWeight:FontWeight.w700)),subtitle:Text(DateFormat('dd/MM/yyyy HH:mm').format(DateTime.parse(e['occurred_at'].toString()).toLocal())))),
+      const SizedBox(height:8),FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup')),
+    ]))));
+  }
+
   Widget _refundHistoryTab(List<Map<String,dynamic>> rows){
     final items=rows.where((r)=>r['refund_request'] is Map).toList();
     if(items.isEmpty)return const Center(child:Text('Belum ada pengajuan pembatalan atau refund.'));
@@ -4308,7 +4322,10 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   }
   Future<void> setShippingStatus(Map<String,dynamic> row, String status) async {
     try {
+      final confirmedAt=DateTime.now().toIso8601String();
       await supabase.from('credit_applications').update({'shipping_status':status}).eq('id',row['id']);
+      await supabase.from('credit_application_shipping_events').insert({'application_id':row['id'],'status':status,'occurred_at':confirmedAt,'created_by':supabase.auth.currentUser!.id});
+      await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'application_id':row['id'],'title':'Pembaruan pengiriman pesanan','message':'Status pengiriman pesanan ${row['order_number']??''} diperbarui menjadi $status.','notification_type':'shipping'});
       row['shipping_status']=status;
       if(mounted){setState(()=>applications=loadApplications());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Status pengiriman diperbarui: $status')));}
     } catch (_) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal memperbarui status pengiriman.'))); }
@@ -4418,7 +4435,9 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           Wrap(spacing:6,runSpacing:6,children:[
             OutlinedButton(onPressed:()=>setShippingStatus(row,'Di proses'),child:const Text('Di proses')),
             OutlinedButton(onPressed:()=>setShippingStatus(row,'Di kirim'),child:const Text('Di kirim')),
-            OutlinedButton(onPressed:()=>setShippingStatus(row,'Telah sampai tujuan'),child:const Text('Telah sampai tujuan')),
+            OutlinedButton(onPressed:()=>setShippingStatus(row,'Sedang Transit'),child:const Text('Sedang Transit')),
+            OutlinedButton(onPressed:()=>setShippingStatus(row,'Kurir Di tugaskan'),child:const Text('Kurir Di tugaskan')),
+            OutlinedButton(onPressed:()=>setShippingStatus(row,'Telah Sampai tujuan'),child:const Text('Telah Sampai tujuan')),
           ]),
           const Divider(),
           Text('Uang muka: ${money(row['proposed_down_payment'])}'),
