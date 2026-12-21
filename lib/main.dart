@@ -5821,11 +5821,11 @@ class _CashLoanPageState extends State<CashLoanPage>{
         ])),
         Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,0,16,16),children:[
           Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-            const Text('Foto Slip Gaji',style:TextStyle(fontWeight:FontWeight.w800)),
+            const Text('Foto Slip Gaji/NIB',style:TextStyle(fontWeight:FontWeight.w800)),
             const SizedBox(height:9),
             Container(height:150,decoration:BoxDecoration(color:const Color(0xFFF4F7FA),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFD7E0E8))),child:salarySlip==null?Center(child:Icon(Icons.receipt_long_outlined,size:48,color:Colors.blueGrey.shade300)):ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.file(File(salarySlip!.path),fit:BoxFit.contain))),
             const SizedBox(height:9),
-            OutlinedButton.icon(onPressed:()async{final photo=await pickApplicationPhoto(ctx);if(photo!=null)setDialog(()=>salarySlip=photo);},icon:const Icon(Icons.add_a_photo_outlined),label:const Text('Foto slip Gaji')),
+            OutlinedButton.icon(onPressed:()async{final photo=await pickApplicationPhoto(ctx);if(photo!=null)setDialog(()=>salarySlip=photo);},icon:const Icon(Icons.add_a_photo_outlined),label:const Text('Foto Slip Gaji/NIB')),
           ]))),
           const SizedBox(height:10),
           Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
