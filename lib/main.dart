@@ -855,7 +855,7 @@ class KspMitraSejahteraUpdateService {
         'prerelease': true,
         'assets': [
           {
-            'name': 'app-release.apk',
+            'name': isAdminApp ? 'app-admin-release.apk' : 'app-member-release.apk',
             'browser_download_url':
                 'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases/download/$encodedTag/app-release.apk',
           },
@@ -1012,7 +1012,15 @@ class KspMitraSejahteraUpdateService {
       await prefs.remove('ksp_update_permission_prompt_at');
       debugPrint('Ksp updater: installer Android dibuka untuk build $downloadBuild; menunggu konfirmasi versi terpasang.');
     } else {
-      debugPrint('Ksp updater: Android gagal membuka installer untuk unduhan $downloadId.');
+      debugPrint('Ksp updater: Android gagal membuka installer untuk unduhan $downloadId; status akan dibersihkan agar unduhan dapat dicoba kembali.');
+      await clearSavedDownload();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('APK selesai diunduh, tetapi pemasang Android tidak dapat dibuka. Silakan tekan Update Sekarang untuk mencoba kembali.'),
+          duration: Duration(seconds: 8),
+        ));
+      }
+      return false;
     }
     return true;
   }
