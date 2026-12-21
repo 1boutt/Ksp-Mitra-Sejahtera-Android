@@ -3788,7 +3788,7 @@ class _ApplyPageState extends State<ApplyPage>{
   int dpPercent=25;
   final note=TextEditingController();
   final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
-  int tenor=12;String? shippingMethod;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
+  int tenor=12;String? shippingMethod;bool busy=false,agreedTerms=false,shippingInsurance=false,calculatingShipping=false;int shippingCalculationToken=0;String? error;
   static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
   List<int> get tenors=>const [3,6,9,12,18,24];
   double get cash=>((widget.product['selected_variant'] is Map?widget.product['selected_variant']['cash_price']:widget.product['cash_price']) as num).toDouble();
@@ -3809,6 +3809,7 @@ class _ApplyPageState extends State<ApplyPage>{
     }
     if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
     if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
+    if(calculatingShipping){setState(()=>error='Tunggu perhitungan ongkos kirim selesai.');return;}
     if(!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
     if(dpPercent<1||dpPercent>100){setState(()=>error='Uang muka harus antara 1 sampai 100 persen.');return;}
     if([shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal].any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh alamat pengiriman.');return;}
@@ -3847,8 +3848,8 @@ class _ApplyPageState extends State<ApplyPage>{
     const SizedBox(height:8),Text('Nominal uang muka ($dpPercent%): '+money(down)),Text('Sisa pokok: '+money(principal)),
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
-     _simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy,(v)=>setState(()=>shippingMethod=v)),
-    if(shippingMethod!=null)const Padding(padding:EdgeInsets.only(top:6),child:Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
+     _simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy,(v) async {if(v==null)return;final token=++shippingCalculationToken;setState(()=>{shippingMethod=v;calculatingShipping=true;});await Future.delayed(const Duration(milliseconds:2500));if(mounted&&token==shippingCalculationToken)setState(()=>calculatingShipping=false);}),
+    if(shippingMethod!=null)Padding(padding:const EdgeInsets.only(top:6),child:calculatingShipping?const Row(children:[SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)),SizedBox(width:8),Expanded(child:Text('Sedang menghitung Ongkos Kirim jasa pengiriman',style:TextStyle(fontSize:12,color:Colors.black54)))]):const Text('Selamat ! Pengiriman ini gratis ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     const SizedBox(height:12),
     CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')), 
     const SizedBox(height:10),
