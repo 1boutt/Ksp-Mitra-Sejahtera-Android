@@ -2515,9 +2515,6 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
       phone=(p['phone']??'').toString();
       existing=await supabase.from('customer_verifications').select().eq('customer_id',uid).maybeSingle();
       final old=existing;
-    final addressValues=[residentialStreet,residentialRtRw,residentialKelurahan,residentialKecamatan,residentialCity,residentialPostal].map((c)=>c.text.trim()).toList();
-    if(addressValues.any((v)=>v.isNotEmpty)&&addressValues.any((v)=>v.isEmpty)){setState(()=>error='Lengkapi seluruh kolom alamat atau kosongkan semuanya.');return;}
-    final residentialAddress=addressValues.every((v)=>v.isEmpty)?'':['Nama jalan dan Nomor: ${addressValues[0]}','RT/RW: ${addressValues[1]}','Kelurahan: ${addressValues[2]}','Kecamatan: ${addressValues[3]}','Kota: ${addressValues[4]}','Kode Pos: ${addressValues[5]}'].join(' | ');
       final status=(old?['status']??'').toString();
       locked=old!=null&&status!='rejected';
       if(old!=null){
@@ -2553,6 +2550,9 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
       return;
     }
     final old=existing;
+    final addressValues=[residentialStreet,residentialRtRw,residentialKelurahan,residentialKecamatan,residentialCity,residentialPostal].map((c)=>c.text.trim()).toList();
+    final addressLabels=['Nama jalan dan Nomor','RT/RW','Kelurahan','Kecamatan','Kota','Kode Pos'];
+    final residentialAddress=addressValues.every((v)=>v.isEmpty)?(old?['residential_address']??'').toString():[for(var i=0;i<addressValues.length;i++)if(addressValues[i].isNotEmpty)'${addressLabels[i]}: ${addressValues[i]}'].join(' | ');
     final oldKtp=(old?['ktp_path']??'').toString();
     final oldSelfie=(old?['selfie_path']??'').toString();
     if((ktp==null&&oldKtp.isEmpty)||(selfie==null&&oldSelfie.isEmpty)){
@@ -3820,7 +3820,7 @@ class _ApplyPageState extends State<ApplyPage>{
     _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
 _simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy||shippingCalculating,(v)async{if(v==null)return;setState(()=>shippingCalculating=true);await Future.delayed(const Duration(milliseconds:2500));if(!mounted)return;setState(()=>{shippingMethod=v,shippingCalculating=false});}),
 if(shippingCalculating)const Padding(padding:EdgeInsets.only(top:8),child:Row(children:[SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)),SizedBox(width:9),Expanded(child:Text('Sedang menghitung Ongkos Kirim jasa pengiriman',style:TextStyle(fontSize:12,color:Color(0xFF145DA0))))])),
-     if(shippingMethod!=null&&!shippingCalculating)const Padding(padding:EdgeInsets.only(top:6),child:Text('Selamat ! Pengiriman ini gratis ongkir'
+     if(shippingMethod!=null&&!shippingCalculating)const Padding(padding:EdgeInsets.only(top:6),child:Text('Selamat ! Pengiriman ini gratis ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     const SizedBox(height:12),
     CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')), 
     const SizedBox(height:10),
@@ -5501,7 +5501,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:Text(isTopup?'Detail Top Up Simpanan':'Detail Tarik Simpanan'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('Nominal: '+money(r['amount'])),Text('Status: '+r['status'].toString()),
+Text('Status: '+(['expired','failed','cancelled','canceled'].contains((r['status']??'').toString().toLowerCase())?'Gagal':['paid','success','verified'].contains((r['status']??'').toString().toLowerCase())?'Berhasil':r['status'].toString())),
         Text('Tanggal: '+DateFormat('dd/MM/yyyy HH:mm').format(DateTime.parse(r['created_at'].toString()).toLocal())),
         if(r['transaction_number']!=null)Text('Nomor transaksi: '+r['transaction_number'].toString()),
         if(r['payment_channel']!=null)Text('Metode: '+r['payment_channel'].toString()),
@@ -6175,7 +6175,8 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
               '\\nStatus: '+r['status'].toString()+
               (r['admin_note'].toString().isEmpty?'':'\\nCatatan: '+r['admin_note'].toString());
             return Card(child:ListTile(
-              title:Text((r['company_name']??'Pengajuan penetapan limit pinjaman').toString()+' • '+money(r['monthly_salary'])),
+leading:IconButton(tooltip:'Lihat Foto ID card / Usaha',onPressed:()=>openVerificationDocument(r,'company_id_card_path','Foto ID card / Usaha'),icon:const Icon(Icons.badge_outlined)),
+               title:Text((r['company_name']??'Pengajuan penetapan limit pinjaman').toString()+' • '+money(r['monthly_salary'])),
               subtitle:Text(details+'\\nSlip gaji: '+((r['salary_slip_path']??'').toString().isEmpty?'Belum tersedia':'Terlampir')),isThreeLine:true,
               onTap:()=>openVerificationDocument(r,'salary_slip_path','Foto Slip Gaji'),
               trailing:r['status']=='submitted'||r['status']=='reviewing'
