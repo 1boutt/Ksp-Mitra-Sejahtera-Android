@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main, split-apk-preserve-beta170, member-improvements-beta172]
+  pull_request:
+    branches: [main]
 
 concurrency:
   group: ksp-android-release-${{ github.ref }}
