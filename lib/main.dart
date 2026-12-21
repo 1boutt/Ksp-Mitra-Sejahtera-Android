@@ -4298,10 +4298,10 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   }
   Future<void> setShippingStatus(Map<String,dynamic> row, String status) async {
     try {
-      final confirmedAt=DateTime.now().toIso8601String();
+      final confirmedAt=DateTime.now().toUtc().toIso8601String();
       await supabase.from('credit_applications').update({'shipping_status':status}).eq('id',row['id']);
       await supabase.from('credit_application_shipping_events').insert({'application_id':row['id'],'status':status,'occurred_at':confirmedAt,'created_by':supabase.auth.currentUser!.id});
-      await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'application_id':row['id'],'title':'Pembaruan pengiriman pesanan','message':'Status pengiriman pesanan ${row['order_number']??''} diperbarui menjadi $status.','notification_type':'shipping'});
+      try{await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'application_id':row['id'],'title':'Pembaruan pengiriman pesanan','message':'Status pengiriman pesanan ${row['order_number']??''} diperbarui menjadi $status.','notification_type':'shipping'});}catch(error){debugPrint('Shipping notification could not be sent: $error');}
       row['shipping_status']=status;
       if(mounted){setState(()=>applications=loadApplications());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Status pengiriman diperbarui: $status')));}
     } catch (_) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal memperbarui status pengiriman.'))); }
