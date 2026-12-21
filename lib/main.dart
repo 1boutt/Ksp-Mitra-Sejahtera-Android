@@ -1273,7 +1273,9 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
         if (mounted) KspMitraSejahteraUpdateService.checkAndPrompt(context);
       });
       _updatePeriodicTimer?.cancel();
-      _updatePeriodicTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      // Poll DownloadManager frequently so a completed APK is handed to
+      // Android Package Installer without waiting for the next manual reopen.
+      _updatePeriodicTimer = Timer.periodic(const Duration(seconds: 5), (_) {
         if (mounted) KspMitraSejahteraUpdateService.checkAndPrompt(context);
       });
       if (mounted) await _requestFirstInstallPermissions();
