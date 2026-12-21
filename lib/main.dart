@@ -2333,10 +2333,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     final approved=status=='approved', rejected=status=='rejected';
     return ListView(padding:const EdgeInsets.all(18),children:[
       Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[Icon(approved?Icons.verified:rejected?Icons.error_outline:Icons.hourglass_top,color:approved?Colors.green:rejected?Colors.red:Colors.orange,size:48),const SizedBox(height:8),Text(approved?'Selamat verifikasi Anggota anda telah berhasil kini anda dapat Melakukan transaksi.':rejected?'Data perlu diperbaiki':'Pengajuan sedang diverifikasi',style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold),textAlign:TextAlign.center),const SizedBox(height:8),Text(approved?'Kini anda dapat mengakses layanan kami.':(row['admin_note']??'Data Anda sedang dalam pemeriksaan.').toString(),textAlign:TextAlign.center)]))),
-      ListTile(title:const Text('Nama lengkap'),subtitle:Text(row['full_name'].toString())),
-      ListTile(title:const Text('NIK KTP'),subtitle:Text((row['nik_ktp']??'-').toString())),
-      ListTile(title:const Text('Nomor HP'),subtitle:Text(row['phone'].toString())),
-      ListTile(title:const Text('Status'),subtitle:Text(status.toUpperCase())),
+      if(!approved)ListTile(title:const Text('Status'),subtitle:Text(status.toUpperCase())),
+      if(approved)const Center(child:Padding(padding:EdgeInsets.symmetric(vertical:12),child:Column(children:[Icon(Icons.verified_rounded,color:Colors.green,size:38),SizedBox(height:6),Text('Data berhasil diverifikasi',style:TextStyle(fontWeight:FontWeight.w700,color:Colors.green))]))),
       FutureBuilder<Map<String,dynamic>?>(future:approvedApplication,builder:(context,appSnap){
         if(appSnap.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.all(12),child:Center(child:CircularProgressIndicator()));
         final app=appSnap.data; final submissions=List<Map<String,dynamic>>.from(app?['down_payment_submissions']??[]); final paymentSubmitted=submissions.isNotEmpty;
@@ -3800,6 +3798,7 @@ class _ApplyPageState extends State<ApplyPage>{
       return;
     }
     if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
+    if([shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal].any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh alamat pengiriman terlebih dahulu.');return;}
     if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
     if(calculatingShipping){setState(()=>error='Tunggu perhitungan ongkos kirim selesai.');return;}
     if(!shippingInsurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
@@ -3840,7 +3839,7 @@ class _ApplyPageState extends State<ApplyPage>{
     const SizedBox(height:8),Text('Nominal uang muka ($dpPercent%): '+money(down)),Text('Sisa pokok: '+money(principal)),
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
-     _simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy,(v) async {final token=++shippingCalculationToken;setState(() { shippingMethod=v; calculatingShipping=true; });await Future.delayed(const Duration(milliseconds:2500));if(mounted&&token==shippingCalculationToken)setState(()=>calculatingShipping=false);}),
+     _simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy,(v) async {final token=++shippingCalculationToken;setState(() { shippingMethod=v; calculatingShipping=true; });await Future.delayed(const Duration(milliseconds:5500));if(mounted&&token==shippingCalculationToken)setState(()=>calculatingShipping=false);}),
     if(shippingMethod!=null)Padding(padding:const EdgeInsets.only(top:6),child:calculatingShipping?const Row(children:[SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)),SizedBox(width:8),Expanded(child:Text('Sedang menghitung Ongkos Kirim jasa pengiriman',style:TextStyle(fontSize:12,color:Colors.black54)))]):const Text('Selamat ! Pengiriman ini gratis ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     const SizedBox(height:12),
     CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')), 
@@ -5455,6 +5454,8 @@ class _MemberCardPageState extends State<MemberCardPage> {
               Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 const Row(children:[Icon(Icons.badge_rounded,color:Color(0xFFFFC857),size:29),SizedBox(width:9),Expanded(child:Text('KSP MITRA SEJAHTERA',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:Colors.white,fontSize:13,fontWeight:FontWeight.w900,letterSpacing:.7)))]),
                 const Spacer(),
+                const Row(children:[Icon(Icons.verified_rounded,color:Color(0xFF65D6A5),size:14),SizedBox(width:5),Text('Terverifikasi',style:TextStyle(color:Color(0xFF65D6A5),fontSize:10,fontWeight:FontWeight.w800))]),
+                const SizedBox(height:4),
                 const Text('KARTU ANGGOTA',style:TextStyle(color:Color(0xFFFFC857),fontSize:10,fontWeight:FontWeight.w800,letterSpacing:1.2)),
                 const SizedBox(height:6),
                 Text((row['full_name']??'-').toString(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.bold)),
