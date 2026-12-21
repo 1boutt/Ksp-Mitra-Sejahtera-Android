@@ -1055,25 +1055,28 @@ class KspMitraSejahteraUpdateService {
       return true;
     }
 
+    // Persist the downloaded build before opening Android's installer. If the
+    // installer activity cannot be launched, keep the completed download and
+    // resume it from the dedicated "Lanjutkan pemasangan" flow instead of
+    // showing the release prompt and downloading the same APK again.
+    await prefs.setInt('ksp_update_install_build', downloadBuild);
     final launched = await _installerChannel.invokeMethod<bool>(
       'installDownloadedApk',
       {'id': downloadId},
     ) ?? false;
     if (launched) {
-      await prefs.setInt('ksp_update_install_build', downloadBuild);
       await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
       await prefs.remove('ksp_update_permission_prompt_at');
       debugPrint('Ksp updater: installer Android dibuka untuk build $downloadBuild; menunggu konfirmasi versi terpasang.');
     } else {
-      debugPrint('Ksp updater: Android gagal membuka installer untuk unduhan $downloadId; status akan dibersihkan agar unduhan dapat dicoba kembali.');
-      await clearSavedDownload();
+      await prefs.remove('ksp_update_install_requested_at');
+      debugPrint('Ksp updater: installer belum dapat dibuka untuk unduhan $downloadId; unduhan dipertahankan untuk percobaan pemasangan ulang.');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('APK selesai diunduh, tetapi pemasang Android tidak dapat dibuka. Silakan tekan Update Sekarang untuk mencoba kembali.'),
+          content: Text('APK sudah selesai diunduh dan tersimpan. Pemasangan akan dicoba kembali melalui tombol Lanjutkan pemasangan.'),
           duration: Duration(seconds: 8),
         ));
       }
-      return false;
     }
     return true;
   }
