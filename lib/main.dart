@@ -5507,7 +5507,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     final status=(r['status']??'').toString().toLowerCase();
     final canReopen=isTopup&&(status=='pending'||status=='creating');
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:Text(isTopup?'Detail Top Up Simpanan':'Detail Tarik Simpanan'),
+      title:Text(isTopup?'Detail Isi Saldo Simpanan':'Detail Tarik Simpanan'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('Nominal: '+money(r['amount'])),Text('Status: '+r['status'].toString()),
         Text('Tanggal: '+DateFormat('dd/MM/yyyy HH:mm').format(DateTime.parse(r['created_at'].toString()).toLocal())),
@@ -5741,14 +5741,26 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
             itemCount:rows.length,
             itemBuilder:(ctx,index){
               final r=rows[index];
+              final isTopup=r['request_type']=='topup';
+              final txStatus=(r['status']??'').toString().toLowerCase();
+              final txDate=DateFormat('dd/MM/yyyy').format(DateTime.parse(r['created_at'].toString()).toLocal());
+              final txNumber=(r['transaction_number']??'-').toString();
+              final txMessage=isTopup
+                ? (txStatus=='paid'
+                    ? 'Terima kasih, Top Up Saldo simpanan Sebesar ${money(r['amount'])} Telah di kreditkan ke Saldo simpanan\\nTanggal : $txDate  Status : Berhasil\\nNo transaksi : $txNumber'
+                    : (txStatus=='expired'||txStatus=='failed'||txStatus=='cancelled'
+                        ? 'Maaf, pengisian Saldo simpanan Sebesar ${money(r['amount'])} tidak berhasil atau telah melewati batas waktu pembayaran.\\nTanggal : $txDate  Status : Gagal\\nNo transaksi : $txNumber'
+                        : 'Pengisian Saldo simpanan Sebesar ${money(r['amount'])} sedang menunggu pembayaran.\\nTanggal : $txDate  Status : Menunggu\\nNo transaksi : $txNumber'))
+                : 'Tanggal: $txDate\\nStatus: ${r['status']}\\nNo transaksi: $txNumber';
               return Card(
-                margin:const EdgeInsets.only(bottom:9),
+                margin:const EdgeInsets.only(bottom:7),
                 child:ListTile(
-                  contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:5),
-                  leading:CircleAvatar(backgroundColor:r['request_type']=='topup'?const Color(0xFFE8F5EE):const Color(0xFFFFF3E0),child:Icon(r['request_type']=='topup'?Icons.add:Icons.south_west,color:r['request_type']=='topup'?const Color(0xFF23845B):const Color(0xFFE08A00))),
-                  title:Text((r['request_type']=='topup'?'Isi Saldo Simpanan ':'Tarik Simpanan ')+money(r['amount']),style:const TextStyle(fontWeight:FontWeight.w700)),
-                  subtitle:Text('Tanggal: '+DateFormat('dd/MM/yyyy').format(DateTime.parse(r['created_at'].toString()).toLocal())+'\\nStatus: '+r['status'].toString()+(r['transaction_number']==null?'':'\\nNomor transaksi: '+r['transaction_number'].toString())),
-                  isThreeLine:true,onTap:()=>_showTransactionDetail(r),
+                  dense:true, contentPadding:const EdgeInsets.symmetric(horizontal:12,vertical:1),
+                  leading:CircleAvatar(radius:18,backgroundColor:isTopup?const Color(0xFFE8F5EE):const Color(0xFFFFF3E0),child:Icon(isTopup?Icons.add:Icons.south_west,size:19,color:isTopup?const Color(0xFF23845B):const Color(0xFFE08A00))),
+                  title:Text(isTopup?'Isi Saldo Simpanan':'Tarik Simpanan',style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
+                  subtitle:Text(txMessage,style:const TextStyle(fontSize:11.5,height:1.25)),
+                  trailing:TextButton(onPressed:()=>_showTransactionDetail(r),child:const Text('Lihat detail',style:TextStyle(fontSize:11))),
+                  onTap:()=>_showTransactionDetail(r),
                 ),
               );
             },
@@ -5804,7 +5816,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
       return;
     }
     final salary=TextEditingController(),company=TextEditingController(),street=TextEditingController(),rt=TextEditingController(),kel=TextEditingController(),kec=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
-    XFile? salarySlip;
+    XFile? salarySlip,businessIdCard;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>Dialog(
       insetPadding:const EdgeInsets.symmetric(horizontal:12,vertical:24),
       child:SizedBox(width:MediaQuery.sizeOf(ctx).width,height:MediaQuery.sizeOf(ctx).height*0.88,child:Column(children:[
@@ -5820,8 +5832,16 @@ class _CashLoanPageState extends State<CashLoanPage>{
             const SizedBox(height:9),
             OutlinedButton.icon(onPressed:()async{final photo=await pickApplicationPhoto(ctx);if(photo!=null)setDialog(()=>salarySlip=photo);},icon:const Icon(Icons.add_a_photo_outlined),label:const Text('Foto slip Gaji')),
           ]))),
+          const SizedBox(height:10),
+          Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            const Text('Foto ID Card / Usaha',style:TextStyle(fontWeight:FontWeight.w800)),
+            const SizedBox(height:9),
+            Container(height:130,decoration:BoxDecoration(color:const Color(0xFFF4F7FA),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFD7E0E8))),child:businessIdCard==null?Center(child:Icon(Icons.badge_outlined,size:44,color:Colors.blueGrey.shade300)):ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.file(File(businessIdCard!.path),fit:BoxFit.contain))),
+            const SizedBox(height:9),
+            OutlinedButton.icon(onPressed:()async{final photo=await pickApplicationPhoto(ctx);if(photo!=null)setDialog(()=>businessIdCard=photo);},icon:const Icon(Icons.add_a_photo_outlined),label:const Text('Foto ID Card / Usaha')),
+          ]))),
           const SizedBox(height:12),
-          TextField(controller:salary,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal gaji (Rp)',border:OutlineInputBorder())),
+          TextField(controller:salary,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal gaji/Mutasi Rekening (Rp)',border:OutlineInputBorder())),
           const SizedBox(height:12),
           TextField(controller:company,decoration:const InputDecoration(labelText:'Nama perusahaan / usaha',border:OutlineInputBorder())),
           const SizedBox(height:12),
@@ -5841,8 +5861,8 @@ class _CashLoanPageState extends State<CashLoanPage>{
           const SizedBox(height:18),
           SizedBox(width:double.infinity,height:50,child:FilledButton(onPressed:(){
             final amount=double.tryParse(salary.text.replaceAll(RegExp(r'[^0-9]'),''));
-            if(salarySlip==null||amount==null||amount<=0||company.text.trim().isEmpty||street.text.trim().isEmpty||rt.text.trim().isEmpty||kel.text.trim().isEmpty||kec.text.trim().isEmpty||city.text.trim().isEmpty||postal.text.trim().isEmpty){
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Foto slip gaji dan seluruh data wajib dilengkapi.')));
+            if(salarySlip==null||businessIdCard==null||amount==null||amount<=0||company.text.trim().isEmpty||street.text.trim().isEmpty||rt.text.trim().isEmpty||kel.text.trim().isEmpty||kec.text.trim().isEmpty||city.text.trim().isEmpty||postal.text.trim().isEmpty){
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Foto Slip Gaji, Foto ID Card / Usaha, dan seluruh data wajib dilengkapi.')));
               return;
             }
             Navigator.pop(ctx,true);
@@ -5857,9 +5877,11 @@ class _CashLoanPageState extends State<CashLoanPage>{
         final stamp=DateTime.now().millisecondsSinceEpoch.toString();
         final slipPath='$uid/cash_loan_salary_slip_$stamp.jpg';
         await supabase.storage.from('private-documents').upload(slipPath,File(salarySlip!.path),fileOptions:const FileOptions(contentType:'image/jpeg'));
+        final businessDocPath='$uid/cash_loan_business_document_$stamp.jpg';
+        await supabase.storage.from('private-documents').upload(businessDocPath,File(businessIdCard!.path),fileOptions:const FileOptions(contentType:'image/jpeg'));
         await supabase.from('cash_loan_applications').insert({
           'customer_id':uid,'purpose':'Pengajuan penetapan limit pinjaman',
-          'monthly_salary':amount,'salary_slip_path':slipPath,
+          'monthly_salary':amount,'salary_slip_path':slipPath,'business_document_path':businessDocPath,
           'company_name':company.text.trim(),'company_street':street.text.trim(),
           'company_rt_rw':rt.text.trim(),'company_kelurahan':kel.text.trim(),
           'company_kecamatan':kec.text.trim(),'company_city':city.text.trim(),
