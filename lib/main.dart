@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+168
+// Ksp Mitra Sejahtera release 1.0.0+169
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -376,6 +376,36 @@ Future<bool> requireApprovedMember(BuildContext context,{String action='melanjut
     actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Nanti')),FilledButton(onPressed:(){Navigator.pop(dialogContext);Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage()));},child:const Text('Verifikasi Sekarang'))],
   ));
   return false;
+}
+
+
+
+Future<void> showPendingMemberNotifications(BuildContext context) async {
+  final uid=supabase.auth.currentUser?.id;
+  if(uid==null||!context.mounted)return;
+  try{
+    final rows=List<Map<String,dynamic>>.from(await supabase.from('customer_notifications').select('id,title,message,read_at').eq('customer_id',uid).isFilter('read_at',null).order('created_at',ascending:true).limit(20));
+    for(final row in rows){
+      if(!context.mounted)break;
+      final title=(row['title']??'Pemberitahuan Ksp Mitra Sejahtera').toString().replaceAll(RegExp(r'\badmin\b',caseSensitive:false),'petugas');
+      final message=(row['message']??'Ada pembaruan untuk akun Anda.').toString().replaceAll(RegExp(r'\badmin\b',caseSensitive:false),'petugas');
+      await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:Text(title),content:Text(message),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('OK'))]));
+      try{await supabase.from('customer_notifications').update({'read_at':DateTime.now().toIso8601String()}).eq('id',row['id']).eq('customer_id',uid);}catch(error){debugPrint('Member notification read state update failed: $error');}
+    }
+  }catch(error){debugPrint('Pending member notifications could not be loaded: $error');}
+}
+
+Future<void> showMemberEligibilityNotice(BuildContext context,{required String service}) async {
+  final uid=supabase.auth.currentUser?.id;
+  if(uid==null||!context.mounted)return;
+  var verified=false,qualifying=false;
+  try{final row=await supabase.from('customer_verifications').select('status').eq('customer_id',uid).maybeSingle();verified=row?['status']=='approved';}catch(error){debugPrint('Member eligibility verification check failed: $error');}
+  try{qualifying=await _memberHasQualifyingTransaction(uid);}catch(error){debugPrint('Member qualifying transaction check failed: $error');}
+  if(verified&&qualifying)return;
+  if(!context.mounted)return;
+  final detail=service=='Pinjaman'?'pengajuan pinjaman':'pengajuan kredit HP';
+  final message=!verified&&!qualifying?'Untuk mengakses $detail, lengkapi verifikasi data anggota dan lakukan transaksi pembelian, top up saldo, atau penarikan saldo minimal Rp300.000.':!verified?'Untuk mengakses $detail, lengkapi verifikasi data anggota hingga disetujui terlebih dahulu.':'Untuk mengakses $detail, lakukan transaksi pembelian, top up saldo, atau penarikan saldo minimal Rp300.000.';
+  await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Informasi Persyaratan Anggota'),content:Text(message),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('OK'))]));
 }
 
 class DanaCheckoutPage extends StatefulWidget {
@@ -2079,6 +2109,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   int creditHpTab=0;
   final List<int> _tabHistory=[];
   void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;if(next==2)creditHpTab=0;});}
+  Future<void> _openLoanMenu() async {await showPendingMemberNotifications(context);if(!mounted)return;await showMemberEligibilityNotice(context,service:'Pinjaman');if(!mounted)return;await Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()));}
+  Future<void> _openCreditMenu() async {await showPendingMemberNotifications(context);if(!mounted)return;await showMemberEligibilityNotice(context,service:'Kredit HP');if(!mounted)return;_goTab(2);}
   Future<bool> _handleBack() async {
     if(_tabHistory.isNotEmpty){
       setState(()=>tab=_tabHistory.removeLast());
@@ -2108,6 +2140,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   @override void initState(){
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) { if(mounted) unawaited(showPendingMemberNotifications(context)); });
     products=loadProducts(); verification=loadVerification(); hasOpenCredit=loadOpenCredit(); hasApprovedProductApplication=loadApprovedProductApplication(); approvedApplication=loadActiveApprovedApplication();
     final uid=supabase.auth.currentUser!.id;
     productChannel=supabase.channel('customer-products-live-$uid')
@@ -2161,8 +2194,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,18,16,28),children:[
         const Padding(padding:EdgeInsets.only(bottom:12),child:Text('PRODUK',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7,color:Color(0xFF172B50)))),
         GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:3,mainAxisSpacing:15,crossAxisSpacing:8,childAspectRatio:.95,children:[
-          quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
-          quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),()=>_goTab(2)),
+          quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),_openLoanMenu),
+          quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),_openCreditMenu),
           quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false)))),
           quick(Icons.savings_outlined,'Simpanan',const Color(0xFF23845B),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
           quick(Icons.badge_outlined,'Kartu Anggota',const Color(0xFF6B55A3),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
@@ -2180,7 +2213,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   Widget _activityHub()=>KspActivityBackdrop(scene:'activity',child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Aktivitas',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Color(0xFF172B50))),
     const SizedBox(height:12),
-    _homeTile(Icons.payments_outlined,'Pinjaman','Ajukan dan pantau layanan pinjaman',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()))),
+    _homeTile(Icons.payments_outlined,'Pinjaman','Ajukan dan pantau layanan pinjaman',_openLoanMenu),
     _homeTile(Icons.savings_outlined,'Simpanan','Lihat saldo dan riwayat simpanan',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
     _homeTile(Icons.badge_outlined,'Kartu Anggota','Lihat kartu keanggotaan koperasi',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
     _homeTile(Icons.receipt_long_outlined,'Riwayat Pembayaran','Tagihan dan kuitansi',()=>_goTab(7)),
@@ -2197,7 +2230,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       _homeTile(Icons.assignment_outlined,'Isi Pengajuan','Verifikasi data diri',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))),
        _homeTile(Icons.fact_check_outlined,'Cek Status','Lihat hasil pengajuan',()=>_goTab(6)),
       _homeTile(Icons.account_balance_wallet_outlined,'Pembayaran & Riwayat','Lihat pembayaran dan kuitansi',()=>_goTab(7)),
-      _homeTile(Icons.notifications_outlined,'Pesan & Notifikasi','Informasi dari Admin',()=>_goTab(8)),
+      _homeTile(Icons.notifications_outlined,'Pesan & Notifikasi','Informasi layanan anggota',()=>_goTab(8)),
     ]),
     const SizedBox(height:16),
     FutureBuilder<Map<String,dynamic>?>(future:verification,builder:(context,snap){
@@ -5970,6 +6003,8 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
       await supabase.rpc('admin_review_cash_loan_application',params:{
         'p_application_id':r['id'],'p_status':status,'p_admin_note':note,'p_limit':assignedLimit,
       });
+      final approved=status=='approved';
+      await supabase.from('customer_notifications').insert({'customer_id':r['customer_id'],'title':approved?'Pengajuan pinjaman disetujui':'Status pengajuan pinjaman diperbarui','message':approved?'Selamat, pengajuan pinjaman Anda telah disetujui. Limit sebesar '+money(assignedLimit??0)+' telah tersedia. Silakan buka menu Pinjaman untuk melanjutkan proses pencairan.':'Pengajuan pinjaman Anda belum disetujui. Silakan periksa kembali informasi pengajuan dan persyaratannya.','notification_type':approved?'success':'warning'});
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(status=='approved'?'Pengajuan disetujui dan limit berhasil ditetapkan.':'Status pengajuan berhasil diperbarui.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
@@ -5977,12 +6012,14 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
   Future<void> _rejectDisbursement(Map<String,dynamic> r) async{
     final note=await _note();if(note==null)return;
     try{await supabase.rpc('admin_reject_cash_loan_disbursement',params:{'p_request_id':r['id'],'p_admin_note':note});
+      await supabase.from('customer_notifications').insert({'customer_id':r['customer_id'],'title':'Permintaan pencairan pinjaman diperbarui','message':'Mohon maaf, permintaan pencairan pinjaman Anda belum dapat disetujui. Silakan periksa kembali data rekening dan informasi pengajuan.','notification_type':'warning'});
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permintaan pencairan berhasil ditolak.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
   Future<void> _confirmDisbursement(Map<String,dynamic> r) async{
     try{
       await supabase.rpc('admin_confirm_cash_loan_disbursement',params:{'p_request_id':r['id']});
+      await supabase.from('customer_notifications').insert({'customer_id':r['customer_id'],'title':'Pencairan pinjaman berhasil','message':'Selamat, pencairan pinjaman Anda sebesar '+money(r['amount'])+' telah berhasil diproses.','notification_type':'success'});
       if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pencairan pinjaman dikonfirmasi dan limit terpakai diperbarui.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst("Exception: ",""))));}
   }
