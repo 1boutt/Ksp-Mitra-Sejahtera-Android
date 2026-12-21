@@ -803,6 +803,7 @@ class KspMitraSejahteraUpdateService {
   static bool _dialogShown = false;
   static bool _checking = false;
   static bool _downloading = false;
+  static bool _installerOpenedThisSession = false;
   static int _lastPromptedBuild = 0;
   static DateTime? _lastSuccessfulCheckAt;
   static DateTime? _lastDownloadAttemptAt;
@@ -892,19 +893,55 @@ class KspMitraSejahteraUpdateService {
       await prefs.remove('ksp_update_install_requested_at');
       _lastPromptedBuild = 0;
       _lastDownloadAttemptAt = null;
+      _installerOpenedThisSession = false;
       debugPrint('Ksp updater: versi $installedBuild sudah terpasang; status update dibersihkan.');
       return false;
     }
     if (pendingInstallBuild != null) {
-      final requestedAt = prefs.getInt('ksp_update_install_requested_at') ?? 0;
-      final age = requestedAt > 0
-          ? DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(requestedAt))
-          : const Duration(days: 1);
-      // Give Android Package Installer time to finish. Do not repeatedly open
-      // the installer or show another update prompt while installation is pending.
-      if (age < const Duration(minutes: 30)) return true;
-      await prefs.remove('ksp_update_install_build');
-      await prefs.remove('ksp_update_install_requested_at');
+      // The APK is already downloaded. Keep its record until Android reports
+      // the new build installed; never send the user back to the release prompt.
+      if (_installerOpenedThisSession) return true;
+      if (!context.mounted) return true;
+      final resumeInstall = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Pemasangan update belum selesai'),
+          content: Text('APK versi build $pendingInstallBuild sudah diunduh. Lanjutkan pemasangan sekarang?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Nanti')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Lanjutkan pemasangan')),
+          ],
+        ),
+      );
+      if (resumeInstall != true || !context.mounted) {
+        _installerOpenedThisSession = true;
+        return true;
+      }
+      final canInstallPending = await _installerChannel.invokeMethod<bool>('canInstallPackages') ?? false;
+      if (!canInstallPending) {
+        await _installerChannel.invokeMethod<void>('requestInstallPermission');
+        _installerOpenedThisSession = true;
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Aktifkan izin pemasangan untuk Ksp Mitra Sejahtera, lalu kembali ke aplikasi.'),
+            duration: Duration(seconds: 8),
+          ));
+        }
+        return true;
+      }
+      final launchedPending = await _installerChannel.invokeMethod<bool>('installDownloadedApk', {'id': downloadId}) ?? false;
+      _installerOpenedThisSession = true;
+      if (launchedPending) {
+        await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
+        debugPrint('Ksp updater: pengguna melanjutkan pemasangan build $pendingInstallBuild.');
+      } else if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Pemasang Android belum dapat dibuka. File APK tetap tersimpan; silakan coba lanjutkan kembali.'),
+          duration: Duration(seconds: 8),
+        ));
+      }
+      return true;
     }
 
     Future<void> clearSavedDownload() async {
@@ -1009,6 +1046,7 @@ class KspMitraSejahteraUpdateService {
     if (launched) {
       await prefs.setInt('ksp_update_install_build', downloadBuild);
       await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
+      _installerOpenedThisSession = true;
       await prefs.remove('ksp_update_permission_prompt_at');
       debugPrint('Ksp updater: installer Android dibuka untuk build $downloadBuild; menunggu konfirmasi versi terpasang.');
     } else {
@@ -1310,6 +1348,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
+      KspMitraSejahteraUpdateService._installerOpenedThisSession = false;
       KspMitraSejahteraUpdateService.checkAndPrompt(context);
       _checkNotificationPermission(requestIfUndetermined: false);
     }
@@ -2260,8 +2299,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
   Widget _home(){
     const navy=Color(0xFF172B50),red=Color(0xFFD7192D),gold=Color(0xFFFFB51B);
-    Widget quick(IconData icon,String label,Color color,VoidCallback action)=>InkWell(onTap:action,borderRadius:BorderRadius.circular(16),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:58,height:58,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(17)),child:Icon(icon,color:Colors.white,size:29)),const SizedBox(height:8),Text(label,textAlign:TextAlign.center,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:navy))]));
-    Widget item(IconData icon,String title,String detail,VoidCallback action)=>Card(elevation:0,child:ListTile(onTap:action,leading:Icon(icon,color:red),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800,color:navy)),subtitle:Text(detail),trailing:const Icon(Icons.chevron_right)));
+    Widget quick(IconData icon,String label,Color color,VoidCallback action)=>SizedBox(width:92,child:InkWell(onTap:action,borderRadius:BorderRadius.circular(16),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:54,height:54,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(16)),child:Icon(icon,color:Colors.white,size:27)),const SizedBox(height:6),Text(label,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:navy))])));
     return KspActivityBackdrop(scene:'home',child:Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(16,10,16,0),child:Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:navy)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Colors.black54))])),IconButton(onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_none,color:red,size:29))])),
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:ClipRRect(borderRadius:BorderRadius.circular(23),child:SizedBox(height:190,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
@@ -2271,7 +2309,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       ])))),
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,18,16,28),children:[
         const Padding(padding:EdgeInsets.only(bottom:12),child:Text('PRODUK',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7,color:Color(0xFF172B50)))),
-        GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:3,mainAxisSpacing:15,crossAxisSpacing:8,childAspectRatio:.95,children:[
+        Wrap(alignment:WrapAlignment.center,spacing:10,runSpacing:12,children:[
           quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),_openLoanMenu),
           quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),_openCreditMenu),
           quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false)))),
@@ -2282,9 +2320,12 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
         Card(color:const Color(0xFFFFF1E7),child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),leading:const Icon(Icons.fact_check_outlined,color:Color(0xFFB36A00),size:35),title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:navy)),subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur'),trailing:const Icon(Icons.arrow_forward,color:red))),
         const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),
-        item(Icons.savings_outlined,'Deposito','Informasi produk deposito',()=>_showUnavailableService('Deposito','Produk deposito belum tersedia.')),
-        item(Icons.phone_android_outlined,'Pulsa dan Paket Data','',()=>_showUnavailableService('Pulsa dan Paket Data','Layanan belum tersedia.')),
-        item(Icons.electrical_services_outlined,'Listrik/PLN','',()=>_showUnavailableService('Listrik/PLN','Layanan belum tersedia.')),
+        const SizedBox(height:10),
+        GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:3,mainAxisSpacing:8,crossAxisSpacing:6,childAspectRatio:.92,children:[
+          quick(Icons.savings_outlined,'Deposito',const Color(0xFF23845B),()=>_showUnavailableService('Deposito','Produk deposito belum tersedia.')),
+          quick(Icons.phone_android_outlined,'Pulsa & Paket Data',const Color(0xFF145DA0),()=>_showUnavailableService('Pulsa dan Paket Data','Layanan belum tersedia.')),
+          quick(Icons.electrical_services_outlined,'Listrik/PLN',const Color(0xFFF0A000),()=>_showUnavailableService('Listrik/PLN','Layanan belum tersedia.')),
+        ]),
       ]))
     ]));
   }
@@ -3784,8 +3825,9 @@ class _ApplyPageState extends State<ApplyPage>{
   double get cash=>((widget.product['selected_variant'] is Map?widget.product['selected_variant']['cash_price']:widget.product['cash_price']) as num).toDouble();
   double get down=>cash*dpPercent/100;
   double get principal=>(cash-down).clamp(0,double.infinity);
-  double get interest=>principal*((widget.product['monthly_flat_interest'] as num).toDouble()/100)*tenor;
-  double get monthly=>(principal+interest)/tenor;
+  double get interest=>double.parse((principal*((widget.product['monthly_flat_interest'] as num).toDouble()/100)*tenor).toStringAsFixed(2));
+  double get totalPayable=>double.parse((principal+interest).toStringAsFixed(2));
+  double get monthly=>double.parse((totalPayable/tenor).toStringAsFixed(2));
   @override void initState(){super.initState();dpPercent=25;tenor=tenors.contains(12)?12:tenors.first;}
 
   Future<void> send()async{
@@ -4315,12 +4357,16 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Future<void> setShippingStatus(Map<String,dynamic> row, String status) async {
     try {
       final confirmedAt=DateTime.now().toUtc().toIso8601String();
-      await supabase.from('credit_applications').update({'shipping_status':status}).eq('id',row['id']);
+      final updated = await supabase.from('credit_applications').update({'shipping_status':status}).eq('id',row['id']).select('id').maybeSingle();
+      if (updated == null) throw StateError('Data pesanan tidak ditemukan atau Admin tidak memiliki izin memperbarui status.');
       await supabase.from('credit_application_shipping_events').insert({'application_id':row['id'],'status':status,'occurred_at':confirmedAt,'created_by':supabase.auth.currentUser!.id});
       try{await supabase.from('customer_notifications').insert({'customer_id':row['customer_id'],'application_id':row['id'],'title':'Pembaruan pengiriman pesanan','message':'Status pengiriman pesanan ${row['order_number']??''} diperbarui menjadi $status.','notification_type':'shipping'});}catch(error){debugPrint('Shipping notification could not be sent: $error');}
       row['shipping_status']=status;
       if(mounted){setState(()=>applications=loadApplications());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Status pengiriman diperbarui: $status')));}
-    } catch (_) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Gagal memperbarui status pengiriman.'))); }
+    } catch (error) {
+      debugPrint('Admin shipping status update failed: $error');
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Gagal memperbarui status pengiriman: ${error is PostgrestException ? error.message : error.toString()}')));
+    }
   }
   Future<void> sendCustomerMessage(Map<String,dynamic> row,String message) async {
     final clean=message.trim();
@@ -4358,9 +4404,12 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       final down = (row['proposed_down_payment'] as num).toDouble();
       final principal = cash - down;
       final tenor = row['tenor_months'] as int;
-      final rate = (product['monthly_flat_interest'] as num).toDouble();
-      final interest = principal * rate / 100 * tenor;
-      final total = principal + interest;
+      final rate = ((product['monthly_flat_interest'] as num?) ?? 0).toDouble();
+      if (principal <= 0 || tenor <= 0 || rate < 0) {
+        throw StateError('Nilai pokok, tenor, atau bunga flat tidak valid.');
+      }
+      final interest = double.parse((principal * rate / 100 * tenor).toStringAsFixed(2));
+      final total = double.parse((principal + interest).toStringAsFixed(2));
       final monthly = double.parse((total / tenor).toStringAsFixed(2));
       final contract = await supabase.from('credit_contracts').insert({
         'application_id': row['id'], 'customer_id': row['customer_id'],
