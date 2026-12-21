@@ -24,6 +24,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:xml/xml.dart' as xml;
 
+const appFlavor = String.fromEnvironment('APP_FLAVOR', defaultValue: 'member');
+const isAdminApp = appFlavor == 'admin';
+const expectedAppPackage = isAdminApp ? 'id.ksp.mitrasejahtera.admin' : 'id.ksp.mitrasejahtera';
 const supabaseUrl = 'https://kaqpvbownytdkrbkolnt.supabase.co';
 const supabaseAnonKey = 'sb_publishable_dZyHq9J-I_228kbgtA5FVg_QJqDNXz_';
 const passwordRecoveryRedirect = 'kspmitra://auth-callback';
@@ -1122,7 +1125,6 @@ class KspMitraSejahteraUpdateService {
         return;
       }
 
-      final installed = await PackageInfo.fromPlatform();
       final installedBuild = int.tryParse(installed.buildNumber) ?? 0;
       debugPrint(
         'Ksp Mitra Sejahtera updater: build terpasang=$installedBuild, '
@@ -1147,17 +1149,22 @@ class KspMitraSejahteraUpdateService {
         debugPrint('Ksp Mitra Sejahtera updater: daftar aset rilis tidak valid.');
         return;
       }
-      final apkAssets = assets.whereType<Map<String, dynamic>>().where((asset) {
-        final name = (asset['name'] ?? '').toString().toLowerCase();
-        return name.endsWith('.apk');
-      }).toList();
-      if (apkAssets.isEmpty) {
-        debugPrint('Ksp Mitra Sejahtera updater: file APK tidak ditemukan.');
+      final installed = await PackageInfo.fromPlatform();
+      if (installed.packageName != expectedAppPackage) {
+        debugPrint('KSP updater: package terpasang tidak sesuai flavor: ${installed.packageName}; diharapkan $expectedAppPackage.');
+        return;
+      }
+      final expectedAssetName = isAdminApp ? 'app-admin-release.apk' : 'app-member-release.apk';
+      final matchingAssets = assets.whereType<Map<String, dynamic>>().where(
+        (asset) => (asset['name'] ?? '').toString() == expectedAssetName,
+      ).toList();
+      if (matchingAssets.length != 1) {
+        debugPrint('KSP updater: asset khusus flavor $expectedAssetName belum tersedia atau tidak unik.');
         return;
       }
 
       final downloadUrl =
-          apkAssets.first['browser_download_url']?.toString() ?? '';
+          matchingAssets.single['browser_download_url']?.toString() ?? '';
       final parsedUrl = Uri.tryParse(downloadUrl);
       if (parsedUrl == null ||
           parsedUrl.scheme != 'https' ||
@@ -1174,7 +1181,7 @@ class KspMitraSejahteraUpdateService {
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          title: Text(installed.packageName == 'id.ksp.mitrasejahtera' ? 'Ksp Mitra Sejahtera tersedia' : 'Pembaruan Ksp Mitra Sejahtera tersedia'),
+          title: Text(isAdminApp ? 'Pembaruan KSP Mitra Sejahtera Admin tersedia' : 'Pembaruan KSP Mitra Sejahtera Anggota tersedia'),
           content: Text(
             'Versi terbaru ${versionParts![0]} sudah tersedia. '
             'Perbarui aplikasi agar fitur dan keamanan tetap terbaru.',
@@ -1186,7 +1193,7 @@ class KspMitraSejahteraUpdateService {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(installed.packageName == 'id.ksp.mitrasejahtera' ? 'Pasang Ksp Mitra Sejahtera' : 'Update Sekarang'),
+              child: const Text('Update Sekarang'),
             ),
           ],
         ),
@@ -1663,6 +1670,7 @@ class _LoginPageState extends State<LoginPage> {
     if (mounted) setState(() => busy = false);
   }
   Future<void> register() async {
+    if (isAdminApp) return;
     if (fullName.text.trim().isEmpty || password.text.length < 6) {
       setState(() => error = 'Isi nama lengkap dan gunakan kata sandi minimal 6 karakter.');
       return;
@@ -1905,13 +1913,14 @@ class _LoginPageState extends State<LoginPage> {
               child: const Text('Lupa password?'),
             ),
           ),
-        TextButton(
-          onPressed: busy ? null : () => setState(() {
-            registering = !registering;
-            error = null;
-          }),
-          child: Text(registering ? 'Sudah punya akun? Masuk' : 'Daftar sebagai anggota'),
-        ),
+        if (!isAdminApp)
+          TextButton(
+            onPressed: busy ? null : () => setState(() {
+              registering = !registering;
+              error = null;
+            }),
+            child: Text(registering ? 'Sudah punya akun? Masuk' : 'Daftar sebagai anggota'),
+          ),
         const SizedBox(height: 8),
         const Text(
           'Harap pastikan isi seluruh data dengan benar.',
@@ -2043,20 +2052,56 @@ class _HomeRouterState extends State<HomeRouter> {
   void initState() { super.initState(); loadRole(); }
   Future<void> loadRole() async {
     try {
-      final user = supabase.auth.currentUser!;
-      final suspended = await supabase.from('account_suspensions').select('user_id').eq('user_id',user.id).maybeSingle();
+      final user = supabase.auth.currentUser;
+      if (user == null) {
+        if (mounted) setState(() { role = 'access_denied'; failure = 'Sesi login tidak ditemukan. Silakan masuk kembali.'; });
+        return;
+      }
+      final suspended = await supabase.from('account_suspensions').select('user_id').eq('user_id', user.id).maybeSingle();
       if (!mounted) return;
-      if(suspended!=null){setState(()=>role='suspended');return;}
+      if (suspended != null) { setState(() => role = 'suspended'); return; }
       final row = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
       if (!mounted) return;
-      setState(() => role = row?['role']?.toString() ?? 'customer');
-    } catch (_) { if (mounted) setState(() { role = 'customer'; failure = 'Profil belum dapat dimuat. Beberapa fitur mungkin belum tersedia.'; }); }
+      final actualRole = row?['role']?.toString();
+      final allowed = isAdminApp ? actualRole == 'admin' : actualRole == 'customer';
+      if (!allowed) {
+        setState(() {
+          role = 'access_denied';
+          failure = isAdminApp
+              ? 'Aplikasi Admin hanya dapat digunakan oleh akun Admin resmi.'
+              : 'Aplikasi Anggota hanya dapat digunakan oleh akun Anggota.';
+        });
+        return;
+      }
+      setState(() { role = actualRole; failure = null; });
+    } catch (error) {
+      debugPrint('KSP role verification failed: $error');
+      if (mounted) setState(() {
+        role = 'access_denied';
+        failure = 'Hak akses akun belum dapat diverifikasi. Periksa koneksi lalu masuk kembali.';
+      });
+    }
   }
   @override
   Widget build(BuildContext context) {
     if (role == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if(role=='suspended') return Scaffold(body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:54,color:Colors.red),const SizedBox(height:12),const Text('Akun dinonaktifkan oleh Admin Ksp Mitra Sejahtera.',textAlign:TextAlign.center,style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Silakan hubungi Admin melalui layanan resmi Ksp Mitra Sejahtera jika Anda merasa ini adalah kekeliruan.'),const SizedBox(height:16),FilledButton(onPressed:()=>FirebasePushService.signOut(),child:const Text('Keluar'))]))));
-    return role == 'admin' ? AdminPage(warning: failure) : CustomerPage(warning: failure);
+    if (role == 'suspended') return Scaffold(body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:54,color:Colors.red),const SizedBox(height:12),const Text('Akun dinonaktifkan oleh Admin Ksp Mitra Sejahtera.',textAlign:TextAlign.center,style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Silakan hubungi Admin melalui layanan resmi Ksp Mitra Sejahtera jika Anda merasa ini adalah kekeliruan.'),const SizedBox(height:16),FilledButton(onPressed:()=>FirebasePushService.signOut(),child:const Text('Keluar'))]))));
+    if (role == 'access_denied') return Scaffold(
+      body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(
+        mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.gpp_bad_outlined, size: 58, color: Colors.red),
+          const SizedBox(height: 14),
+          const Text('Akses Ditolak', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text(failure ?? 'Akun tidak memiliki izin untuk aplikasi ini.', textAlign: TextAlign.center),
+          const SizedBox(height: 18),
+          FilledButton(onPressed: () => FirebasePushService.signOut(), child: const Text('Keluar')),
+        ],
+      ))),
+    );
+    return isAdminApp
+        ? AdminPage(warning: failure)
+        : CustomerPage(warning: failure);
   }
 }
 
