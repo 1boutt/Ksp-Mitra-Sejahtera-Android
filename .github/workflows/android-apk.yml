@@ -3,7 +3,7 @@ name: Build Ksp Mitra Sejahtera APK - updater fix
 on:
   workflow_dispatch:
   push:
-    branches: [main, split-apk-preserve-beta170, member-admin-enhancements-beta172, beta175-fix-notifications-shipping-interest-home-updater, beta176-home-shipping-interest-updater]
+    branches: [main, split-apk-preserve-beta170, member-admin-enhancements-beta172, beta175-fix-notifications-shipping-interest-home-updater, beta176-home-shipping-interest-updater, beta177-installer-recovery, beta177-installer-recovery]
 
 concurrency:
   group: ksp-android-release-${{ github.ref }}
@@ -318,17 +318,27 @@ jobs:
                                           result.error("INVALID_DOWNLOAD_ID", "ID unduhan tidak valid.", null)
                                       } else {
                                           val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                                          val uri = manager.getUriForDownloadedFile(id)
-                                          if (uri == null) {
+                                          val sourceUri = manager.getUriForDownloadedFile(id)
+                                          if (sourceUri == null) {
                                               result.error("APK_NOT_READY", "File APK belum siap dipasang.", null)
                                           } else {
-                                              val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
-                                                  // setType() clears Intent.data; preserve the APK URI and MIME type together.
-                                                  setDataAndType(uri, "application/vnd.android.package-archive")
-                                                  putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
-                                                  putExtra(Intent.EXTRA_RETURN_RESULT, false)
+                                              // DownloadManager content URIs are not accepted consistently by
+                                              // every Android package installer. Copy to this app's cache and
+                                              // share a FileProvider URI, as in the manual APK installer path.
+                                              val apkFile = File(cacheDir, "kspmitra-update-$id.apk")
+                                              contentResolver.openInputStream(sourceUri)?.use { input ->
+                                                  apkFile.outputStream().use { output -> input.copyTo(output) }
+                                              } ?: throw IllegalStateException("File unduhan tidak dapat dibaca.")
+                                              if (!apkFile.exists() || apkFile.length() <= 0L) {
+                                                  throw IllegalStateException("File APK hasil unduhan kosong.")
+                                              }
+                                              val apkUri = FileProvider.getUriForFile(
+                                                  this, "$packageName.fileprovider", apkFile
+                                              )
+                                              val intent = Intent(Intent.ACTION_VIEW).apply {
+                                                  setDataAndType(apkUri, "application/vnd.android.package-archive")
                                                   addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                  clipData = android.content.ClipData.newRawUri("KSP Mitra Sejahtera update", uri)
+                                                  clipData = android.content.ClipData.newRawUri("KSP Mitra Sejahtera update", apkUri)
                                               }
                                               if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                                                   !packageManager.canRequestPackageInstalls()) {
@@ -527,7 +537,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish Beta ${{ steps.app_version.outputs.build_number }} release
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/member-admin-enhancements-beta172' || github.ref == 'refs/heads/beta176-home-shipping-interest-updater'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/member-admin-enhancements-beta172' || github.ref == 'refs/heads/beta176-home-shipping-interest-updater, beta177-installer-recovery'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.app_version.outputs.version }}
