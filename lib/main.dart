@@ -3818,7 +3818,7 @@ class _ApplyPageState extends State<ApplyPage>{
     const SizedBox(height:8),Text('Nominal uang muka ($dpPercent%): '+money(down)),Text('Sisa pokok: '+money(principal)),
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
-_simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy||shippingCalculating,(v)async{if(v==null)return;setState(()=>{shippingCalculating=true;shippingMethod=null;});await Future.delayed(const Duration(milliseconds:2500));if(!mounted)return;setState(()=>{shippingMethod=v,shippingCalculating=false});}),
+_simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy||shippingCalculating,(v)async{if(v==null)return;setState((){shippingCalculating=true;shippingMethod=null;});await Future.delayed(const Duration(milliseconds:2500));if(!mounted)return;setState((){shippingMethod=v;shippingCalculating=false;});}),
 if(shippingCalculating)const Padding(padding:EdgeInsets.only(top:8),child:Row(children:[SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)),SizedBox(width:9),Expanded(child:Text('Sedang menghitung Ongkos Kirim jasa pengiriman',style:TextStyle(fontSize:12,color:Color(0xFF145DA0))))])),
      if(shippingMethod!=null&&!shippingCalculating)const Padding(padding:EdgeInsets.only(top:6),child:Text('Selamat ! Pengiriman ini gratis ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     const SizedBox(height:12),
