@@ -95,7 +95,7 @@ jobs:
                   }
               }
               """
-              s = s.replace("android {", "android {\\n" + flavor_config, 1)
+              s = s.replace("android {", "android {" + chr(10) + flavor_config, 1)
           s = re.sub(r'compileSdk = flutter.compileSdkVersion', 'compileSdk = 37', s)
           if 'isCoreLibraryDesugaringEnabled' not in s:
               s = s.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
