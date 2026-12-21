@@ -2982,9 +2982,9 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
     return rows;
   }
   bool _paid(Map<String,dynamic> r){final subs=List<Map<String,dynamic>>.from(r['down_payment_submissions']??[]),doku=List<Map<String,dynamic>>.from(r['doku_payment_transactions']??[]);return subs.any((x)=>x['status']=='verified')||doku.any((x)=>x['status']=='paid');}
-  int _category(Map<String,dynamic> r){if(r['status']!='approved')return -1;if(!_paid(r))return 0;return (r['shipping_status']=='Di kirim'||r['shipping_status']=='Telah sampai tujuan')?2:1;}
+  int _category(Map<String,dynamic> r){if(r['status']!='approved')return -1;if(!_paid(r))return 0;return ['Di kirim','Sedang Transit','Kurir Di tugaskan','Telah sampai tujuan'].contains(r['shipping_status'])?2:1;}
   Widget _orderCard(Map<String,dynamic> r){
-    final p=Map<String,dynamic>.from(r['products']??{});final name='${p['brand']??''} ${p['model']??''}'.trim();final paid=_paid(r);final shipping=(r['shipping_status']??'Di proses').toString();final status=!paid?'Belum bayar':(shipping=='Di kirim'||shipping=='Telah sampai tujuan')?'Dikirim':'Di kemas';
+    final p=Map<String,dynamic>.from(r['products']??{});final name='${p['brand']??''} ${p['model']??''}'.trim();final paid=_paid(r);final shipping=(r['shipping_status']??'Di proses').toString();final status=!paid?'Belum bayar':['Di kirim','Sedang Transit','Kurir Di tugaskan','Telah sampai tujuan'].contains(shipping)?'Dikirim':'Di kemas';
     return Card(margin:const EdgeInsets.only(bottom:10),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(name.isEmpty?'Produk Ksp Mitra Sejahtera':name,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('No. Pesanan: ${r['order_number']??'-'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
       const SizedBox(height:8),Row(children:[Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:!paid?Colors.orange.shade50:status=='Dikirim'?Colors.green.shade50:Colors.blue.shade50,borderRadius:BorderRadius.circular(20)),child:Text(status,style:TextStyle(fontWeight:FontWeight.bold,color:!paid?Colors.orange.shade800:status=='Dikirim'?Colors.green.shade800:Colors.blue.shade800))),const Spacer(),Text(money(r['proposed_down_payment']),style:const TextStyle(fontWeight:FontWeight.bold))]),
@@ -4438,7 +4438,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
             OutlinedButton(onPressed:()=>setShippingStatus(row,'Di kirim'),child:const Text('Di kirim')),
             OutlinedButton(onPressed:()=>setShippingStatus(row,'Sedang Transit'),child:const Text('Sedang Transit')),
             OutlinedButton(onPressed:()=>setShippingStatus(row,'Kurir Di tugaskan'),child:const Text('Kurir Di tugaskan')),
-            OutlinedButton(onPressed:()=>setShippingStatus(row,'Telah Sampai tujuan'),child:const Text('Telah Sampai tujuan')),
+            OutlinedButton(onPressed:()=>setShippingStatus(row,'Telah sampai tujuan'),child:const Text('Telah Sampai tujuan')),
           ]),
           const Divider(),
           Text('Uang muka: ${money(row['proposed_down_payment'])}'),
