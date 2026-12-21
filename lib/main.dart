@@ -5776,6 +5776,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
     }
     final salary=TextEditingController(),company=TextEditingController(),street=TextEditingController(),rt=TextEditingController(),kel=TextEditingController(),kec=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
     XFile? salarySlip;
+    XFile? companyIdPhoto;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>Dialog(
       insetPadding:const EdgeInsets.symmetric(horizontal:12,vertical:24),
       child:SizedBox(width:MediaQuery.sizeOf(ctx).width,height:MediaQuery.sizeOf(ctx).height*0.88,child:Column(children:[
@@ -5785,14 +5786,20 @@ class _CashLoanPageState extends State<CashLoanPage>{
         ])),
         Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,0,16,16),children:[
           Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-            const Text('Foto Slip Gaji',style:TextStyle(fontWeight:FontWeight.w800)),
+            const Text('Foto Slip gaji/NIB',style:TextStyle(fontWeight:FontWeight.w800)),
             const SizedBox(height:9),
             Container(height:150,decoration:BoxDecoration(color:const Color(0xFFF4F7FA),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFD7E0E8))),child:salarySlip==null?Center(child:Icon(Icons.receipt_long_outlined,size:48,color:Colors.blueGrey.shade300)):ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.file(File(salarySlip!.path),fit:BoxFit.contain))),
             const SizedBox(height:9),
-            OutlinedButton.icon(onPressed:()async{final photo=await pickApplicationPhoto(ctx);if(photo!=null)setDialog(()=>salarySlip=photo);},icon:const Icon(Icons.add_a_photo_outlined),label:const Text('Foto slip Gaji')),
+            OutlinedButton.icon(onPressed:()async{final photo=await pickApplicationPhoto(ctx);if(photo!=null)setDialog(()=>salarySlip=photo);},icon:const Icon(Icons.add_a_photo_outlined),label:const Text('Foto Slip gaji/NIB')),
           ]))),
           const SizedBox(height:12),
-          TextField(controller:salary,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal gaji (Rp)',border:OutlineInputBorder())),
+           Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+             const Text('Foto ID card / Usaha',style:TextStyle(fontWeight:FontWeight.w800)),const SizedBox(height:9),
+             Container(height:150,decoration:BoxDecoration(color:const Color(0xFFF4F7FA),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFD7E0E8))),child:companyIdPhoto==null?Center(child:Icon(Icons.badge_outlined,size:48,color:Colors.blueGrey.shade300)):ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.file(File(companyIdPhoto!.path),fit:BoxFit.contain))),
+             const SizedBox(height:9),OutlinedButton.icon(onPressed:()async{final photo=await pickApplicationPhoto(ctx);if(photo!=null)setDialog(()=>companyIdPhoto=photo);},icon:const Icon(Icons.add_a_photo_outlined),label:const Text('Foto ID card / Usaha')),
+           ]))),
+           const SizedBox(height:12),
+          TextField(controller:salary,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal gaji/Mutasi Rekening (Rp)',border:OutlineInputBorder())),
           const SizedBox(height:12),
           TextField(controller:company,decoration:const InputDecoration(labelText:'Nama perusahaan / usaha',border:OutlineInputBorder())),
           const SizedBox(height:12),
@@ -5812,8 +5819,8 @@ class _CashLoanPageState extends State<CashLoanPage>{
           const SizedBox(height:18),
           SizedBox(width:double.infinity,height:50,child:FilledButton(onPressed:(){
             final amount=double.tryParse(salary.text.replaceAll(RegExp(r'[^0-9]'),''));
-            if(salarySlip==null||amount==null||amount<=0||company.text.trim().isEmpty||street.text.trim().isEmpty||rt.text.trim().isEmpty||kel.text.trim().isEmpty||kec.text.trim().isEmpty||city.text.trim().isEmpty||postal.text.trim().isEmpty){
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Foto slip gaji dan seluruh data wajib dilengkapi.')));
+            if(salarySlip==null||companyIdPhoto==null||amount==null||amount<=0||company.text.trim().isEmpty||street.text.trim().isEmpty||rt.text.trim().isEmpty||kel.text.trim().isEmpty||kec.text.trim().isEmpty||city.text.trim().isEmpty||postal.text.trim().isEmpty){
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Foto Slip gaji/NIB, Foto ID card/Usaha, dan seluruh data wajib dilengkapi.')));
               return;
             }
             Navigator.pop(ctx,true);
@@ -5827,10 +5834,12 @@ class _CashLoanPageState extends State<CashLoanPage>{
         final uid=supabase.auth.currentUser!.id;
         final stamp=DateTime.now().millisecondsSinceEpoch.toString();
         final slipPath='$uid/cash_loan_salary_slip_$stamp.jpg';
+        final companyIdPath='$uid/cash_loan_company_id_$stamp.jpg';
         await supabase.storage.from('private-documents').upload(slipPath,File(salarySlip!.path),fileOptions:const FileOptions(contentType:'image/jpeg'));
+        await supabase.storage.from('private-documents').upload(companyIdPath,File(companyIdPhoto!.path),fileOptions:const FileOptions(contentType:'image/jpeg'));
         await supabase.from('cash_loan_applications').insert({
           'customer_id':uid,'purpose':'Pengajuan penetapan limit pinjaman',
-          'monthly_salary':amount,'salary_slip_path':slipPath,
+          'monthly_salary':amount,'salary_slip_path':slipPath,'company_id_card_path':companyIdPath,
           'company_name':company.text.trim(),'company_street':street.text.trim(),
           'company_rt_rw':rt.text.trim(),'company_kelurahan':kel.text.trim(),
           'company_kecamatan':kec.text.trim(),'company_city':city.text.trim(),
