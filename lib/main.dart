@@ -2510,9 +2510,10 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
   Future<void> _load() async {
     try{
       final uid=supabase.auth.currentUser!.id;
-      final p=await supabase.from('profiles').select('full_name,phone').eq('id',uid).single();
+      final p=await supabase.from('profiles').select('full_name,phone,shipping_address').eq('id',uid).single();
       name.text=(p['full_name']??'').toString();
       phone=(p['phone']??'').toString();
+      residentialStreet.text=(p['shipping_address']??'').toString();
       existing=await supabase.from('customer_verifications').select().eq('customer_id',uid).maybeSingle();
       final old=existing;
       final status=(old?['status']??'').toString();
@@ -2520,7 +2521,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
       if(old!=null){
         name.text=(old['full_name']??name.text).toString();
         nik.text=(old['nik_ktp']??'').toString();
-        residentialStreet.text=(old['residential_address']??'').toString();
+        if((old['residential_address']??'').toString().isNotEmpty)residentialStreet.text=(old['residential_address']??'').toString();
         gender=(old['gender']??'').toString().isEmpty?null:old['gender'].toString();
         religion.text=(old['religion']??'').toString();
         education.text=(old['education']??'').toString();
@@ -2528,6 +2529,26 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
       }
     }catch(e){error='Data verifikasi belum dapat dimuat.';}
     if(mounted)setState(()=>loading=false);
+  }
+
+  Future<void> _saveResidentialAddress() async {
+    final values=[residentialStreet,residentialRtRw,residentialKelurahan,residentialKecamatan,residentialCity,residentialPostal].map((c)=>c.text.trim()).toList();
+    if(values.any((v)=>v.isEmpty)){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Lengkapi seluruh kolom alamat terlebih dahulu.')));
+      return;
+    }
+    const labels=['Nama jalan dan Nomor','RT/RW','Kelurahan','Kecamatan','Kota','Kode Pos'];
+    final address=[for(var i=0;i<values.length;i)'${labels[i]}: ${values[i]}'].join(' | ');
+    try{
+      final uid=supabase.auth.currentUser!.id;
+      await supabase.from('profiles').update({'shipping_address':address}).eq('id',uid);
+      if(existing!=null){
+        await supabase.from('customer_verifications').update({'residential_address':address}).eq('customer_id',uid);
+      }
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat berhasil disimpan.')));
+    }catch(error){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat belum dapat disimpan. Periksa koneksi lalu coba kembali.')));
+    }
   }
 
   Future<void> _takePhoto({required bool frontCamera}) async {
@@ -2670,6 +2691,8 @@ name.dispose();nik.dispose();residentialStreet.dispose();residentialRtRw.dispose
            TextField(controller:residentialKecamatan,decoration:const InputDecoration(labelText:'KECAMATAN',border:OutlineInputBorder())),const SizedBox(height:9),
            TextField(controller:residentialCity,decoration:const InputDecoration(labelText:'KOTA',border:OutlineInputBorder())),const SizedBox(height:9),
            TextField(controller:residentialPostal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'KODE POS',border:OutlineInputBorder())),
+           const SizedBox(height:12),
+           SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:busy?null:_saveResidentialAddress,icon:const Icon(Icons.save_outlined),label:const Text('Simpan'))),
          ])),
         const SizedBox(height:12),
         DropdownButtonFormField<String>(
