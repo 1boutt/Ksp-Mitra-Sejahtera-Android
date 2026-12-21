@@ -803,7 +803,6 @@ class KspMitraSejahteraUpdateService {
   static bool _dialogShown = false;
   static bool _checking = false;
   static bool _downloading = false;
-  static bool _installerOpenedThisSession = false;
   static int _lastPromptedBuild = 0;
   static DateTime? _lastSuccessfulCheckAt;
   static DateTime? _lastDownloadAttemptAt;
@@ -893,15 +892,34 @@ class KspMitraSejahteraUpdateService {
       await prefs.remove('ksp_update_install_requested_at');
       _lastPromptedBuild = 0;
       _lastDownloadAttemptAt = null;
-      _installerOpenedThisSession = false;
       debugPrint('Ksp updater: versi $installedBuild sudah terpasang; status update dibersihkan.');
       return false;
     }
     if (pendingInstallBuild != null) {
-      // The APK is already downloaded. Keep its record until Android reports
-      // the new build installed; never send the user back to the release prompt.
-      if (_installerOpenedThisSession) return true;
+      // APK is already downloaded. Keep it pending until PackageInfo confirms
+      // the new build; never show the "update available" prompt again.
       if (!context.mounted) return true;
+      final canInstallPending = await _installerChannel.invokeMethod<bool>('canInstallPackages') ?? false;
+      if (!canInstallPending) {
+        final permissionPromptAt = prefs.getInt('ksp_update_permission_prompt_at') ?? 0;
+        final promptAge = permissionPromptAt > 0
+            ? DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(permissionPromptAt))
+            : const Duration(days: 1);
+        if (promptAge >= const Duration(minutes: 10)) {
+          await prefs.setInt('ksp_update_permission_prompt_at', DateTime.now().millisecondsSinceEpoch);
+          await _installerChannel.invokeMethod<void>('requestInstallPermission');
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Aktifkan izin pemasangan untuk Ksp Mitra Sejahtera, lalu kembali ke aplikasi.'),
+            duration: Duration(seconds: 8),
+          ));
+        }
+        return true;
+      }
+      final lastInstallRequest = prefs.getInt('ksp_update_install_requested_at') ?? 0;
+      if (lastInstallRequest > 0 &&
+          DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(lastInstallRequest)) < const Duration(minutes: 2)) {
+        return true;
+      }
       final resumeInstall = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
@@ -914,28 +932,18 @@ class KspMitraSejahteraUpdateService {
           ],
         ),
       );
-      if (resumeInstall != true || !context.mounted) {
-        _installerOpenedThisSession = true;
-        return true;
-      }
-      final canInstallPending = await _installerChannel.invokeMethod<bool>('canInstallPackages') ?? false;
-      if (!canInstallPending) {
-        await _installerChannel.invokeMethod<void>('requestInstallPermission');
-        _installerOpenedThisSession = true;
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Aktifkan izin pemasangan untuk Ksp Mitra Sejahtera, lalu kembali ke aplikasi.'),
-            duration: Duration(seconds: 8),
-          ));
-        }
+      if (!context.mounted) return true;
+      if (resumeInstall != true) {
+        await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
         return true;
       }
       final launchedPending = await _installerChannel.invokeMethod<bool>('installDownloadedApk', {'id': downloadId}) ?? false;
-      _installerOpenedThisSession = true;
       if (launchedPending) {
         await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
+        await prefs.remove('ksp_update_permission_prompt_at');
         debugPrint('Ksp updater: pengguna melanjutkan pemasangan build $pendingInstallBuild.');
-      } else if (context.mounted) {
+      } else {
+        await prefs.remove('ksp_update_install_requested_at');
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Pemasang Android belum dapat dibuka. File APK tetap tersimpan; silakan coba lanjutkan kembali.'),
           duration: Duration(seconds: 8),
@@ -1046,7 +1054,6 @@ class KspMitraSejahteraUpdateService {
     if (launched) {
       await prefs.setInt('ksp_update_install_build', downloadBuild);
       await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
-      _installerOpenedThisSession = true;
       await prefs.remove('ksp_update_permission_prompt_at');
       debugPrint('Ksp updater: installer Android dibuka untuk build $downloadBuild; menunggu konfirmasi versi terpasang.');
     } else {
@@ -1348,7 +1355,6 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
-      KspMitraSejahteraUpdateService._installerOpenedThisSession = false;
       KspMitraSejahteraUpdateService.checkAndPrompt(context);
       _checkNotificationPermission(requestIfUndetermined: false);
     }
@@ -2309,23 +2315,21 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       ])))),
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,18,16,28),children:[
         const Padding(padding:EdgeInsets.only(bottom:12),child:Text('PRODUK',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7,color:Color(0xFF172B50)))),
-        Wrap(alignment:WrapAlignment.center,spacing:10,runSpacing:12,children:[
+        GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:3,mainAxisSpacing:8,crossAxisSpacing:7,childAspectRatio:.98,children:[
           quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),_openLoanMenu),
           quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),_openCreditMenu),
           quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false)))),
           quick(Icons.savings_outlined,'Simpanan',const Color(0xFF23845B),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
           quick(Icons.badge_outlined,'Kartu Anggota',const Color(0xFF6B55A3),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
-        ]),
-        const SizedBox(height:22),
-        Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
-        Card(color:const Color(0xFFFFF1E7),child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),leading:const Icon(Icons.fact_check_outlined,color:Color(0xFFB36A00),size:35),title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:navy)),subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur'),trailing:const Icon(Icons.arrow_forward,color:red))),
-        const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),
-        const SizedBox(height:10),
-        GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:3,mainAxisSpacing:8,crossAxisSpacing:6,childAspectRatio:.92,children:[
           quick(Icons.savings_outlined,'Deposito',const Color(0xFF23845B),()=>_showUnavailableService('Deposito','Produk deposito belum tersedia.')),
           quick(Icons.phone_android_outlined,'Pulsa & Paket Data',const Color(0xFF145DA0),()=>_showUnavailableService('Pulsa dan Paket Data','Layanan belum tersedia.')),
           quick(Icons.electrical_services_outlined,'Listrik/PLN',const Color(0xFFF0A000),()=>_showUnavailableService('Listrik/PLN','Layanan belum tersedia.')),
+          quick(Icons.account_balance_wallet_outlined,'Tabung Emas',const Color(0xFFD4A017),()=>_showUnavailableService('Tabung Emas','Layanan tabung emas belum tersedia.')),
         ]),
+        const SizedBox(height:22),
+        Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF171717))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
+        Card(color:const Color(0xFFFFF1E7),child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),leading:const Icon(Icons.fact_check_outlined,color:Color(0xFFB36A00),size:35),title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:navy)),subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur'),trailing:const Icon(Icons.arrow_forward,color:red))),
+        const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF171717))),
       ]))
     ]));
   }
@@ -2881,15 +2885,16 @@ class CashPurchaseAddressPage extends StatefulWidget {
 }
 class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
   final name=TextEditingController(),phone=TextEditingController(),street=TextEditingController(),rtRw=TextEditingController(),kelurahan=TextEditingController(),kecamatan=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
-  String shipping='JNE (Reguler)';bool insurance=false,busy=false;String? error;
+  String? shipping;bool insurance=false,busy=false;String? error;
   static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
+  bool get _addressComplete => [street,rtRw,kelurahan,kecamatan,city,postal].every((c)=>c.text.trim().isNotEmpty);
   @override void initState(){super.initState();_loadProfile();}
-  Future<void> _loadProfile()async{try{final p=await supabase.from('profiles').select('full_name,phone,shipping_address').eq('id',supabase.auth.currentUser!.id).single();name.text=(p['full_name']??'').toString();phone.text=(p['phone']??'').toString();street.text=(p['shipping_address']??'').toString();}catch(_){}}
+  Future<void> _loadProfile()async{try{final p=await supabase.from('profiles').select('full_name,phone,shipping_address').eq('id',supabase.auth.currentUser!.id).single();if(!mounted)return;setState((){name.text=(p['full_name']??'').toString();phone.text=(p['phone']??'').toString();street.text=(p['shipping_address']??'').toString();if(!_addressComplete)shipping=null;});}catch(_){}}
   Future<void> _submit()async{
     if(!await requireApprovedMember(context,action:'membeli HP'))return;
     final fields=[name,phone,street,rtRw,kelurahan,kecamatan,city,postal];
     if(fields.any((c)=>c.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh data alamat pengiriman.');return;}
-    if(!shippingMethods.contains(shipping)){setState(()=>error='Pilih metode pengiriman terlebih dahulu.');return;}
+    if(shipping==null||!shippingMethods.contains(shipping)){setState(()=>error='Pilih metode pengiriman setelah seluruh alamat terisi.');return;}
     if(!insurance){setState(()=>error='Asuransi pengiriman wajib dicentang.');return;}
     // Merchant/pickup tidak lagi diminta pada pembelian tunai.
     setState(()=>busy=true);try{
@@ -2909,7 +2914,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
     }catch(e){if(mounted)setState(()=>error='Pesanan belum berhasil disimpan. Periksa data dan koneksi internet.');}
     if(mounted)setState(()=>busy=false);
   }
-  Widget _field(TextEditingController c,String label,{TextInputType type=TextInputType.text})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,keyboardType:type,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+  Widget _field(TextEditingController c,String label,{TextInputType type=TextInputType.text})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,keyboardType:type,onChanged:(_){if(mounted)setState((){if(!_addressComplete)shipping=null;});},decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   @override void dispose(){for(final c in [name,phone,street,rtRw,kelurahan,kecamatan,city,postal]){c.dispose();}super.dispose();}
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Alamat Pengiriman')),
@@ -2920,7 +2925,7 @@ class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
       const SizedBox(height:8),const Text('Alamat Lengkap',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
       _field(street,'Nama jalan / alamat lengkap'),_field(rtRw,'RT/RW'),_field(kelurahan,'Kelurahan'),_field(kecamatan,'Kecamatan'),_field(city,'Kota'),_field(postal,'Kode pos',type:TextInputType.number),
       const SizedBox(height:8),const Text('Pilihan Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
-      DropdownButtonFormField<String>(value:shipping,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy?null:(v)=>setState(()=>shipping=v??shipping)),
+      DropdownButtonFormField<String>(value:shipping,decoration:const InputDecoration(labelText:'Metode pengiriman',border:OutlineInputBorder()),items:shippingMethods.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:busy||!_addressComplete?null:(v)=>setState(()=>shipping=v)),
       const SizedBox(height:8),const Text('Pengiriman ini Gratis Ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
       CheckboxListTile(contentPadding:EdgeInsets.zero,value:insurance,onChanged:busy?null:(v)=>setState(()=>insurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')),
       if(error!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(error!,style:const TextStyle(color:Colors.red))),
@@ -3867,7 +3872,7 @@ class _ApplyPageState extends State<ApplyPage>{
     catch(_){if(mounted)setState(()=>error='Pengajuan belum berhasil dikirim. Periksa koneksi internet.');}
     if(mounted)setState(()=>busy=false);
   }
-  Widget _field(TextEditingController c,String label,{TextInputType type=TextInputType.text})=>Padding(padding:const EdgeInsets.only(bottom:9),child:TextField(controller:c,keyboardType:type,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
+  Widget _field(TextEditingController c,String label,{TextInputType type=TextInputType.text})=>Padding(padding:const EdgeInsets.only(bottom:9),child:TextField(controller:c,keyboardType:type,onChanged:(_){if(mounted)setState((){if([shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal].any((x)=>x.text.trim().isEmpty))shippingMethod=null;});},decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Pengajuan Cicilan HP')),body:ListView(padding:const EdgeInsets.all(18),children:[
     Text('${widget.product['brand']} ${widget.product['model']}',style:const TextStyle(fontSize:21,fontWeight:FontWeight.bold)),
     Text('Harga HP: '+money(cash)), 
@@ -4685,6 +4690,39 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     return result;
   }
 
+  Future<double> _getGlobalProductInterestRate() async {
+    final row=await supabase.from('products').select('monthly_flat_interest').limit(1).maybeSingle();
+    return ((row?['monthly_flat_interest'] as num?)??0).toDouble();
+  }
+
+  Future<void> manageProductInterest() async {
+    final current=await _getGlobalProductInterestRate();
+    final controller=TextEditingController(text:current.toStringAsFixed(2));
+    final saved=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Pengaturan Bunga Cicilan HP'),
+      content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Text('Satu persentase bunga flat bulanan akan digunakan untuk seluruh produk HP, termasuk produk yang ditambahkan atau diunggah massal.'),
+        const SizedBox(height:14),
+        TextField(controller:controller,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Bunga flat per bulan',suffixText:'%',border:OutlineInputBorder())),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan untuk semua produk'))],
+    ));
+    if(saved==true){
+      final value=double.tryParse(controller.text.trim().replaceAll(',','.'));
+      if(value==null||value<0||value>100){
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Bunga harus antara 0 sampai 100 persen.')));
+      }else{
+        try{
+          await supabase.from('products').update({'monthly_flat_interest':value}).not('id','is',null);
+          if(mounted){setState(()=>products=loadProducts());ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Bunga cicilan seluruh produk berhasil diatur menjadi ${value.toStringAsFixed(2)}% per bulan.')));}
+        }catch(error){
+          if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pengaturan bunga gagal disimpan: ${error.toString().replaceFirst('Exception: ','')}')));
+        }
+      }
+    }
+    controller.dispose();
+  }
+
   Future<void> importProductsMassal() async {
     var importStage='membuka pemilih file';
     try{
@@ -4718,7 +4756,8 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           if(['jpg','jpeg','png','webp'].contains(ext)&&content is List<int>)pics[name]=content;
         }
       }
-      final cSku=col(['sku','kode sku']),cDesc=col(['deskripsi','description']),cStock=col(['stok','stock']),cDp=col(['uang muka','dp','down payment']),cRate=col(['bunga','bunga bulanan','bunga flat per bulan','monthly flat interest']),cCompare=col(['harga sebelum diskon','harga normal','compare at price']),cPhoto=col(['foto','foto produk','image','nama foto','image filename']);
+      final globalProductRate=await _getGlobalProductInterestRate();
+      final cSku=col(['sku','kode sku']),cDesc=col(['deskripsi','description']),cStock=col(['stok','stock']),cDp=col(['uang muka','dp','down payment']),cCompare=col(['harga sebelum diskon','harga normal','compare at price']),cPhoto=col(['foto','foto produk','image','nama foto','image filename']);
       final data=<Map<String,dynamic>>[],photoRows=<int,String>{},groups=<String,int>{},errors=<String>[];
       importStage='memeriksa baris produk';
       for(var i=1;i<workbookRows.length;i++){
@@ -4731,7 +4770,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           if(price<=0)throw Exception('Harga jual harus lebih dari 0');
           final photo=val(row,cPhoto).replaceAll('\\','/').split('/').last.toLowerCase();
           if(photo.isNotEmpty&&!pics.containsKey(photo))throw Exception('Foto $photo tidak ditemukan dalam ZIP');
-          data.add({'brand':brand,'category':brand,'model':name,'sku':cSku<0||val(row,cSku).isEmpty?null:val(row,cSku),'description':cDesc<0?'':val(row,cDesc),'cash_price':price,'compare_at_price':cCompare<0||val(row,cCompare).isEmpty?null:_bulkNumber(val(row,cCompare)),'down_payment':_bulkNumber(val(row,cDp)),'monthly_flat_interest':_bulkNumber(val(row,cRate)),'available_tenors':[3,6,9,12,18,24],'stock':_bulkNumber(val(row,cStock)).round(),'image_path':null,'specifications':{'bulk_import':true},'is_active':true});
+          data.add({'brand':brand,'category':brand,'model':name,'sku':cSku<0||val(row,cSku).isEmpty?null:val(row,cSku),'description':cDesc<0?'':val(row,cDesc),'cash_price':price,'compare_at_price':cCompare<0||val(row,cCompare).isEmpty?null:_bulkNumber(val(row,cCompare)),'down_payment':_bulkNumber(val(row,cDp)),'monthly_flat_interest':globalProductRate,'available_tenors':[3,6,9,12,18,24],'stock':_bulkNumber(val(row,cStock)).round(),'image_path':null,'specifications':{'bulk_import':true},'is_active':true});
           if(photo.isNotEmpty)photoRows[data.length-1]=photo;groups[brand]=(groups[brand]??0)+1;
         }catch(e){errors.add('Baris ${i+1}: ${e.toString().replaceFirst("Exception: ","")}');}
       }
@@ -4774,7 +4813,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     final price=TextEditingController(text:(existing?['cash_price']??'').toString());
     final comparePrice=TextEditingController(text:(existing?['compare_at_price']??'').toString());
     final dp=TextEditingController(text:(existing?['down_payment']??0).toString());
-    final rate=TextEditingController(text:(existing?['monthly_flat_interest']??0).toString());
+    final globalRate=await _getGlobalProductInterestRate();
     final stock=TextEditingController(text:(existing?['stock']??0).toString());
     final description=TextEditingController(text:(existing?['description']??'').toString());
     final sku=TextEditingController(text:(existing?['sku']??'').toString());
@@ -4807,7 +4846,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           else if(existingGallery.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),child:Wrap(spacing:8,runSpacing:8,children:existingGallery.map((path)=>ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(path),width:88,height:88,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.broken_image,size:60)))).toList())),
           field(brand,'Merek / Brand'),field(category,'Kategori Produk'),field(model,'Nama / Model Produk'),field(sku,'SKU Induk'),field(description,'Deskripsi Produk'),
           const Divider(height:28),const Text('Pengaturan Media',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(videoUrl,'URL Video Produk (opsional)'),
-          const Divider(height:28),const Text('Informasi Penjualan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(price,'Harga Jual'),field(comparePrice,'Harga Sebelum Diskon (opsional)'),field(stock,'Stok Produk'),field(dp,'Uang Muka Standar'),field(rate,'Bunga Flat per Bulan (%)'),
+          const Divider(height:28),const Text('Informasi Penjualan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(price,'Harga Jual'),field(comparePrice,'Harga Sebelum Diskon (opsional)'),field(stock,'Stok Produk'),field(dp,'Uang Muka Standar'),
           const Divider(height:28),const Text('Variasi Produk',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(colors,'Pilihan Warna (pisahkan koma)'),field(memories,'Variasi RAM / Penyimpanan (pisahkan koma)'),
           const Divider(height:28),const Text('Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(weight,'Berat Produk (gram)'),field(length,'Panjang (cm)'),field(width,'Lebar (cm)'),field(height,'Tinggi (cm)'),field(shipping,'Jasa Pengiriman (pisahkan koma)'),
           const Divider(height:28),const Text('Lainnya',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(condition,'Kondisi Produk (Baru / Bekas)'),field(warranty,'Garansi'),
@@ -4834,12 +4873,12 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         }
         if(brand.text.trim().isEmpty||model.text.trim().isEmpty||price.text.trim().isEmpty||stock.text.trim().isEmpty)throw Exception('Lengkapi data wajib');
         final specs=<String,dynamic>{...oldSpecs,'video_url':videoUrl.text.trim(),'weight_gram':weight.text.trim(),'length_cm':length.text.trim(),'width_cm':width.text.trim(),'height_cm':height.text.trim(),'condition':condition.text.trim(),'warranty':warranty.text.trim(),'colors':colors.text.split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toList(),'memory_options':memories.text.split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toList(),'shipping_services':shipping.text.split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toList()};
-        final data=<String,dynamic>{'brand':brand.text.trim().toUpperCase(),'category':category.text.trim(),'model':model.text.trim(),'sku':sku.text.trim().isEmpty?null:sku.text.trim(),'description':description.text.trim(),'cash_price':double.parse(price.text.replaceAll(',','')),'compare_at_price':comparePrice.text.trim().isEmpty?null:double.parse(comparePrice.text.replaceAll(',','')),'down_payment':dp.text.trim().isEmpty?0:double.parse(dp.text.replaceAll(',','')),'monthly_flat_interest':rate.text.trim().isEmpty?0:double.parse(rate.text.replaceAll(',','')),'available_tenors':[3,6,9,12,18,24],'stock':int.parse(stock.text),'image_path':imagePath,'specifications':{...specs,'gallery_image_paths':galleryPaths},'is_active':active};
+        final data=<String,dynamic>{'brand':brand.text.trim().toUpperCase(),'category':category.text.trim(),'model':model.text.trim(),'sku':sku.text.trim().isEmpty?null:sku.text.trim(),'description':description.text.trim(),'cash_price':double.parse(price.text.replaceAll(',','')),'compare_at_price':comparePrice.text.trim().isEmpty?null:double.parse(comparePrice.text.replaceAll(',','')),'down_payment':dp.text.trim().isEmpty?0:double.parse(dp.text.replaceAll(',','')),'monthly_flat_interest':globalRate,'available_tenors':[3,6,9,12,18,24],'stock':int.parse(stock.text),'image_path':imagePath,'specifications':{...specs,'gallery_image_paths':galleryPaths},'is_active':active};
         if(existing==null){await supabase.from('products').insert(data);}else{await supabase.from('products').update(data).eq('id',existing['id']);}
         if(mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(existing==null?'Produk berhasil ditambahkan.':'Produk berhasil diperbarui.')));setState(()=>products=loadProducts());}
       }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Gagal menyimpan produk. ${e is FormatException?'Format angka tidak valid.':'Periksa data wajib dan koneksi.'}')));}
     }
-    for(final c in [brand,model,price,comparePrice,dp,rate,stock,description,sku,category,videoUrl,weight,length,width,height,condition,warranty,colors,memories,shipping]){c.dispose();}
+    for(final c in [brand,model,price,comparePrice,dp,stock,description,sku,category,videoUrl,weight,length,width,height,condition,warranty,colors,memories,shipping]){c.dispose();}
   }
   Widget field(TextEditingController c,String label)=>Padding(
     padding:const EdgeInsets.only(bottom:10),
@@ -4847,7 +4886,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       controller:c,
       keyboardType: const {
         'Harga Jual','Harga Sebelum Diskon (opsional)','Stok Produk',
-        'Uang Muka Standar','Bunga Flat per Bulan (%)','Berat Produk (gram)',
+        'Uang Muka Standar','Berat Produk (gram)',
         'Panjang (cm)','Lebar (cm)','Tinggi (cm)'
       }.contains(label) ? const TextInputType.numberWithOptions(decimal:true) : TextInputType.text,
       textCapitalization: TextCapitalization.sentences,
@@ -4937,6 +4976,8 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
             if(selectedProductIds.isNotEmpty)Expanded(child:FilledButton.icon(onPressed:deleteSelectedProducts,style:FilledButton.styleFrom(backgroundColor:Colors.red),icon:const Icon(Icons.delete_outline),label:Text('Hapus (${selectedProductIds.length})'))),
             if(selectedProductIds.isNotEmpty)const SizedBox(width:6),
             Expanded(child:OutlinedButton.icon(onPressed:importProductsMassal,icon:const Icon(Icons.upload_file),label:const Text('Upload Massal'))),
+            const SizedBox(width:6),
+            Expanded(child:OutlinedButton.icon(onPressed:manageProductInterest,icon:const Icon(Icons.percent),label:const Text('Bunga Cicilan'))),
             const SizedBox(width:6),
             Expanded(child:FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))),
           ]),
