@@ -14,7 +14,7 @@ on:
         default: "185"
         type: string
   push:
-    branches: [beta185-independent-update-installer-recovery]
+    branches: [main, beta185-independent-update-installer-recovery]
     paths:
       - ".github/workflows/android-admin-release.yml"
       - ".github/workflows/android-member-release.yml"
