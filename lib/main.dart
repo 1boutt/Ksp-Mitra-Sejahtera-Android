@@ -925,35 +925,37 @@ class KspMitraSejahteraUpdateService {
       }
       final lastInstallRequest = prefs.getInt('ksp_update_install_requested_at') ?? 0;
       if (lastInstallRequest > 0 &&
-          DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(lastInstallRequest)) < const Duration(minutes: 2)) {
+          DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(lastInstallRequest)) < const Duration(minutes: 3)) {
         return true;
       }
-      final resumeInstall = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Pemasangan update belum selesai'),
-          content: Text('APK versi build $pendingInstallBuild sudah diunduh. Lanjutkan pemasangan sekarang?'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Nanti')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Lanjutkan pemasangan')),
-          ],
-        ),
-      );
-      if (!context.mounted) return true;
-      if (resumeInstall != true) {
-        await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
+      // Permission is requested only after the APK has finished downloading.
+      // When the user returns from Android Settings, resume automatically.
+      if (!canInstallPending) {
+        final permissionPromptAt = prefs.getInt('ksp_update_permission_prompt_at') ?? 0;
+        final promptAge = permissionPromptAt > 0
+            ? DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(permissionPromptAt))
+            : const Duration(days: 1);
+        if (promptAge >= const Duration(minutes: 2)) {
+          await prefs.setInt('ksp_update_permission_prompt_at', DateTime.now().millisecondsSinceEpoch);
+          await _installerChannel.invokeMethod<void>('requestInstallPermission');
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Unduhan selesai. Izinkan pemasangan aplikasi untuk KSP Mitra Sejahtera. Setelah kembali, pemasangan akan dilanjutkan otomatis.'),
+            duration: Duration(seconds: 8),
+          ));
+        }
         return true;
       }
+      // Set a short lock before launching to prevent the five-second poll from
+      // opening multiple installer activities.
+      await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
       final launchedPending = await _installerChannel.invokeMethod<bool>('installDownloadedApk', {'id': downloadId}) ?? false;
       if (launchedPending) {
-        await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
         await prefs.remove('ksp_update_permission_prompt_at');
-        debugPrint('Ksp updater: pengguna melanjutkan pemasangan build $pendingInstallBuild.');
+        debugPrint('Ksp updater: installer otomatis dibuka untuk build $pendingInstallBuild.');
       } else {
         await prefs.remove('ksp_update_install_requested_at');
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Pemasang Android belum dapat dibuka. File APK tetap tersimpan; silakan coba lanjutkan kembali.'),
+          content: Text('File update sudah tersimpan, tetapi pemasang Android belum terbuka. Coba kembali beberapa saat lagi.'),
           duration: Duration(seconds: 8),
         ));
       }
@@ -1037,6 +1039,9 @@ class KspMitraSejahteraUpdateService {
 
     if (!context.mounted) return true;
 
+    // Save the completed download as pending BEFORE asking Android for
+    // installation permission. This guarantees resume after returning Settings.
+    await prefs.setInt('ksp_update_install_build', downloadBuild);
     final canInstall =
         await _installerChannel.invokeMethod<bool>('canInstallPackages') ?? false;
     if (!canInstall) {
@@ -1044,11 +1049,11 @@ class KspMitraSejahteraUpdateService {
       final promptAge = permissionPromptAt > 0
           ? DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(permissionPromptAt))
           : const Duration(days: 1);
-      if (promptAge >= const Duration(minutes: 10)) {
+      if (promptAge >= const Duration(minutes: 2)) {
         await prefs.setInt('ksp_update_permission_prompt_at', DateTime.now().millisecondsSinceEpoch);
         await _installerChannel.invokeMethod<void>('requestInstallPermission');
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Unduhan selesai. Aktifkan izin “Izinkan dari sumber ini”, lalu kembali ke aplikasi untuk memasang update.'),
+          content: Text('Unduhan selesai. Izinkan pemasangan aplikasi; setelah kembali, pemasangan akan berjalan otomatis.'),
           duration: Duration(seconds: 8),
         ));
       }
@@ -1239,23 +1244,8 @@ class KspMitraSejahteraUpdateService {
       );
       if (shouldUpdate != true || !context.mounted) return;
 
-      // Android 8+ requires explicit per-app permission before an APK installer
-      // activity can be launched. The actual download is delegated to Android
-      // DownloadManager so it survives screen-off and app backgrounding.
-      final canInstall = await _installerChannel.invokeMethod<bool>('canInstallPackages') ?? false;
-      if (!canInstall) {
-        await _installerChannel.invokeMethod<void>('requestInstallPermission');
-        _lastPromptedBuild = 0;
-        _lastDownloadAttemptAt = null;
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Aktifkan izin “Izinkan dari sumber ini” untuk Ksp Mitra Sejahtera. Setelah diaktifkan, kembali ke aplikasi untuk melanjutkan update.'),
-            duration: Duration(seconds: 7),
-          ));
-        }
-        return;
-      }
-
+      // Download first. Android's unknown-source permission is only needed
+      // when opening the package installer, never for downloading the APK.
       _lastPromptedBuild = latestBuild;
       _lastDownloadAttemptAt = DateTime.now();
       _downloading = true;
@@ -1277,7 +1267,7 @@ class KspMitraSejahteraUpdateService {
         await prefs.setInt('ksp_update_download_started_at', DateTime.now().millisecondsSinceEpoch);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Unduhan pembaruan dimulai. Progres unduhan dapat dipantau melalui notifikasi unduhan Android.'),
+            content: Text('Update sedang diunduh. Tunggu hingga selesai; aplikasi akan melanjutkan pemasangan secara otomatis.'),
             duration: Duration(seconds: 8),
           ));
         }
