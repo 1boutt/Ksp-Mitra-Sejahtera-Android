@@ -1088,7 +1088,6 @@ class KspMitraSejahteraUpdateService {
         await _showDownloadProgress(context, downloadId, downloadBuild);
       }
       return true;
-      return false;
     }
 
     if (state == 'failed') {
