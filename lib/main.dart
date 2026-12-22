@@ -832,7 +832,7 @@ class KspMitraSejahteraUpdateService {
   // Fallback when GitHub's unauthenticated API is temporarily unavailable.
   // Fallback reads the full releases page, which includes prereleases.
   // GitHub's /releases/latest deliberately excludes Beta releases.
-  static Future<Map<String, dynamic>?> _fetchLatestReleaseFallback() async {
+  static Future<Map<String, dynamic>?> _fetchLatestReleaseFallback(String channel) async {
     try {
       final releasesUri = Uri.parse(
         'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases',
@@ -861,9 +861,12 @@ class KspMitraSejahteraUpdateService {
         final rawTag = match.group(1);
         if (rawTag == null) continue;
         final tag = Uri.decodeComponent(rawTag);
-        final plusIndex = tag.lastIndexOf('+');
+        final channelPrefix = '${channel}-v';
+        if (!tag.startsWith(channelPrefix)) continue;
+        final versionTag = tag.substring(channelPrefix.length);
+        final plusIndex = versionTag.lastIndexOf('+');
         if (plusIndex <= 0) continue;
-        final build = int.tryParse(tag.substring(plusIndex + 1));
+        final build = int.tryParse(versionTag.substring(plusIndex + 1));
         if (build == null || build <= highestBuild) continue;
         highestBuild = build;
         highestTag = tag;
@@ -871,15 +874,18 @@ class KspMitraSejahteraUpdateService {
       if (highestTag == null) return null;
 
       final encodedTag = Uri.encodeComponent(highestTag);
+      final assetName = channel == 'admin'
+          ? 'app-admin-release.apk'
+          : 'app-member-release.apk';
       return {
         'tag_name': highestTag,
         'draft': false,
         'prerelease': true,
         'assets': [
           {
-            'name': 'app-release.apk',
+            'name': assetName,
             'browser_download_url':
-                'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases/download/$encodedTag/app-release.apk',
+                'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases/download/$encodedTag/$assetName',
           },
         ],
       };
@@ -1057,6 +1063,20 @@ class KspMitraSejahteraUpdateService {
     _checking = true;
     try {
       if (await _handlePendingDownload(context)) return;
+
+      // Admin and Member use independent release channels. Never allow one
+      // application to inspect or install the other application's release.
+      final installed = await PackageInfo.fromPlatform();
+      final updateChannel = installed.packageName == 'id.ksp.mitrasejahtera.admin'
+          ? 'admin'
+          : installed.packageName == 'id.ksp.mitrasejahtera'
+              ? 'member'
+              : null;
+      if (updateChannel == null) {
+        debugPrint('Ksp updater: package aplikasi tidak dikenali; pemeriksaan update dibatalkan.');
+        return;
+      }
+
       List<dynamic> decoded;
       try {
         final apiUri = Uri.parse(_releaseApi).replace(
@@ -1082,13 +1102,13 @@ class KspMitraSejahteraUpdateService {
           decoded = body;
         } else {
           debugPrint('Ksp Mitra Sejahtera updater: API HTTP ${response.statusCode}; mencoba sumber alternatif.');
-          final fallback = await _fetchLatestReleaseFallback();
+          final fallback = await _fetchLatestReleaseFallback(updateChannel);
           if (fallback == null) return;
           decoded = [fallback];
         }
       } catch (error) {
         debugPrint('Ksp Mitra Sejahtera updater: API gagal, mencoba sumber alternatif: $error');
-        final fallback = await _fetchLatestReleaseFallback();
+        final fallback = await _fetchLatestReleaseFallback(updateChannel);
         if (fallback == null) return;
         decoded = [fallback];
       }
@@ -1105,9 +1125,10 @@ class KspMitraSejahteraUpdateService {
       var latestBuild = 0;
       for (final item in decoded.whereType<Map<String, dynamic>>()) {
         if (item['draft'] == true) continue;
-        final tag = (item['tag_name'] ?? '')
-            .toString()
-            .replaceFirst(RegExp(r'^v'), '');
+        final rawTag = (item['tag_name'] ?? '').toString();
+        final channelPrefix = '${updateChannel}-v';
+        if (!rawTag.startsWith(channelPrefix)) continue;
+        final tag = rawTag.substring(channelPrefix.length);
         final parts = tag.split('+');
         if (parts.length != 2 || parts[0].isEmpty) continue;
         final build = int.tryParse(parts[1]);
@@ -1122,7 +1143,6 @@ class KspMitraSejahteraUpdateService {
         return;
       }
 
-      final installed = await PackageInfo.fromPlatform();
       final installedBuild = int.tryParse(installed.buildNumber) ?? 0;
       debugPrint(
         'Ksp Mitra Sejahtera updater: build terpasang=$installedBuild, '
@@ -1147,9 +1167,11 @@ class KspMitraSejahteraUpdateService {
         debugPrint('Ksp Mitra Sejahtera updater: daftar aset rilis tidak valid.');
         return;
       }
+      final expectedAssetName = updateChannel == 'admin'
+          ? 'app-admin-release.apk'
+          : 'app-member-release.apk';
       final apkAssets = assets.whereType<Map<String, dynamic>>().where((asset) {
-        final name = (asset['name'] ?? '').toString().toLowerCase();
-        return name.endsWith('.apk');
+        return (asset['name'] ?? '').toString() == expectedAssetName;
       }).toList();
       if (apkAssets.isEmpty) {
         debugPrint('Ksp Mitra Sejahtera updater: file APK tidak ditemukan.');
