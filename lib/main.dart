@@ -1966,16 +1966,6 @@ class _LoginPageState extends State<LoginPage> {
         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Color(0xFF145DA0)),
       ),
       const SizedBox(height: 8),
-      FutureBuilder<PackageInfo>(
-        future: PackageInfo.fromPlatform(),
-        builder: (context, snapshot) => Text(
-          snapshot.hasData
-              ? 'Versi aplikasi ${snapshot.data!.version}+${snapshot.data!.buildNumber}'
-              : 'Versi aplikasi',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w600),
-        ),
-      ),
     ];
 
     return Scaffold(
@@ -2331,6 +2321,13 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF171717))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
         Card(color:const Color(0xFFFFF1E7),child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),leading:const Icon(Icons.fact_check_outlined,color:Color(0xFFB36A00),size:35),title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:navy)),subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur'),trailing:const Icon(Icons.arrow_forward,color:red))),
         const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF171717))),
+        const SizedBox(height:10),
+        GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:3,mainAxisSpacing:8,crossAxisSpacing:7,childAspectRatio:.98,children:[
+          quick(Icons.water_drop_outlined,'PDAM',const Color(0xFF1687C9),()=>_showUnavailableService('PDAM','Layanan pembayaran PDAM belum tersedia.')),
+          quick(Icons.phone_in_talk_outlined,'Telkom',const Color(0xFF145DA0),()=>_showUnavailableService('Telkom','Layanan Telkom belum tersedia.')),
+          quick(Icons.trending_up_outlined,'Reksa Dana',const Color(0xFF23845B),()=>_showUnavailableService('Reksa Dana','Layanan Reksa Dana belum tersedia.')),
+          quick(Icons.health_and_safety_outlined,'Asuransi',const Color(0xFF6B55A3),()=>_showUnavailableService('Asuransi','Layanan Asuransi belum tersedia.')),
+        ]),
       ]))
     ]));
   }
@@ -3710,6 +3707,8 @@ class CustomerProfile extends StatefulWidget {
 }
 class _CustomerProfileState extends State<CustomerProfile> {
   final shippingAddress=TextEditingController();
+  bool _showShippingAddress=false;
+  bool _showTerms=false;
   late Future<Map<String,dynamic>?> profile;
   @override void initState(){super.initState();profile=load();}
   Future<Map<String,dynamic>?> load() async => await supabase.from('profiles').select('full_name,phone,role,created_at,terms_accepted,terms_accepted_at,referral_code,referred_by_code,shipping_address,avatar_path').eq('id',supabase.auth.currentUser!.id).maybeSingle();
@@ -3752,6 +3751,24 @@ class _CustomerProfileState extends State<CustomerProfile> {
   Future<void> saveShippingAddress() async {try{await supabase.from('profiles').update({'shipping_address':shippingAddress.text.trim()}).eq('id',supabase.auth.currentUser!.id);if(mounted){setState(()=>profile=load());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat pengiriman berhasil disimpan.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat belum dapat disimpan.')));}}
   Future<void> acceptTerms() async {try{await supabase.from('profiles').update({'terms_accepted':true,'terms_accepted_at':DateTime.now().toIso8601String()}).eq('id',supabase.auth.currentUser!.id);if(mounted)setState(()=>profile=load());}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Persetujuan belum tersimpan.')));}}
   Widget _section(String title,IconData icon,List<Widget> children)=>Card(margin:const EdgeInsets.only(bottom:12),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFFE0E8F0))),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(icon,color:const Color(0xFF145DA0)),const SizedBox(width:9),Expanded(child:Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Color(0xFF12345A))))]),const Divider(height:20),...children])));
+  Widget _collapsibleSection(String title,IconData icon,bool expanded,VoidCallback onTap,List<Widget> children)=>Card(
+    margin:const EdgeInsets.only(bottom:12),
+    shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFFE0E8F0))),
+    child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      InkWell(onTap:onTap,borderRadius:BorderRadius.circular(8),child:Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[
+        Icon(icon,color:const Color(0xFF145DA0)),const SizedBox(width:9),
+        Expanded(child:Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Color(0xFF12345A)))),
+        Icon(expanded?Icons.keyboard_arrow_up:Icons.keyboard_arrow_down,color:const Color(0xFF145DA0)),
+      ]))),
+      AnimatedCrossFade(
+        firstChild:const SizedBox(width:double.infinity),
+        secondChild:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Divider(height:20),...children]),
+        crossFadeState:expanded?CrossFadeState.showSecond:CrossFadeState.showFirst,
+        duration:const Duration(milliseconds:220),
+        sizeCurve:Curves.easeInOut,
+      ),
+    ])),
+  );
   @override void dispose(){shippingAddress.dispose();super.dispose();}
   @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>?>(future:profile,builder:(context,snap){
     if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(snap.hasError||snap.data==null)return const Center(child:Text('Profil belum dapat dimuat.'));
@@ -3760,10 +3777,21 @@ class _CustomerProfileState extends State<CustomerProfile> {
       Card(shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[_profileAvatar(p['avatar_path']?.toString()),const SizedBox(height:8),Text((p['full_name']??'Customer').toString(),style:const TextStyle(fontSize:21,fontWeight:FontWeight.bold)),Text(user?.email??'-',style:const TextStyle(color:Colors.black54)),const SizedBox(height:10),OutlinedButton.icon(onPressed:pickProfilePhoto,icon:const Icon(Icons.photo_camera_outlined),label:const Text('Ganti foto profil')),OutlinedButton.icon(onPressed:()=>editProfile(p),icon:const Icon(Icons.edit_outlined),label:const Text('Ubah profil'))]))),
       _section('Informasi akun',Icons.account_circle_outlined,[ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.person_outline),title:const Text('Nama lengkap'),subtitle:Text((p['full_name']??'-').toString())),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.phone_outlined),title:const Text('Nomor HP'),subtitle:Text((p['phone']??'-').toString())),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.email_outlined),title:const Text('Email'),subtitle:Text(user?.email??'-'),trailing:TextButton.icon(onPressed:changeEmail,icon:const Icon(Icons.edit_outlined,size:18),label:const Text('Ubah'))),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.verified_user_outlined),title:const Text('Jenis akun'),subtitle:Text((p['role']??'customer').toString()=='admin'?'Admin':'Customer'))]),
       _section('Kode referral',Icons.card_giftcard,[SelectableText((p['referral_code']??'-').toString(),style:const TextStyle(fontWeight:FontWeight.w700))]),
-      _section('Alamat pengiriman',Icons.location_on_outlined,[const Text('Isi alamat lengkap agar pengiriman pesanan berjalan lancar.'),const SizedBox(height:10),TextField(controller:shippingAddress,maxLines:3,decoration:const InputDecoration(labelText:'Alamat pengiriman',hintText:'Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:saveShippingAddress,icon:const Icon(Icons.save),label:const Text('Simpan alamat')))]),
-      _section('Syarat dan ketentuan',Icons.gavel_outlined,[const Text('Harap membayar cicilan tepat waktu. Keterlambatan pembayaran dapat dikenakan denda sesuai ketentuan kontrak.'),const SizedBox(height:8),const Text('Peralihan aset yang masih dalam masa kredit dilarang sesuai ketentuan kontrak dan hukum yang berlaku.'),const SizedBox(height:8),CheckboxListTile(contentPadding:EdgeInsets.zero,value:p['terms_accepted']==true,onChanged:p['terms_accepted']==true?null:(v)=>acceptTerms(),controlAffinity:ListTileControlAffinity.leading,title:const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),if(p['terms_accepted']==true)const Text('Persetujuan telah tersimpan.',style:TextStyle(color:Colors.green,fontSize:12))]),
+      _collapsibleSection('Alamat pengiriman',Icons.location_on_outlined,_showShippingAddress,()=>setState(()=>_showShippingAddress=!_showShippingAddress),[const Text('Isi alamat lengkap agar pengiriman pesanan berjalan lancar.'),const SizedBox(height:10),TextField(controller:shippingAddress,maxLines:3,decoration:const InputDecoration(labelText:'Alamat pengiriman',hintText:'Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:saveShippingAddress,icon:const Icon(Icons.save),label:const Text('Simpan alamat')))]),
+      _collapsibleSection('Syarat dan ketentuan',Icons.gavel_outlined,_showTerms,()=>setState(()=>_showTerms=!_showTerms),[const Text('Harap membayar cicilan tepat waktu. Keterlambatan pembayaran dapat dikenakan denda sesuai ketentuan kontrak.'),const SizedBox(height:8),const Text('Peralihan aset yang masih dalam masa kredit dilarang sesuai ketentuan kontrak dan hukum yang berlaku.'),const SizedBox(height:8),CheckboxListTile(contentPadding:EdgeInsets.zero,value:p['terms_accepted']==true,onChanged:p['terms_accepted']==true?null:(v)=>acceptTerms(),controlAffinity:ListTileControlAffinity.leading,title:const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),if(p['terms_accepted']==true)const Text('Persetujuan telah tersimpan.',style:TextStyle(color:Colors.green,fontSize:12))]),
       _section('Bantuan',Icons.support_agent,[ListTile(contentPadding:EdgeInsets.zero,title:const Text('Live Chat Admin Ksp Mitra Sejahtera'),subtitle:const Text('Hubungi Admin melalui aplikasi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))]),
       const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('KSP MITRA SEJAHTERA',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.5,color:Color(0xFF145DA0)))),
+      FutureBuilder<PackageInfo>(
+        future:PackageInfo.fromPlatform(),
+        builder:(context,version)=>Padding(
+          padding:const EdgeInsets.only(bottom:18),
+          child:Text(
+            version.hasData?'Versi aplikasi ${version.data!.version}+${version.data!.buildNumber}':'Versi aplikasi',
+            textAlign:TextAlign.center,
+            style:const TextStyle(fontSize:11,color:Colors.black54,fontWeight:FontWeight.w600),
+          ),
+        ),
+      ),
     ]));
   });
 }
