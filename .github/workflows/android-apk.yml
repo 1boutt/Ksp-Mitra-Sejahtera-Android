@@ -49,8 +49,12 @@ jobs:
           from pathlib import Path
           p = Path("android/settings.gradle.kts")
           s = p.read_text()
-          mirror = 'maven { url = uri("https://maven-central-eu.storage-download.googleapis.com/maven2/") }'
-          # Add the Google-hosted Maven Central mirror before rate-limited Central.
+          mirrors = [
+              'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }',
+              'maven { url = uri("https://maven-central-eu.storage-download.googleapis.com/maven2/") }',
+          ]
+          # Put two Google-hosted Maven Central endpoints first. Keep Google and
+          # Gradle Plugin Portal afterward for Android/plugin marker artifacts.
           for block_name in ("pluginManagement", "dependencyResolutionManagement"):
               start = s.find(block_name + " {")
               if start < 0:
@@ -59,16 +63,20 @@ jobs:
               if repos < 0:
                   continue
               insert_at = repos + len("repositories {")
-              if mirror not in s[repos:s.find("}", insert_at) + 1]:
-                  s = s[:insert_at] + chr(10) + "        " + mirror + s[insert_at:]
+              close_at = s.find("}", insert_at)
+              block = s[repos:close_at + 1]
+              additions = [m for m in mirrors if m not in block]
+              if additions:
+                  s = s[:insert_at] + chr(10) + chr(10).join("        " + m for m in additions) + s[insert_at:]
           p.write_text(s)
           # Flutter's generated root build file also declares project repositories.
           p = Path("android/build.gradle.kts")
           s = p.read_text()
-          if mirror not in s:
-              s = s.replace("repositories {", "repositories {" + chr(10) + "        " + mirror, 1)
+          additions = [m for m in mirrors if m not in s]
+          if additions:
+              s = s.replace("repositories {", "repositories {" + chr(10) + chr(10).join("        " + m for m in additions), 1)
               p.write_text(s)
-          print("Configured Google-hosted Maven Central mirror for Gradle plugin and project dependencies.")
+          print("Configured primary and EU Google-hosted Maven Central mirrors for Gradle plugin and project dependencies.")
           PY
 
       - name: Set KSP Android identity and launcher
