@@ -904,15 +904,15 @@ class KspMitraSejahteraUpdateService {
           'findBackgroundDownload',
           {'build': downloadBuild},
         );
-        if (downloadId != null && downloadId! > 0) {
-          await prefs.setInt('ksp_update_download_id', downloadId!);
+        if (downloadId != null && downloadId > 0) {
+          await prefs.setInt('ksp_update_download_id', downloadId);
           await prefs.remove('ksp_update_download_starting');
           debugPrint('Ksp updater: ID unduhan build $downloadBuild berhasil dipulihkan: $downloadId.');
         }
       } catch (error) {
         debugPrint('Ksp updater: pemulihan ID unduhan gagal: $error');
       }
-      if (downloadId == null || downloadId! <= 0) {
+      if (downloadId == null || downloadId <= 0) {
         final startedAt = prefs.getInt('ksp_update_download_started_at') ?? 0;
         final age = startedAt > 0
             ? DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(startedAt))
@@ -925,7 +925,7 @@ class KspMitraSejahteraUpdateService {
       }
     }
 
-    if (downloadId == null || downloadId! <= 0) {
+    if (downloadId == null || downloadId <= 0) {
       if (pendingInstallBuild != null) {
         await prefs.remove('ksp_update_install_build');
         await prefs.remove('ksp_update_install_requested_at');
