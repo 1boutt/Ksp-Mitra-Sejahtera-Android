@@ -832,7 +832,7 @@ class KspMitraSejahteraUpdateService {
   // Fallback when GitHub's unauthenticated API is temporarily unavailable.
   // Fallback reads the full releases page, which includes prereleases.
   // GitHub's /releases/latest deliberately excludes Beta releases.
-  static Future<Map<String, dynamic>?> _fetchLatestReleaseFallback() async {
+  static Future<Map<String, dynamic>?> _fetchLatestReleaseFallback(String channel) async {
     try {
       final releasesUri = Uri.parse(
         'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases',
@@ -861,9 +861,12 @@ class KspMitraSejahteraUpdateService {
         final rawTag = match.group(1);
         if (rawTag == null) continue;
         final tag = Uri.decodeComponent(rawTag);
-        final plusIndex = tag.lastIndexOf('+');
+        final channelPrefix = '${channel}-v';
+        if (!tag.startsWith(channelPrefix)) continue;
+        final versionTag = tag.substring(channelPrefix.length);
+        final plusIndex = versionTag.lastIndexOf('+');
         if (plusIndex <= 0) continue;
-        final build = int.tryParse(tag.substring(plusIndex + 1));
+        final build = int.tryParse(versionTag.substring(plusIndex + 1));
         if (build == null || build <= highestBuild) continue;
         highestBuild = build;
         highestTag = tag;
@@ -871,15 +874,18 @@ class KspMitraSejahteraUpdateService {
       if (highestTag == null) return null;
 
       final encodedTag = Uri.encodeComponent(highestTag);
+      final assetName = channel == 'admin'
+          ? 'app-admin-release.apk'
+          : 'app-member-release.apk';
       return {
         'tag_name': highestTag,
         'draft': false,
         'prerelease': true,
         'assets': [
           {
-            'name': 'app-release.apk',
+            'name': assetName,
             'browser_download_url':
-                'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases/download/$encodedTag/app-release.apk',
+                'https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases/download/$encodedTag/$assetName',
           },
         ],
       };
@@ -912,6 +918,7 @@ class KspMitraSejahteraUpdateService {
       await prefs.remove('ksp_update_download_started_at');
       await prefs.remove('ksp_update_install_build');
       await prefs.remove('ksp_update_install_requested_at');
+      await prefs.remove('ksp_update_install_prompt_at');
       _lastPromptedBuild = 0;
       _lastDownloadAttemptAt = null;
       debugPrint('Ksp updater: versi $installedBuild sudah terpasang; status update dibersihkan.');
@@ -1016,25 +1023,79 @@ class KspMitraSejahteraUpdateService {
       if (promptAge >= const Duration(minutes: 10)) {
         await prefs.setInt('ksp_update_permission_prompt_at', DateTime.now().millisecondsSinceEpoch);
         await _installerChannel.invokeMethod<void>('requestInstallPermission');
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Unduhan selesai. Aktifkan izin “Izinkan dari sumber ini”, lalu kembali ke aplikasi untuk memasang update.'),
-          duration: Duration(seconds: 8),
-        ));
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Unduhan selesai. Aktifkan izin “Izinkan dari sumber ini”. Setelah kembali, aplikasi akan meminta pemasangan lagi.'),
+            duration: Duration(seconds: 10),
+          ));
+        }
       }
       return true;
     }
 
-    final launched = await _installerChannel.invokeMethod<bool>(
-      'installDownloadedApk',
-      {'id': downloadId},
-    ) ?? false;
-    if (launched) {
-      await prefs.setInt('ksp_update_install_build', downloadBuild);
-      await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
-      await prefs.remove('ksp_update_permission_prompt_at');
-      debugPrint('Ksp updater: installer Android dibuka untuk build $downloadBuild; menunggu konfirmasi versi terpasang.');
-    } else {
-      debugPrint('Ksp updater: Android gagal membuka installer untuk unduhan $downloadId.');
+    // Always show a clear install action after a successful download. This
+    // state is checked on app resume and periodically, so returning from
+    // Android's permission screen cannot leave the APK stuck as "downloaded".
+    final lastPromptAt = prefs.getInt('ksp_update_install_prompt_at') ?? 0;
+    final promptAge = lastPromptAt > 0
+        ? DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(lastPromptAt))
+        : const Duration(days: 1);
+    if (promptAge < const Duration(minutes: 10)) return true;
+
+    await prefs.setInt('ksp_update_install_prompt_at', DateTime.now().millisecondsSinceEpoch);
+    final shouldInstall = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Unduhan Pembaruan Selesai'),
+        content: Text('Pembaruan KSP Mitra Sejahtera Beta $downloadBuild sudah selesai diunduh dan siap dipasang. Lanjutkan pemasangan sekarang?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Nanti'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.install_mobile_rounded),
+            label: const Text('Instal Sekarang'),
+          ),
+        ],
+      ),
+    );
+    if (shouldInstall != true || !context.mounted) return true;
+
+    // Lock before launching Android Package Installer to avoid duplicate
+    // installer activities from the periodic/resume checks.
+    await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
+    try {
+      final launched = await _installerChannel.invokeMethod<bool>(
+        'installDownloadedApk',
+        {'id': downloadId},
+      ) ?? false;
+      if (launched) {
+        await prefs.setInt('ksp_update_install_build', downloadBuild);
+        await prefs.remove('ksp_update_permission_prompt_at');
+        debugPrint('Ksp updater: installer Android dibuka untuk build $downloadBuild; menunggu konfirmasi versi terpasang.');
+      } else {
+        await prefs.remove('ksp_update_install_requested_at');
+        await prefs.remove('ksp_update_install_prompt_at');
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('APK sudah diunduh, tetapi pemasang Android belum terbuka. Aplikasi akan mencoba kembali.'),
+            duration: Duration(seconds: 10),
+          ));
+        }
+      }
+    } catch (error) {
+      await prefs.remove('ksp_update_install_requested_at');
+      await prefs.remove('ksp_update_install_prompt_at');
+      debugPrint('Ksp updater: gagal membuka installer: $error');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Gagal membuka pemasang: $error. Aplikasi akan mencoba kembali.'),
+          duration: const Duration(seconds: 10),
+        ));
+      }
     }
     return true;
   }
@@ -1057,6 +1118,20 @@ class KspMitraSejahteraUpdateService {
     _checking = true;
     try {
       if (await _handlePendingDownload(context)) return;
+
+      // Admin and Member use independent release channels. Never allow one
+      // application to inspect or install the other application's release.
+      final installed = await PackageInfo.fromPlatform();
+      final updateChannel = installed.packageName == 'id.ksp.mitrasejahtera.admin'
+          ? 'admin'
+          : installed.packageName == 'id.ksp.mitrasejahtera'
+              ? 'member'
+              : null;
+      if (updateChannel == null) {
+        debugPrint('Ksp updater: package aplikasi tidak dikenali; pemeriksaan update dibatalkan.');
+        return;
+      }
+
       List<dynamic> decoded;
       try {
         final apiUri = Uri.parse(_releaseApi).replace(
@@ -1082,13 +1157,13 @@ class KspMitraSejahteraUpdateService {
           decoded = body;
         } else {
           debugPrint('Ksp Mitra Sejahtera updater: API HTTP ${response.statusCode}; mencoba sumber alternatif.');
-          final fallback = await _fetchLatestReleaseFallback();
+          final fallback = await _fetchLatestReleaseFallback(updateChannel);
           if (fallback == null) return;
           decoded = [fallback];
         }
       } catch (error) {
         debugPrint('Ksp Mitra Sejahtera updater: API gagal, mencoba sumber alternatif: $error');
-        final fallback = await _fetchLatestReleaseFallback();
+        final fallback = await _fetchLatestReleaseFallback(updateChannel);
         if (fallback == null) return;
         decoded = [fallback];
       }
@@ -1105,9 +1180,10 @@ class KspMitraSejahteraUpdateService {
       var latestBuild = 0;
       for (final item in decoded.whereType<Map<String, dynamic>>()) {
         if (item['draft'] == true) continue;
-        final tag = (item['tag_name'] ?? '')
-            .toString()
-            .replaceFirst(RegExp(r'^v'), '');
+        final rawTag = (item['tag_name'] ?? '').toString();
+        final channelPrefix = '${updateChannel}-v';
+        if (!rawTag.startsWith(channelPrefix)) continue;
+        final tag = rawTag.substring(channelPrefix.length);
         final parts = tag.split('+');
         if (parts.length != 2 || parts[0].isEmpty) continue;
         final build = int.tryParse(parts[1]);
@@ -1122,7 +1198,6 @@ class KspMitraSejahteraUpdateService {
         return;
       }
 
-      final installed = await PackageInfo.fromPlatform();
       final installedBuild = int.tryParse(installed.buildNumber) ?? 0;
       debugPrint(
         'Ksp Mitra Sejahtera updater: build terpasang=$installedBuild, '
@@ -1147,9 +1222,11 @@ class KspMitraSejahteraUpdateService {
         debugPrint('Ksp Mitra Sejahtera updater: daftar aset rilis tidak valid.');
         return;
       }
+      final expectedAssetName = updateChannel == 'admin'
+          ? 'app-admin-release.apk'
+          : 'app-member-release.apk';
       final apkAssets = assets.whereType<Map<String, dynamic>>().where((asset) {
-        final name = (asset['name'] ?? '').toString().toLowerCase();
-        return name.endsWith('.apk');
+        return (asset['name'] ?? '').toString() == expectedAssetName;
       }).toList();
       if (apkAssets.isEmpty) {
         debugPrint('Ksp Mitra Sejahtera updater: file APK tidak ditemukan.');
@@ -2146,6 +2223,31 @@ class PartnerMerchantBanner extends StatelessWidget {
   }
 }
 
+class MovableChatButton extends StatefulWidget {
+  final VoidCallback onTap;
+  const MovableChatButton({super.key,required this.onTap});
+  @override State<MovableChatButton> createState()=>_MovableChatButtonState();
+}
+class _MovableChatButtonState extends State<MovableChatButton> {
+  double? left;
+  double? top;
+  @override Widget build(BuildContext context)=>LayoutBuilder(builder:(context,constraints){
+    const width=142.0,height=52.0;
+    final maxLeft=(constraints.maxWidth-width).clamp(0.0,double.infinity).toDouble();
+    final maxTop=(constraints.maxHeight-height).clamp(0.0,double.infinity).toDouble();
+    final x=(left??(maxLeft-8)).clamp(0.0,maxLeft).toDouble();
+    final y=(top??(maxTop-14)).clamp(0.0,maxTop).toDouble();
+    return Stack(children:[Positioned(left:x,top:y,child:GestureDetector(
+      onPanUpdate:(details)=>setState((){
+        left=(x+details.delta.dx).clamp(0.0,maxLeft).toDouble();
+        top=(y+details.delta.dy).clamp(0.0,maxTop).toDouble();
+      }),
+      onTap:widget.onTap,
+      child:Material(color:const Color(0xFF145DA0),elevation:5,borderRadius:BorderRadius.circular(28),child:Container(width:width,height:height,padding:const EdgeInsets.symmetric(horizontal:14),decoration:BoxDecoration(borderRadius:BorderRadius.circular(28)),child:const Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.drag_indicator,color:Colors.white,size:19),SizedBox(width:5),Icon(Icons.chat_bubble_outline,color:Colors.white,size:19),SizedBox(width:7),Text('Chat Admin',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800))]))),
+    ))]);
+  });
+}
+
 class CustomerPage extends StatefulWidget {
   final String? warning;
   const CustomerPage({super.key, this.warning});
@@ -2229,8 +2331,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
   Widget _home(){
     const navy=Color(0xFF172B50),red=Color(0xFFD7192D),gold=Color(0xFFFFB51B);
-    Widget quick(IconData icon,String label,Color color,VoidCallback action)=>InkWell(onTap:action,borderRadius:BorderRadius.circular(16),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:58,height:58,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(17)),child:Icon(icon,color:Colors.white,size:29)),const SizedBox(height:8),Text(label,textAlign:TextAlign.center,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:navy))]));
-    Widget item(IconData icon,String title,String detail,VoidCallback action)=>Card(elevation:0,child:ListTile(onTap:action,leading:Icon(icon,color:red),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800,color:navy)),subtitle:Text(detail),trailing:const Icon(Icons.chevron_right)));
+    Widget quick(IconData icon,String label,Color color,VoidCallback action)=>InkWell(onTap:action,borderRadius:BorderRadius.circular(12),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:50,height:50,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:Colors.white,size:25)),const SizedBox(height:4),Text(label,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10.5,height:1.1,fontWeight:FontWeight.w700,color:navy))]));
+    Widget menuPanel(String title,List<Widget> entries)=>Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.fromLTRB(10,9,10,8),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE4EAF1)),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.035),blurRadius:6,offset:const Offset(0,2))]),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Padding(padding:const EdgeInsets.only(left:2,bottom:5),child:Text(title,style:const TextStyle(fontSize:13,fontWeight:FontWeight.w900,letterSpacing:.45,color:navy))),GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,mainAxisSpacing:5,crossAxisSpacing:4,childAspectRatio:.92,children:entries)]));
     return KspActivityBackdrop(scene:'home',child:Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(16,10,16,0),child:Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:navy)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Colors.black54))])),IconButton(onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_none,color:red,size:29))])),
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:ClipRRect(borderRadius:BorderRadius.circular(23),child:SizedBox(height:190,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
@@ -2239,21 +2341,23 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(padding:const EdgeInsets.symmetric(horizontal:13,vertical:8),decoration:BoxDecoration(color:gold,borderRadius:BorderRadius.circular(25)),child:const Text('LAYANAN ANGGOTA',style:TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF432B14)))),const Spacer(),const Text('Bersama membangun kesejahteraan anggota.',style:TextStyle(fontSize:21,height:1.12,fontWeight:FontWeight.w900,color:Colors.white)),const SizedBox(height:7),const Text('Gotong royong, simpanan, dan layanan koperasi dalam satu aplikasi.',style:TextStyle(fontSize:12,color:Colors.white))]))
       ])))),
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,18,16,28),children:[
-        const Padding(padding:EdgeInsets.only(bottom:12),child:Text('PRODUK',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7,color:Color(0xFF172B50)))),
-        GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:3,mainAxisSpacing:15,crossAxisSpacing:8,childAspectRatio:.95,children:[
+        menuPanel('PRODUK',[
+          quick(Icons.savings_outlined,'Simpanan',const Color(0xFF23845B),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
           quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),_openLoanMenu),
           quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),_openCreditMenu),
-          quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false)))),
-          quick(Icons.savings_outlined,'Simpanan',const Color(0xFF23845B),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
+          quick(Icons.account_balance_wallet_outlined,'Deposito',const Color(0xFF6B55A3),()=>_showUnavailableService('Deposito','Produk deposito belum tersedia.')),
+        ]),
+        Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
+        Card(color:navy,child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),leading:const Icon(Icons.fact_check_outlined,color:gold,size:35),title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:Colors.white)),subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur',style:TextStyle(color:Colors.white70)),trailing:const Icon(Icons.arrow_forward,color:Colors.white))),
+        menuPanel('LAYANAN LAINNYA',[
+          quick(Icons.phone_android_outlined,'Pulsa dan Paket Data',const Color(0xFF145DA0),()=>_showUnavailableService('Pulsa dan Paket Data','Layanan belum tersedia.')),
+          quick(Icons.electrical_services_outlined,'Listrik/PLN',const Color(0xFFF0A000),()=>_showUnavailableService('Listrik/PLN','Layanan belum tersedia.')),
+          quick(Icons.savings_outlined,'Tabung Emas',const Color(0xFFB58A25),()=>_showUnavailableService('Tabung Emas','Layanan belum tersedia.')),
           quick(Icons.badge_outlined,'Kartu Anggota',const Color(0xFF6B55A3),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
         ]),
-        const SizedBox(height:22),
-        Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
-        Card(color:const Color(0xFFFFF1E7),child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),leading:const Icon(Icons.fact_check_outlined,color:Color(0xFFB36A00),size:35),title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:navy)),subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur'),trailing:const Icon(Icons.arrow_forward,color:red))),
-        const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),
-        item(Icons.savings_outlined,'Deposito','Informasi produk deposito',()=>_showUnavailableService('Deposito','Produk deposito belum tersedia.')),
-        item(Icons.phone_android_outlined,'Pulsa dan Paket Data','',()=>_showUnavailableService('Pulsa dan Paket Data','Layanan belum tersedia.')),
-        item(Icons.electrical_services_outlined,'Listrik/PLN','',()=>_showUnavailableService('Listrik/PLN','Layanan belum tersedia.')),
+        menuPanel('BANTUAN',[
+          quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false)))),
+        ]),
       ]))
     ]));
   }
@@ -2454,8 +2558,10 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
 
   @override Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop)unawaited(_handleBack());},child:Scaffold(
     appBar:tab==0?null:AppBar(title:Text(tab==2?'Kredit HP':'Ksp Mitra Sejahtera',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?(creditHpTab==0?_productsPage():const CustomerHistory()):tab==4?KspActivityBackdrop(scene:'profile',child:const CustomerProfile()):tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage(),
-    floatingActionButton:tab==0?FloatingActionButton.extended(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin')):null,
+    body:Stack(fit:StackFit.expand,children:[
+      Positioned.fill(child:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?(creditHpTab==0?_productsPage():const CustomerHistory()):tab==4?KspActivityBackdrop(scene:'profile',child:const CustomerProfile()):tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
+      if(tab==0)Positioned.fill(child:MovableChatButton(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))),
+    ]),
     bottomNavigationBar:tab==2?NavigationBar(height:70,backgroundColor:Colors.white,labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,selectedIndex:creditHpTab,onDestinationSelected:(index)=>setState(()=>creditHpTab=index),destinations:const [
       NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android_rounded),label:'Produk'),
       NavigationDestination(icon:Icon(Icons.receipt_long_outlined),selectedIcon:Icon(Icons.receipt_long),label:'Transaksi'),
@@ -3354,7 +3460,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         final paymentRows=List<Map<String,dynamic>>.from(data['payments']??[]);
         final tipzyPayments=List<Map<String,dynamic>>.from(data['tipzy_payments']??[]);
         final hasContent=contracts.isNotEmpty||downPayments.isNotEmpty||paymentRows.isNotEmpty||tipzyPayments.isNotEmpty;
-        if(!hasContent)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada kontrak atau riwayat pembayaran. Informasi akan tampil setelah pengajuan disetujui.',textAlign:TextAlign.center)));
+        if(!hasContent)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada kontrak atau riwayat pembayaran.',textAlign:TextAlign.center)));
         return RefreshIndicator(onRefresh:() async {setState(() {apps=applications();cicilanData=_loadCicilanData();});await cicilanData;},child:ListView(padding:const EdgeInsets.all(12),children:[
           if(contracts.isNotEmpty)...[
             const Padding(padding:EdgeInsets.all(4),child:Text('Kontrak cicilan digital',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
