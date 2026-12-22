@@ -1,4 +1,4 @@
-// Ksp Mitra Sejahtera release 1.0.0+190
+// Ksp Mitra Sejahtera release 1.0.0+191
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -825,6 +825,7 @@ class KspMitraSejahteraUpdateService {
   static bool _dialogShown = false;
   static bool _checking = false;
   static bool _downloading = false;
+  static bool _progressDialogShown = false;
   static int _lastPromptedBuild = 0;
   static DateTime? _lastSuccessfulCheckAt;
   static DateTime? _lastDownloadAttemptAt;
@@ -892,6 +893,123 @@ class KspMitraSejahteraUpdateService {
     } catch (error) {
       debugPrint('Ksp Mitra Sejahtera updater fallback error: $error');
       return null;
+    }
+  }
+
+  static Future<void> _showDownloadProgress(
+    BuildContext context,
+    int downloadId,
+    int downloadBuild,
+  ) async {
+    if (!context.mounted || _progressDialogShown) return;
+    _progressDialogShown = true;
+    Timer? pollTimer;
+    var downloaded = 0;
+    var total = 0;
+    var state = 'pending';
+    var reason = '';
+    var finished = false;
+    var polling = false;
+
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            pollTimer ??= Timer.periodic(const Duration(milliseconds: 650), (timer) async {
+              if (!dialogContext.mounted || polling) return;
+              polling = true;
+              try {
+                final status = await _installerChannel.invokeMapMethod<String, dynamic>(
+                  'getBackgroundDownloadStatus',
+                  {'id': downloadId},
+                );
+                if (status == null) {
+                  state = 'failed';
+                  reason = 'Status unduhan tidak ditemukan';
+                } else {
+                  state = (status['status'] ?? 'unknown').toString();
+                  downloaded = (status['downloaded'] as num?)?.toInt() ?? 0;
+                  total = (status['total'] as num?)?.toInt() ?? 0;
+                  reason = (status['reason'] ?? '').toString();
+                }
+                if (state == 'successful') {
+                  finished = true;
+                  timer.cancel();
+                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                } else if (state == 'failed' || state == 'unknown') {
+                  finished = true;
+                  timer.cancel();
+                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                } else if (dialogContext.mounted) {
+                  setDialogState(() {});
+                }
+              } catch (error) {
+                state = 'failed';
+                reason = error.toString();
+                finished = true;
+                timer.cancel();
+                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+              } finally {
+                polling = false;
+              }
+            });
+
+            final progress = total > 0
+                ? (downloaded / total).clamp(0.0, 1.0).toDouble()
+                : null;
+            final downloadedMb = downloaded / (1024 * 1024);
+            final totalMb = total > 0 ? (total / (1024 * 1024)) : 0.0;
+            return AlertDialog(
+              title: const Text('Mengunduh Pembaruan'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('KSP Mitra Sejahtera Beta ${downloadBuild} sedang diunduh.'),
+                  const SizedBox(height: 18),
+                  LinearProgressIndicator(value: progress, minHeight: 8),
+                  const SizedBox(height: 10),
+                  Text(total > 0
+                      ? '${downloadedMb.toStringAsFixed(1)} MB dari ${totalMb.toStringAsFixed(1)} MB'
+                      : '${downloadedMb.toStringAsFixed(1)} MB telah diunduh'),
+                  const SizedBox(height: 4),
+                  Text(
+                    state == 'paused' ? 'Unduhan dijeda, menunggu jaringan…' : 'Mohon tunggu sampai unduhan selesai.',
+                    style: const TextStyle(fontSize: 12, color: Colors.black54),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Lanjutkan di latar belakang'),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+    } finally {
+      pollTimer?.cancel();
+      _progressDialogShown = false;
+    }
+
+    if (!context.mounted) return;
+    if (finished && state == 'successful') {
+      await _handlePendingDownload(context);
+    } else if (finished) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('ksp_update_download_id');
+      await prefs.remove('ksp_update_download_build');
+      await prefs.remove('ksp_update_download_started_at');
+      _lastPromptedBuild = 0;
+      _lastDownloadAttemptAt = null;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Unduhan update gagal: ${reason}. Silakan coba kembali.'),
+        duration: const Duration(seconds: 8),
+      ));
     }
   }
 
@@ -966,29 +1084,10 @@ class KspMitraSejahteraUpdateService {
 
     final state = (status['status'] ?? 'unknown').toString();
     if (state == 'pending' || state == 'running' || state == 'paused') {
-      final startedAtMs = prefs.getInt('ksp_update_download_started_at') ?? 0;
-      // Older Beta builds did not persist the download start time. Treat those
-      // records as stale once so they cannot permanently block release checks.
-      final age = startedAtMs > 0
-          ? DateTime.now().difference(
-              DateTime.fromMillisecondsSinceEpoch(startedAtMs),
-            )
-          : const Duration(days: 1);
-      final maxAge = state == 'paused'
-          ? const Duration(minutes: 15)
-          : const Duration(minutes: 45);
-      if (age < maxAge) return true;
-
-      try {
-        await _installerChannel.invokeMethod<void>(
-          'cancelBackgroundDownload',
-          {'id': downloadId},
-        );
-      } catch (error) {
-        debugPrint('Ksp updater: pembatalan unduhan kedaluwarsa gagal: $error');
+      if (context.mounted) {
+        await _showDownloadProgress(context, downloadId, downloadBuild);
       }
-      await clearSavedDownload();
-      debugPrint('Ksp updater: catatan unduhan $state kedaluwarsa dibersihkan; memeriksa rilis lagi.');
+      return true;
       return false;
     }
 
@@ -1307,10 +1406,7 @@ class KspMitraSejahteraUpdateService {
         await prefs.setInt('ksp_update_download_build', latestBuild);
         await prefs.setInt('ksp_update_download_started_at', DateTime.now().millisecondsSinceEpoch);
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Unduhan pembaruan dimulai. Progres unduhan dapat dipantau melalui notifikasi unduhan Android.'),
-            duration: Duration(seconds: 8),
-          ));
+          await _showDownloadProgress(context, downloadId, latestBuild);
         }
       } catch (error) {
         _lastPromptedBuild = 0;
