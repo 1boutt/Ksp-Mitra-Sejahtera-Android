@@ -918,6 +918,7 @@ class KspMitraSejahteraUpdateService {
       await prefs.remove('ksp_update_download_started_at');
       await prefs.remove('ksp_update_install_build');
       await prefs.remove('ksp_update_install_requested_at');
+      await prefs.remove('ksp_update_install_prompt_at');
       _lastPromptedBuild = 0;
       _lastDownloadAttemptAt = null;
       debugPrint('Ksp updater: versi $installedBuild sudah terpasang; status update dibersihkan.');
@@ -1022,25 +1023,79 @@ class KspMitraSejahteraUpdateService {
       if (promptAge >= const Duration(minutes: 10)) {
         await prefs.setInt('ksp_update_permission_prompt_at', DateTime.now().millisecondsSinceEpoch);
         await _installerChannel.invokeMethod<void>('requestInstallPermission');
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Unduhan selesai. Aktifkan izin “Izinkan dari sumber ini”, lalu kembali ke aplikasi untuk memasang update.'),
-          duration: Duration(seconds: 8),
-        ));
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Unduhan selesai. Aktifkan izin “Izinkan dari sumber ini”. Setelah kembali, aplikasi akan meminta pemasangan lagi.'),
+            duration: Duration(seconds: 10),
+          ));
+        }
       }
       return true;
     }
 
-    final launched = await _installerChannel.invokeMethod<bool>(
-      'installDownloadedApk',
-      {'id': downloadId},
-    ) ?? false;
-    if (launched) {
-      await prefs.setInt('ksp_update_install_build', downloadBuild);
-      await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
-      await prefs.remove('ksp_update_permission_prompt_at');
-      debugPrint('Ksp updater: installer Android dibuka untuk build $downloadBuild; menunggu konfirmasi versi terpasang.');
-    } else {
-      debugPrint('Ksp updater: Android gagal membuka installer untuk unduhan $downloadId.');
+    // Always show a clear install action after a successful download. This
+    // state is checked on app resume and periodically, so returning from
+    // Android's permission screen cannot leave the APK stuck as "downloaded".
+    final lastPromptAt = prefs.getInt('ksp_update_install_prompt_at') ?? 0;
+    final promptAge = lastPromptAt > 0
+        ? DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(lastPromptAt))
+        : const Duration(days: 1);
+    if (promptAge < const Duration(minutes: 10)) return true;
+
+    await prefs.setInt('ksp_update_install_prompt_at', DateTime.now().millisecondsSinceEpoch);
+    final shouldInstall = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Unduhan Pembaruan Selesai'),
+        content: Text('Pembaruan KSP Mitra Sejahtera Beta $downloadBuild sudah selesai diunduh dan siap dipasang. Lanjutkan pemasangan sekarang?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Nanti'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.install_mobile_rounded),
+            label: const Text('Instal Sekarang'),
+          ),
+        ],
+      ),
+    );
+    if (shouldInstall != true || !context.mounted) return true;
+
+    // Lock before launching Android Package Installer to avoid duplicate
+    // installer activities from the periodic/resume checks.
+    await prefs.setInt('ksp_update_install_requested_at', DateTime.now().millisecondsSinceEpoch);
+    try {
+      final launched = await _installerChannel.invokeMethod<bool>(
+        'installDownloadedApk',
+        {'id': downloadId},
+      ) ?? false;
+      if (launched) {
+        await prefs.setInt('ksp_update_install_build', downloadBuild);
+        await prefs.remove('ksp_update_permission_prompt_at');
+        debugPrint('Ksp updater: installer Android dibuka untuk build $downloadBuild; menunggu konfirmasi versi terpasang.');
+      } else {
+        await prefs.remove('ksp_update_install_requested_at');
+        await prefs.remove('ksp_update_install_prompt_at');
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('APK sudah diunduh, tetapi pemasang Android belum terbuka. Aplikasi akan mencoba kembali.'),
+            duration: Duration(seconds: 10),
+          ));
+        }
+      }
+    } catch (error) {
+      await prefs.remove('ksp_update_install_requested_at');
+      await prefs.remove('ksp_update_install_prompt_at');
+      debugPrint('Ksp updater: gagal membuka installer: $error');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Gagal membuka pemasang: $error. Aplikasi akan mencoba kembali.'),
+          duration: const Duration(seconds: 10),
+        ));
+      }
     }
     return true;
   }
