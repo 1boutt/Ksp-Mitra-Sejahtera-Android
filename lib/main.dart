@@ -2146,6 +2146,31 @@ class PartnerMerchantBanner extends StatelessWidget {
   }
 }
 
+class MovableChatButton extends StatefulWidget {
+  final VoidCallback onTap;
+  const MovableChatButton({super.key,required this.onTap});
+  @override State<MovableChatButton> createState()=>_MovableChatButtonState();
+}
+class _MovableChatButtonState extends State<MovableChatButton> {
+  double? left;
+  double? top;
+  @override Widget build(BuildContext context)=>LayoutBuilder(builder:(context,constraints){
+    const width=142.0,height=52.0;
+    final maxLeft=(constraints.maxWidth-width).clamp(0.0,double.infinity).toDouble();
+    final maxTop=(constraints.maxHeight-height).clamp(0.0,double.infinity).toDouble();
+    final x=(left??(maxLeft-8)).clamp(0.0,maxLeft).toDouble();
+    final y=(top??(maxTop-14)).clamp(0.0,maxTop).toDouble();
+    return Stack(children:[Positioned(left:x,top:y,child:GestureDetector(
+      onPanUpdate:(details)=>setState((){
+        left=(x+details.delta.dx).clamp(0.0,maxLeft).toDouble();
+        top=(y+details.delta.dy).clamp(0.0,maxTop).toDouble();
+      }),
+      onTap:widget.onTap,
+      child:Material(color:const Color(0xFF145DA0),elevation:5,borderRadius:BorderRadius.circular(28),child:Container(width:width,height:height,padding:const EdgeInsets.symmetric(horizontal:14),decoration:BoxDecoration(borderRadius:BorderRadius.circular(28)),child:const Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.drag_indicator,color:Colors.white,size:19),SizedBox(width:5),Icon(Icons.chat_bubble_outline,color:Colors.white,size:19),SizedBox(width:7),Text('Chat Admin',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800))]))),
+    ))]);
+  });
+}
+
 class CustomerPage extends StatefulWidget {
   final String? warning;
   const CustomerPage({super.key, this.warning});
@@ -2229,8 +2254,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
   Widget _home(){
     const navy=Color(0xFF172B50),red=Color(0xFFD7192D),gold=Color(0xFFFFB51B);
-    Widget quick(IconData icon,String label,Color color,VoidCallback action)=>InkWell(onTap:action,borderRadius:BorderRadius.circular(16),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:58,height:58,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(17)),child:Icon(icon,color:Colors.white,size:29)),const SizedBox(height:8),Text(label,textAlign:TextAlign.center,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:navy))]));
-    Widget item(IconData icon,String title,String detail,VoidCallback action)=>Card(elevation:0,child:ListTile(onTap:action,leading:Icon(icon,color:red),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800,color:navy)),subtitle:Text(detail),trailing:const Icon(Icons.chevron_right)));
+    Widget quick(IconData icon,String label,Color color,VoidCallback action)=>InkWell(onTap:action,borderRadius:BorderRadius.circular(12),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:50,height:50,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:Colors.white,size:25)),const SizedBox(height:4),Text(label,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10.5,height:1.1,fontWeight:FontWeight.w700,color:navy))]));
+    Widget menuPanel(String title,List<Widget> entries)=>Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.fromLTRB(10,9,10,8),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE4EAF1)),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.035),blurRadius:6,offset:const Offset(0,2))]),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Padding(padding:const EdgeInsets.only(left:2,bottom:5),child:Text(title,style:const TextStyle(fontSize:13,fontWeight:FontWeight.w900,letterSpacing:.45,color:navy))),GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,mainAxisSpacing:5,crossAxisSpacing:4,childAspectRatio:.92,children:entries)]));
     return KspActivityBackdrop(scene:'home',child:Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(16,10,16,0),child:Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:navy)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Colors.black54))])),IconButton(onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_none,color:red,size:29))])),
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:ClipRRect(borderRadius:BorderRadius.circular(23),child:SizedBox(height:190,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
@@ -2239,21 +2264,23 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(padding:const EdgeInsets.symmetric(horizontal:13,vertical:8),decoration:BoxDecoration(color:gold,borderRadius:BorderRadius.circular(25)),child:const Text('LAYANAN ANGGOTA',style:TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF432B14)))),const Spacer(),const Text('Bersama membangun kesejahteraan anggota.',style:TextStyle(fontSize:21,height:1.12,fontWeight:FontWeight.w900,color:Colors.white)),const SizedBox(height:7),const Text('Gotong royong, simpanan, dan layanan koperasi dalam satu aplikasi.',style:TextStyle(fontSize:12,color:Colors.white))]))
       ])))),
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,18,16,28),children:[
-        const Padding(padding:EdgeInsets.only(bottom:12),child:Text('PRODUK',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7,color:Color(0xFF172B50)))),
-        GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:3,mainAxisSpacing:15,crossAxisSpacing:8,childAspectRatio:.95,children:[
+        menuPanel('PRODUK',[
+          quick(Icons.savings_outlined,'Simpanan',const Color(0xFF23845B),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
           quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),_openLoanMenu),
           quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),_openCreditMenu),
-          quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false)))),
-          quick(Icons.savings_outlined,'Simpanan',const Color(0xFF23845B),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
+          quick(Icons.account_balance_wallet_outlined,'Deposito',const Color(0xFF6B55A3),()=>_showUnavailableService('Deposito','Produk deposito belum tersedia.')),
+        ]),
+        Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
+        Card(color:navy,child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),leading:const Icon(Icons.fact_check_outlined,color:gold,size:35),title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:Colors.white)),subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur',style:TextStyle(color:Colors.white70)),trailing:const Icon(Icons.arrow_forward,color:Colors.white))),
+        menuPanel('LAYANAN LAINNYA',[
+          quick(Icons.phone_android_outlined,'Pulsa dan Paket Data',const Color(0xFF145DA0),()=>_showUnavailableService('Pulsa dan Paket Data','Layanan belum tersedia.')),
+          quick(Icons.electrical_services_outlined,'Listrik/PLN',const Color(0xFFF0A000),()=>_showUnavailableService('Listrik/PLN','Layanan belum tersedia.')),
+          quick(Icons.savings_outlined,'Tabung Emas',const Color(0xFFB58A25),()=>_showUnavailableService('Tabung Emas','Layanan belum tersedia.')),
           quick(Icons.badge_outlined,'Kartu Anggota',const Color(0xFF6B55A3),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
         ]),
-        const SizedBox(height:22),
-        Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
-        Card(color:const Color(0xFFFFF1E7),child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),leading:const Icon(Icons.fact_check_outlined,color:Color(0xFFB36A00),size:35),title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:navy)),subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur'),trailing:const Icon(Icons.arrow_forward,color:red))),
-        const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),
-        item(Icons.savings_outlined,'Deposito','Informasi produk deposito',()=>_showUnavailableService('Deposito','Produk deposito belum tersedia.')),
-        item(Icons.phone_android_outlined,'Pulsa dan Paket Data','',()=>_showUnavailableService('Pulsa dan Paket Data','Layanan belum tersedia.')),
-        item(Icons.electrical_services_outlined,'Listrik/PLN','',()=>_showUnavailableService('Listrik/PLN','Layanan belum tersedia.')),
+        menuPanel('BANTUAN',[
+          quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false)))),
+        ]),
       ]))
     ]));
   }
@@ -2454,8 +2481,10 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
 
   @override Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop)unawaited(_handleBack());},child:Scaffold(
     appBar:tab==0?null:AppBar(title:Text(tab==2?'Kredit HP':'Ksp Mitra Sejahtera',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?(creditHpTab==0?_productsPage():const CustomerHistory()):tab==4?KspActivityBackdrop(scene:'profile',child:const CustomerProfile()):tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage(),
-    floatingActionButton:tab==0?FloatingActionButton.extended(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin')):null,
+    body:Stack(fit:StackFit.expand,children:[
+      Positioned.fill(child:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?(creditHpTab==0?_productsPage():const CustomerHistory()):tab==4?KspActivityBackdrop(scene:'profile',child:const CustomerProfile()):tab==6?Container(color:const Color(0xFFF4F8FD),child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage()),
+      if(tab==0)Positioned.fill(child:MovableChatButton(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))),
+    ]),
     bottomNavigationBar:tab==2?NavigationBar(height:70,backgroundColor:Colors.white,labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,selectedIndex:creditHpTab,onDestinationSelected:(index)=>setState(()=>creditHpTab=index),destinations:const [
       NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android_rounded),label:'Produk'),
       NavigationDestination(icon:Icon(Icons.receipt_long_outlined),selectedIcon:Icon(Icons.receipt_long),label:'Transaksi'),
@@ -3354,7 +3383,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         final paymentRows=List<Map<String,dynamic>>.from(data['payments']??[]);
         final tipzyPayments=List<Map<String,dynamic>>.from(data['tipzy_payments']??[]);
         final hasContent=contracts.isNotEmpty||downPayments.isNotEmpty||paymentRows.isNotEmpty||tipzyPayments.isNotEmpty;
-        if(!hasContent)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada kontrak atau riwayat pembayaran. Informasi akan tampil setelah pengajuan disetujui.',textAlign:TextAlign.center)));
+        if(!hasContent)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada kontrak atau riwayat pembayaran.',textAlign:TextAlign.center)));
         return RefreshIndicator(onRefresh:() async {setState(() {apps=applications();cicilanData=_loadCicilanData();});await cicilanData;},child:ListView(padding:const EdgeInsets.all(12),children:[
           if(contracts.isNotEmpty)...[
             const Padding(padding:EdgeInsets.all(4),child:Text('Kontrak cicilan digital',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
