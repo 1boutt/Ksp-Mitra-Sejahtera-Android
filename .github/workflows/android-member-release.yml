@@ -11,12 +11,15 @@ on:
       build_number:
         description: "Nomor build khusus jalur Anggota"
         required: true
-        default: "184"
+        default: "185"
         type: string
   push:
-    branches: [beta184-independent-admin-member-updates]
+    branches: [beta185-independent-update-installer-recovery]
     paths:
+      - ".github/workflows/android-admin-release.yml"
       - ".github/workflows/android-member-release.yml"
+      - "lib/main.dart"
+      - "pubspec.yaml"
 
 concurrency:
   group: ksp-member-android-release-${{ github.ref }}
