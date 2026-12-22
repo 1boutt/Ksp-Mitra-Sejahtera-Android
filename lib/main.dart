@@ -3147,14 +3147,109 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         .eq('customer_id',uid).eq('transaction_type','down_payment')
         .inFilter('application_id',appIds).order('created_at',ascending:false));
     } catch (_) {}
+    List<Map<String,dynamic>> shippingEvents=[];
+    try {
+      shippingEvents=List<Map<String,dynamic>>.from(await supabase
+        .from('credit_application_shipping_events')
+        .select('application_id,status,occurred_at')
+        .inFilter('application_id',appIds)
+        .order('occurred_at',ascending:true));
+    } catch (error) {
+      debugPrint('Riwayat pengiriman belum tersedia: $error');
+    }
     for(final r in rows){
       r['products']=productMap[r['product_id'].toString()];
+      r['shipping_events']=shippingEvents.where((e)=>e['application_id'].toString()==r['id'].toString()).toList();
       r['down_payment_submissions']=subs.where((d)=>d['application_id'].toString()==r['id'].toString()).toList();
       r['doku_payment_transactions']=dokuPayments.where((d)=>d['application_id'].toString()==r['id'].toString()).toList();
       r['tipzy_payment_transactions']=tipzyPayments.where((d)=>d['application_id'].toString()==r['id'].toString()).toList();
     }
     return rows;
   }
+  Future<void> _showTransactionShippingTimeline(Map<String,dynamic> order) async {
+    final events=List<Map<String,dynamic>>.from(order['shipping_events']??[]);
+    events.sort((a,b){
+      final at=DateTime.tryParse((a['occurred_at']??'').toString())??DateTime.fromMillisecondsSinceEpoch(0);
+      final bt=DateTime.tryParse((b['occurred_at']??'').toString())??DateTime.fromMillisecondsSinceEpoch(0);
+      return at.compareTo(bt);
+    });
+    if(!mounted)return;
+    await showModalBottomSheet<void>(
+      context:context,
+      isScrollControlled:true,
+      backgroundColor:Colors.transparent,
+      builder:(ctx)=>SafeArea(child:Container(
+        margin:const EdgeInsets.only(top:35),
+        decoration:const BoxDecoration(color:Colors.white,borderRadius:BorderRadius.vertical(top:Radius.circular(22))),
+        child:Padding(
+          padding:const EdgeInsets.fromLTRB(20,18,20,26),
+          child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Center(child:Container(width:42,height:4,decoration:BoxDecoration(color:Colors.black26,borderRadius:BorderRadius.circular(8)))),
+            const SizedBox(height:15),
+            const Text('Rincian Pengiriman',style:TextStyle(fontSize:20,fontWeight:FontWeight.w800)),
+            const SizedBox(height:10),
+            Container(
+              padding:const EdgeInsets.all(13),
+              decoration:BoxDecoration(color:const Color(0xFFEAF2FB),borderRadius:BorderRadius.circular(12)),
+              child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text('Kurir: ${order['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontWeight:FontWeight.w700,color:Color(0xFF145DA0))),
+                const SizedBox(height:5),
+                Text('Status terbaru: ${order['shipping_status']??'Di proses'}',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Color(0xFF145DA0))),
+                if((order['tracking_number']??order['tracking_no']??order['resi_number']??'').toString().trim().isNotEmpty)
+                  Padding(padding:const EdgeInsets.only(top:4),child:Text('Nomor resi: ${order['tracking_number']??order['tracking_no']??order['resi_number']}',style:const TextStyle(fontSize:12))),
+              ]),
+            ),
+            const SizedBox(height:17),
+            const Text('Riwayat Perjalanan Paket',style:TextStyle(fontSize:15,fontWeight:FontWeight.w800)),
+            const SizedBox(height:8),
+            if(events.isEmpty)
+              const Padding(
+                padding:EdgeInsets.symmetric(vertical:20),
+                child:Column(children:[
+                  Icon(Icons.local_shipping_outlined,size:36,color:Colors.blueGrey),
+                  SizedBox(height:8),
+                  Text('Belum ada riwayat waktu pengiriman.',style:TextStyle(color:Colors.black54)),
+                  Text('Riwayat akan tampil setelah Admin mencatat pembaruan status.',textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:Colors.black45)),
+                ]),
+              ),
+            if(events.isNotEmpty)
+              Flexible(child:ListView.builder(
+                shrinkWrap:true,
+                itemCount:events.length,
+                itemBuilder:(context,index){
+                  final event=events[index];
+                  final date=DateTime.tryParse((event['occurred_at']??'').toString())?.toLocal();
+                  final latest=index==events.length-1;
+                  return IntrinsicHeight(child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    SizedBox(width:28,child:Column(children:[
+                      Container(
+                        width:22,height:22,
+                        decoration:BoxDecoration(color:latest?const Color(0xFF145DA0):const Color(0xFFE4EDF6),shape:BoxShape.circle),
+                        child:Icon(latest?Icons.local_shipping:Icons.check,size:13,color:latest?Colors.white:const Color(0xFF52718E)),
+                      ),
+                      if(index<events.length-1)Expanded(child:Container(width:2,color:const Color(0xFFD8E2EC))),
+                    ])),
+                    const SizedBox(width:10),
+                    Expanded(child:Padding(
+                      padding:const EdgeInsets.only(bottom:17,top:1),
+                      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                        Text((event['status']??'-').toString(),style:TextStyle(fontWeight:latest?FontWeight.w800:FontWeight.w600,color:latest?const Color(0xFF145DA0):Colors.black87,fontSize:14)),
+                        const SizedBox(height:3),
+                        Text(date==null?'Waktu belum tercatat':DateFormat('dd/MM/yyyy HH:mm').format(date),style:const TextStyle(fontSize:12,color:Colors.black54)),
+                        if(latest)const Padding(padding:EdgeInsets.only(top:3),child:Text('Status terakhir diperbarui',style:TextStyle(fontSize:10,color:Color(0xFF145DA0)))),
+                      ]),
+                    )),
+                  ]));
+                },
+              )),
+            const SizedBox(height:5),
+            FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup')),
+          ]),
+        ),
+      )),
+    );
+  }
+
   Future<List<Map<String,dynamic>>> contracts() async {
     final rows=List<Map<String,dynamic>>.from(await supabase.from('credit_contracts').select('*, installments(*)').eq('customer_id',supabase.auth.currentUser!.id).order('approved_at',ascending:false));
     if(rows.isEmpty)return rows;
@@ -3485,7 +3580,29 @@ class _CustomerHistoryState extends State<CustomerHistory> {
             Text('Uang muka ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan'),
             Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}',style:const TextStyle(fontWeight:FontWeight.w600)),
             const SizedBox(height:10),
-            Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'} • Pengiriman: ${r['shipping_status']??'Di proses'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700,fontSize:14)),
+            Material(
+              color:const Color(0xFFEAF2FB),
+              borderRadius:BorderRadius.circular(10),
+              child:InkWell(
+                borderRadius:BorderRadius.circular(10),
+                onTap:()=>_showTransactionShippingTimeline(r),
+                child:Padding(
+                  padding:const EdgeInsets.symmetric(horizontal:11,vertical:11),
+                  child:Row(children:[
+                    const Icon(Icons.local_shipping_outlined,color:Color(0xFF145DA0),size:21),
+                    const SizedBox(width:9),
+                    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                      Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700,fontSize:13)),
+                      const SizedBox(height:3),
+                      Text('Pengiriman: ${r['shipping_status']??'Di proses'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w800,fontSize:13)),
+                      const SizedBox(height:3),
+                      const Text('Ketuk untuk melihat rincian dan alur pengiriman',style:TextStyle(color:Color(0xFF52677D),fontSize:10)),
+                    ])),
+                    const Icon(Icons.chevron_right,color:Color(0xFF145DA0)),
+                  ]),
+                ),
+              ),
+            ),
             if(approved) ...[
               const SizedBox(height:10),
               Wrap(spacing:8,runSpacing:8,children:[
