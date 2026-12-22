@@ -3,7 +3,7 @@ name: Build Ksp Mitra Sejahtera APK - updater fix
 on:
   workflow_dispatch:
   push:
-    branches: [main, split-apk-preserve-beta170, member-admin-enhancements-beta172, beta175-fix-notifications-shipping-interest-home-updater, beta176-home-shipping-interest-updater, beta177-installer-recovery, beta178-shipping-timeline-ui, beta179-auto-update-flow-fix, beta180-shipping-timeline-transactions, beta181-profile-menu-services]
+    branches: [main, split-apk-preserve-beta170, member-admin-enhancements-beta172, beta175-fix-notifications-shipping-interest-home-updater, beta176-home-shipping-interest-updater, beta177-installer-recovery, beta178-shipping-timeline-ui, beta179-auto-update-flow-fix, beta180-shipping-timeline-transactions, beta181-profile-menu-services, beta182-update-installer-reliability]
 
 concurrency:
   group: ksp-android-release-${{ github.ref }}
@@ -265,6 +265,31 @@ jobs:
                                           }
                                           val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
                                           result.success(manager.enqueue(request))
+                                      }
+                                  }
+                                  "findBackgroundDownload" -> {
+                                      val build = call.argument<Int>("build")
+                                      if (build == null || build <= 0) {
+                                          result.error("INVALID_BUILD", "Nomor build unduhan tidak valid.", null)
+                                      } else {
+                                          val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                          val mask = DownloadManager.STATUS_PENDING or DownloadManager.STATUS_RUNNING or
+                                              DownloadManager.STATUS_PAUSED or DownloadManager.STATUS_SUCCESSFUL or
+                                              DownloadManager.STATUS_FAILED
+                                          val cursor = manager.query(DownloadManager.Query().setFilterByStatus(mask))
+                                          var matchedId: Long? = null
+                                          cursor.use {
+                                              while (it.moveToNext()) {
+                                                  val descriptionIndex = it.getColumnIndex(DownloadManager.COLUMN_DESCRIPTION)
+                                                  val titleIndex = it.getColumnIndex(DownloadManager.COLUMN_TITLE)
+                                                  val description = if (descriptionIndex >= 0) it.getString(descriptionIndex) ?: "" else ""
+                                                  val title = if (titleIndex >= 0) it.getString(titleIndex) ?: "" else ""
+                                                  if (description.contains("Beta $build") || title.contains("Beta $build")) {
+                                                      matchedId = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_ID))
+                                                  }
+                                              }
+                                          }
+                                          result.success(matchedId)
                                       }
                                   }
                                   "getBackgroundDownloadStatus" -> {
@@ -547,7 +572,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish Beta ${{ steps.app_version.outputs.build_number }} release
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/member-admin-enhancements-beta172' || github.ref == 'refs/heads/beta176-home-shipping-interest-updater' || github.ref == 'refs/heads/beta177-installer-recovery' || github.ref == 'refs/heads/beta178-shipping-timeline-ui' || github.ref == 'refs/heads/beta179-auto-update-flow-fix' || github.ref == 'refs/heads/beta180-shipping-timeline-transactions' || github.ref == 'refs/heads/beta181-profile-menu-services'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/member-admin-enhancements-beta172' || github.ref == 'refs/heads/beta176-home-shipping-interest-updater' || github.ref == 'refs/heads/beta177-installer-recovery' || github.ref == 'refs/heads/beta178-shipping-timeline-ui' || github.ref == 'refs/heads/beta179-auto-update-flow-fix' || github.ref == 'refs/heads/beta180-shipping-timeline-transactions' || github.ref == 'refs/heads/beta181-profile-menu-services' || github.ref == 'refs/heads/beta182-update-installer-reliability'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.app_version.outputs.version }}
