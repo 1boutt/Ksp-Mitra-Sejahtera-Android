@@ -1,0 +1,509 @@
+name: KSP Admin Independent Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_name:
+        description: "Versi aplikasi Admin"
+        required: true
+        default: "1.0.0"
+        type: string
+      build_number:
+        description: "Nomor build khusus jalur Admin"
+        required: true
+        default: "184"
+        type: string
+  push:
+    branches: [beta184-independent-admin-member-updates]
+    paths:
+      - ".github/workflows/android-admin-release.yml"
+
+concurrency:
+  group: ksp-admin-android-release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve APK version from pubspec
+        id: app_version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
+          INPUT_BUILD_NAME="${{ inputs.build_name }}"
+          INPUT_BUILD_NUMBER="${{ inputs.build_number }}"
+          if [[ -n "$INPUT_BUILD_NAME" && -n "$INPUT_BUILD_NUMBER" ]]; then
+            VERSION="$INPUT_BUILD_NAME+$INPUT_BUILD_NUMBER"
+          fi
+          [[ "$VERSION" == *+* ]]
+          BUILD_NAME="${VERSION%%+*}"
+          BUILD_NUMBER="${VERSION##*+}"
+          [[ "$BUILD_NAME" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]]
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_name=$BUILD_NAME" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "Building KSP version $VERSION"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android project
+        run: flutter create --platforms=android --org id.ksp --project-name mitrasejahtera .
+
+      - name: Configure resilient Maven Central mirror
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/settings.gradle.kts")
+          s = p.read_text()
+          mirror = 'maven { url = uri("https://maven-central-eu.storage-download.googleapis.com/maven2/") }'
+          # Add the Google-hosted Maven Central mirror before rate-limited Central.
+          for block_name in ("pluginManagement", "dependencyResolutionManagement"):
+              start = s.find(block_name + " {")
+              if start < 0:
+                  continue
+              repos = s.find("repositories {", start)
+              if repos < 0:
+                  continue
+              insert_at = repos + len("repositories {")
+              if mirror not in s[repos:s.find("}", insert_at) + 1]:
+                  s = s[:insert_at] + chr(10) + "        " + mirror + s[insert_at:]
+          p.write_text(s)
+          # Flutter's generated root build file also declares project repositories.
+          p = Path("android/build.gradle.kts")
+          s = p.read_text()
+          if mirror not in s:
+              s = s.replace("repositories {", "repositories {" + chr(10) + "        " + mirror, 1)
+              p.write_text(s)
+          print("Configured Google-hosted Maven Central mirror for Gradle plugin and project dependencies.")
+          PY
+
+      - name: Set KSP Android identity and launcher
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil
+          p = Path("android/app/build.gradle.kts")
+          s = p.read_text()
+          s = re.sub(r'namespace = "[^"]+"', 'namespace = "id.ksp.mitrasejahtera"', s)
+          s = re.sub(r'applicationId = "[^"]+"', 'applicationId = "id.ksp.mitrasejahtera.admin"', s)
+          s = re.sub(r'compileSdk = flutter.compileSdkVersion', 'compileSdk = 37', s)
+          if 'isCoreLibraryDesugaringEnabled' not in s:
+              s = s.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
+          if 'coreLibraryDesugaring(' not in s:
+              s += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+          p.write_text(s)
+          # Keep the Kotlin entrypoint package aligned with the independent KSP application ID.
+          kotlin_root = Path("android/app/src/main/kotlin")
+          candidates = list(kotlin_root.rglob("MainActivity.kt"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected one MainActivity.kt, found {len(candidates)}")
+          activity = candidates[0]
+          activity_text = re.sub(r'^package\s+[^\n]+', 'package id.ksp.mitrasejahtera', activity.read_text(), count=1, flags=re.M)
+          target = kotlin_root / "id/ksp/mitrasejahtera/MainActivity.kt"
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text(activity_text)
+          if activity != target:
+              activity.unlink()
+          m = Path("android/app/src/main/AndroidManifest.xml")
+          s = m.read_text()
+          s = re.sub(r'android:label="[^"]+"', 'android:label="KSP Mitra Sejahtera"', s, count=1)
+          s = re.sub(r'android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/ksp_launcher"', s, count=1)
+          if 'android:scheme="kspmitra"' not in s:
+              pos = s.find("</activity>")
+              if pos < 0: raise SystemExit("Main activity not found")
+              s = s[:pos] + '''
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="kspmitra" android:host="auth-callback" />
+                      </intent-filter>
+              ''' + s[pos:]
+          m.write_text(s)
+          d = Path("android/app/src/main/res/drawable")
+          d.mkdir(parents=True, exist_ok=True)
+          (d / "ksp_launcher.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#102A4C" android:pathData="M0,0h108v108h-108z"/>
+              <path android:strokeColor="#D9A441" android:strokeWidth="3" android:fillColor="#00000000" android:pathData="M54,8 A46,46 0 1,1 53.99,8"/>
+              <path android:fillColor="#D9A441" android:pathData="M54,28a8,8 0 1,0 0,16a8,8 0 1,0 0,-16"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M30,37a6.5,6.5 0 1,0 0,13a6.5,6.5 0 1,0 0,-13 M78,37a6.5,6.5 0 1,0 0,13a6.5,6.5 0 1,0 0,-13"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M16,78c0,-16 5,-23 14,-23c7,0 11,4 13,12v11z M65,67c2,-8 6,-12 13,-12c9,0 14,7 14,23H65z"/>
+              <path android:fillColor="#D9A441" android:pathData="M37,78c0,-17 6,-26 17,-26s17,9 17,26z"/>
+              <path android:strokeColor="#7ED6C2" android:strokeWidth="4" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M25,87l29,7 29,-7"/>
+          </vector>""")
+          # compileSdk is configured in the app module above. Do not mutate
+          # subproject compileSdk after Android plugins have been evaluated.
+          PY
+
+      - name: Configure Firebase Cloud Messaging
+        run: |
+          set -euo pipefail
+          test -s firebase/google-services.json
+          cp firebase/google-services.json android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+          settings = Path("android/settings.gradle.kts")
+          s = settings.read_text()
+          if 'id("com.google.gms.google-services")' not in s:
+              pos = s.find("plugins {")
+              if pos < 0: raise SystemExit("Gradle settings plugins block missing")
+              pos += len("plugins {")
+              s = s[:pos] + '\n    id("com.google.gms.google-services") version "4.4.4" apply false' + s[pos:]
+              settings.write_text(s)
+          app = Path("android/app/build.gradle.kts")
+          s = app.read_text()
+          if 'id("com.google.gms.google-services")' not in s:
+              pos = s.find("plugins {")
+              if pos < 0: raise SystemExit("App Gradle plugins block missing")
+              pos += len("plugins {")
+              s = s[:pos] + '\n    id("com.google.gms.google-services")' + s[pos:]
+              app.write_text(s)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          s = manifest.read_text()
+          for permission in ["android.permission.POST_NOTIFICATIONS", "android.permission.REQUEST_INSTALL_PACKAGES"]:
+              if permission not in s:
+                  pos = s.find(">", s.find("<manifest"))
+                  s = s[:pos+1] + f'\n    <uses-permission android:name="{permission}"/>' + s[pos+1:]
+          provider = """
+              <provider
+                  android:name="androidx.core.content.FileProvider"
+                  android:authorities="${applicationId}.fileprovider"
+                  android:exported="false"
+                  android:grantUriPermissions="true">
+                  <meta-data
+                      android:name="android.support.FILE_PROVIDER_PATHS"
+                      android:resource="@xml/ksp_file_paths" />
+              </provider>
+          """
+          if "androidx.core.content.FileProvider" not in s:
+              s = s.replace("</application>", provider + "\n</application>")
+          manifest.write_text(s)
+          xml = Path("android/app/src/main/res/xml")
+          xml.mkdir(parents=True, exist_ok=True)
+          (xml / "ksp_file_paths.xml").write_text("""<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="cache" path="."/><external-files-path name="external_downloads" path="Download/"/></paths>""")
+          kotlin = Path("android/app/src/main/kotlin/id/ksp/mitrasejahtera/MainActivity.kt")
+          kotlin.parent.mkdir(parents=True, exist_ok=True)
+          kotlin.write_text("""package id.ksp.mitrasejahtera
+
+          import android.app.DownloadManager
+          import android.content.Context
+          import android.content.Intent
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Environment
+          import android.provider.Settings
+          import androidx.core.content.FileProvider
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugin.common.MethodChannel
+          import java.io.File
+
+          class MainActivity : FlutterActivity() {
+              private val installerChannel = "kspmitra/installer"
+
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, installerChannel)
+                      .setMethodCallHandler { call, result ->
+                          try {
+                              when (call.method) {
+                                  "canInstallPackages" -> {
+                                      result.success(Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                                          packageManager.canRequestPackageInstalls())
+                                  }
+                                  "requestInstallPermission" -> {
+                                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                                          !packageManager.canRequestPackageInstalls()) {
+                                          val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                              Uri.parse("package:$packageName"))
+                                          startActivity(intent)
+                                      }
+                                      result.success(true)
+                                  }
+                                  "startBackgroundDownload" -> {
+                                      val url = call.argument<String>("url")
+                                      val build = call.argument<Int>("build")
+                                      if (url.isNullOrBlank() || build == null || build <= 0 ||
+                                          Uri.parse(url).scheme != "https" ||
+                                          Uri.parse(url).host != "github.com") {
+                                          result.error("INVALID_DOWNLOAD", "Alamat unduhan tidak valid.", null)
+                                      } else {
+                                          val request = DownloadManager.Request(Uri.parse(url)).apply {
+                                              setTitle("Pembaruan KSP Mitra Sejahtera")
+                                              setDescription("Mengunduh pembaruan aplikasi Beta $build")
+                                              setMimeType("application/vnd.android.package-archive")
+                                              setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                                              setAllowedOverMetered(true)
+                                              setAllowedOverRoaming(false)
+                                              setDestinationInExternalFilesDir(
+                                                  this@MainActivity,
+                                                  Environment.DIRECTORY_DOWNLOADS,
+                                                  "kspmitra-update-$build.apk"
+                                              )
+                                          }
+                                          val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                          result.success(manager.enqueue(request))
+                                      }
+                                  }
+                                  "getBackgroundDownloadStatus" -> {
+                                      val id = call.argument<Number>("id")?.toLong()
+                                      if (id == null || id <= 0L) {
+                                          result.error("INVALID_DOWNLOAD_ID", "ID unduhan tidak valid.", null)
+                                      } else {
+                                          val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                          val cursor = manager.query(DownloadManager.Query().setFilterById(id))
+                                          cursor.use {
+                                              if (!it.moveToFirst()) {
+                                                  result.success(null)
+                                              } else {
+                                                  val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                                                  val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                                                  val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                                                  val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                                                  val localUri = it.getString(it.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
+                                                  val localFilename = if (it.getColumnIndex(DownloadManager.COLUMN_LOCAL_FILENAME) >= 0) {
+                                                      it.getString(it.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_FILENAME))
+                                                  } else null
+                                                  val state = when (status) {
+                                                      DownloadManager.STATUS_PENDING -> "pending"
+                                                      DownloadManager.STATUS_RUNNING -> "running"
+                                                      DownloadManager.STATUS_PAUSED -> "paused"
+                                                      DownloadManager.STATUS_SUCCESSFUL -> "successful"
+                                                      DownloadManager.STATUS_FAILED -> "failed"
+                                                      else -> "unknown"
+                                                  }
+                                                  val path = if (state == "successful") {
+                                                      when {
+                                                          !localFilename.isNullOrBlank() -> localFilename
+                                                          !localUri.isNullOrBlank() -> Uri.parse(localUri).path
+                                                          else -> null
+                                                      }
+                                                  } else null
+                                                  result.success(mapOf(
+                                                      "status" to state,
+                                                      "reason" to reason,
+                                                      "downloaded" to downloaded,
+                                                      "total" to total,
+                                                      "path" to path
+                                                  ))
+                                              }
+                                          }
+                                      }
+                                  }
+                                  "cancelBackgroundDownload" -> {
+                                      val id = call.argument<Number>("id")?.toLong()
+                                      if (id != null && id > 0L) {
+                                          val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                          manager.remove(id)
+                                      }
+                                      result.success(true)
+                                  }
+                                  "installDownloadedApk" -> {
+                                      val id = call.argument<Number>("id")?.toLong()
+                                      if (id == null || id <= 0L) {
+                                          result.error("INVALID_DOWNLOAD_ID", "ID unduhan tidak valid.", null)
+                                      } else {
+                                          val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                          val uri = manager.getUriForDownloadedFile(id)
+                                          if (uri == null) {
+                                              result.error("APK_NOT_READY", "File APK belum siap dipasang.", null)
+                                          } else {
+                                              val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+                                                  data = uri
+                                                  addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                  clipData = android.content.ClipData.newRawUri("KSP Mitra Sejahtera update", uri)
+                                              }
+                                              startActivity(intent)
+                                              result.success(true)
+                                          }
+                                      }
+                                  }
+                                  "installApk" -> {
+                                      val path = call.argument<String>("path")
+                                      if (path.isNullOrBlank()) {
+                                          result.error("INVALID_PATH", "Lokasi APK tidak valid.", null)
+                                      } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                                          !packageManager.canRequestPackageInstalls()) {
+                                          result.success(false)
+                                      } else {
+                                          val apk = File(path)
+                                          if (!apk.exists() || !apk.isFile) {
+                                              result.error("APK_NOT_FOUND", "File APK tidak ditemukan.", null)
+                                          } else {
+                                              val uri = FileProvider.getUriForFile(this,
+                                                  "$packageName.fileprovider", apk)
+                                              val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+                                                  data = uri
+                                                  putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
+                                                  putExtra(Intent.EXTRA_RETURN_RESULT, false)
+                                                  clipData = android.content.ClipData.newRawUri("Ksp Mitra Sejahtera update", uri)
+                                                  addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                              }
+                                              startActivity(intent)
+                                              result.success(true)
+                                          }
+                                      }
+                                  }
+                                  else -> result.notImplemented()
+                              }
+                          } catch (error: Exception) {
+                              result.error("INSTALLER_ERROR", error.message, null)
+                          }
+                      }
+              }
+          }
+          """)
+          PY
+
+      - name: Install dependencies and analyze Dart code
+        run: |
+          set -euo pipefail
+          flutter pub get
+          # Some resolved Flutter plugins still declare compileSdk 34 even though
+          # their AndroidX dependencies now require API 36. Align plugin modules.
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          cache = Path(os.environ.get("PUB_CACHE", str(Path.home() / ".pub-cache")))
+          roots = [cache / "hosted" / "pub.dev"]
+          changed = []
+          for root in roots:
+              if not root.exists():
+                  continue
+              for pattern in ("*/android/build.gradle", "*/android/build.gradle.kts"):
+                  for gradle in root.glob(pattern):
+                      source = gradle.read_text()
+                      updated = source.replace("compileSdk = 34", "compileSdk = 36")
+                      updated = updated.replace("compileSdkVersion 34", "compileSdkVersion 36")
+                      updated = updated.replace("compileSdkVersion(34)", "compileSdkVersion(36)")
+                      if updated != source:
+                          gradle.write_text(updated)
+                          changed.append(str(gradle))
+          print("Updated plugin compileSdk declarations:", changed)
+          PY
+          flutter analyze --no-fatal-infos
+
+      - name: Configure persistent KSP signing
+        env:
+          KSP_KEYSTORE_BASE64: ${{ secrets.KSP_KEYSTORE_BASE64 }}
+          KSP_KEYSTORE_PASSWORD: ${{ secrets.KSP_KEYSTORE_PASSWORD }}
+          KSP_KEY_ALIAS: ${{ secrets.KSP_KEY_ALIAS }}
+          KSP_KEY_PASSWORD: ${{ secrets.KSP_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KSP_KEYSTORE_BASE64"
+          test -n "$KSP_KEYSTORE_PASSWORD"
+          test -n "$KSP_KEY_ALIAS"
+          test -n "$KSP_KEY_PASSWORD"
+          echo "$KSP_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ksp-release.jks"
+          test -s "$RUNNER_TEMP/ksp-release.jks"
+          echo "Keystore file decoded; verifying configured signing alias."
+          keytool -list -v -keystore "$RUNNER_TEMP/ksp-release.jks" -storepass "$KSP_KEYSTORE_PASSWORD" -alias "$KSP_KEY_ALIAS"
+          cat > android/key.properties <<EOF
+          storePassword=$KSP_KEYSTORE_PASSWORD
+          keyPassword=$KSP_KEY_PASSWORD
+          keyAlias=$KSP_KEY_ALIAS
+          storeFile=$RUNNER_TEMP/ksp-release.jks
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle.kts")
+          p.write_text("import java.util.Properties\nimport java.io.FileInputStream\n" + p.read_text())
+          PY
+          cat >> android/app/build.gradle.kts <<'GRADLE'
+          val kspSigning = Properties().apply {
+              load(FileInputStream(rootProject.file("key.properties")))
+          }
+          android {
+              signingConfigs {
+                  create("kspPersistentRelease") {
+                      keyAlias = kspSigning.getProperty("keyAlias")
+                      keyPassword = kspSigning.getProperty("keyPassword")
+                      storeFile = file(kspSigning.getProperty("storeFile"))
+                      storePassword = kspSigning.getProperty("storePassword")
+                  }
+              }
+              buildTypes {
+                  getByName("release") {
+                      signingConfig = signingConfigs.getByName("kspPersistentRelease")
+                  }
+              }
+          }
+          GRADLE
+          KEYSTORE_CERT_SHA256="$(keytool -exportcert -keystore "$RUNNER_TEMP/ksp-release.jks" -storepass "$KSP_KEYSTORE_PASSWORD" -alias "$KSP_KEY_ALIAS" | sha256sum | awk '{print tolower($1)}')"
+          echo "$KEYSTORE_CERT_SHA256" > "$RUNNER_TEMP/ksp-keystore-fingerprint"
+      - name: Install Android NDK with retry
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          NDK_VERSION="28.2.13676358"
+          NDK_DIR="$ANDROID_HOME/ndk/$NDK_VERSION"
+
+          # Accept licenses separately. sdkmanager closes stdin when finished;
+          # the resulting SIGPIPE from yes is expected and must not fail the job.
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses || true
+          set -o pipefail
+
+          if [ -f "$NDK_DIR/source.properties" ] && grep -q "Pkg.Revision = $NDK_VERSION" "$NDK_DIR/source.properties"; then
+            echo "Android NDK $NDK_VERSION is already installed."
+            exit 0
+          fi
+
+          rm -rf "$NDK_DIR"
+          for attempt in 1 2 3; do
+            echo "Installing Android NDK $NDK_VERSION (attempt $attempt/3)"
+            if "$SDKMANAGER" --install "ndk;$NDK_VERSION" </dev/null; then
+              if [ -f "$NDK_DIR/source.properties" ] && grep -q "Pkg.Revision = $NDK_VERSION" "$NDK_DIR/source.properties"; then
+                echo "Android NDK $NDK_VERSION installation verified."
+                exit 0
+              fi
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              rm -rf "$NDK_DIR"
+              sleep 10
+            fi
+          done
+          echo "Android NDK $NDK_VERSION installation could not be verified."
+          exit 1
+
+      - name: Build and verify signed APK
+        run: |
+          set -euo pipefail
+          flutter build apk --release --build-name='${{ steps.app_version.outputs.build_name }}' --build-number='${{ steps.app_version.outputs.build_number }}'
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/app-admin-release.apk
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-admin-release.apk | tee "$RUNNER_TEMP/apk-signature.txt"
+          APK_CERT_SHA256="$(awk -F': ' '/V2 Signer: certificate SHA-256 digest:/ {print tolower($NF); exit}' "$RUNNER_TEMP/apk-signature.txt" | tr -d '[:space:]:')"
+          KEYSTORE_CERT_SHA256="$(cat "$RUNNER_TEMP/ksp-keystore-fingerprint")"
+          test -n "$APK_CERT_SHA256"
+          test "$APK_CERT_SHA256" = "$KEYSTORE_CERT_SHA256"
+          echo "APK signature verified against the persistent KSP keystore."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ksp-Mitra-Sejahtera-Admin-Beta-${{ steps.app_version.outputs.build_number }}
+          path: build/app/outputs/flutter-apk/app-admin-release.apk
+          if-no-files-found: error
+
+      - name: Publish Admin Beta ${{ steps.app_version.outputs.build_number }} release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: admin-v${{ steps.app_version.outputs.version }}
+          name: Ksp Mitra Sejahtera Admin Beta ${{ steps.app_version.outputs.build_number }}
+          body: Independent Admin update channel. Only the Admin application package is included.
+          files: build/app/outputs/flutter-apk/app-admin-release.apk
+          prerelease: true
+          fail_on_unmatched_files: true
