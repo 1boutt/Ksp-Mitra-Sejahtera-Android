@@ -3152,7 +3152,7 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
               Text(label,style:TextStyle(fontWeight:isLatest?FontWeight.w800:FontWeight.w600,color:isLatest?Colors.white:Colors.white70,fontSize:14)),
               const SizedBox(height:3),
               Text(dt==null?'Waktu belum tercatat':DateFormat('dd/MM/yyyy • HH:mm').format(dt),style:const TextStyle(fontSize:12,color:Colors.white70)),
-              if(isLatest)const Padding(padding:EdgeInsets.only(top:3),child:Text('Status terakhir diperbarui',style:TextStyle(fontSize:10,color:Color(0xFF52677D)))),
+              if(isLatest)const Padding(padding:EdgeInsets.only(top:3),child:Text('Status terakhir diperbarui',style:TextStyle(fontSize:10,color:Colors.white))),
             ]))),
           ]));
         })),
