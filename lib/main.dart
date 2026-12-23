@@ -6497,9 +6497,9 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
     try{
       final update=<String,dynamic>{'status':status,'admin_note':n,'reviewed_by':supabase.auth.currentUser?.id,'reviewed_at':DateTime.now().toIso8601String()};
       final isApprovedWithdrawal=status=='approved'&&r['request_type']=='withdrawal';
+      String transactionNumber='';
       if(isApprovedWithdrawal){
         final random=math.Random.secure();
-        String transactionNumber='';
         for(var attempt=0;attempt<20;attempt++){
           final candidate=(1000000+random.nextInt(9000000)).toString();
           final exists=await supabase.from('member_wallet_requests').select('id').eq('transaction_number',candidate).maybeSingle();
