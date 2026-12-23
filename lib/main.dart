@@ -2320,7 +2320,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     const navy=Color(0xFF172B50),red=Color(0xFFD7192D),gold=Color(0xFFFFB51B);
     Widget quick(IconData icon,String label,Color color,VoidCallback action)=>SizedBox(width:76,child:InkWell(onTap:action,borderRadius:BorderRadius.circular(12),child:Column(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,color:color,size:32),const SizedBox(height:3),Text(label,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10.5,height:1.05,fontWeight:FontWeight.w800,color:Color(0xFF102A4C)))])));
     return KspActivityBackdrop(scene:'home',child:Column(children:[
-      Padding(padding:const EdgeInsets.fromLTRB(16,10,16,0),child:Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Colors.white)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Colors.white70))])),IconButton(onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_none,color:red,size:29))])),
+      Padding(padding:const EdgeInsets.fromLTRB(16,10,16,0),child:Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Colors.white)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Color(0xFF52677D)))])),IconButton(onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_none,color:red,size:29))])),
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:ClipRRect(borderRadius:BorderRadius.circular(23),child:SizedBox(height:190,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
         Image.network('https://barat.jakarta.go.id/storage/images/berita/50d158d49afac66302d8ba382c7eeb5d.jpg',fit:BoxFit.cover,errorBuilder:(c,e,st)=>Container(color:const Color(0xFF26365A))),
         const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.centerLeft,end:Alignment.centerRight,colors:[Color(0xE6102747),Color(0x99102747),Colors.transparent]))),
@@ -2780,7 +2780,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
       const SizedBox(height:9),
       OutlinedButton.icon(onPressed:busy?null:()=>_takePhoto(frontCamera:selfiePhoto),icon:const Icon(Icons.camera_alt_outlined),label:const Text('Ambil Foto')),
       if(file==null&&existing!=null&&(existing?[selfiePhoto?'selfie_path':'ktp_path']??'').toString().isNotEmpty)
-        const Text('Foto sebelumnya tersimpan',style:TextStyle(fontSize:11,color:Colors.white70)),
+        const Text('Foto sebelumnya tersimpan',style:TextStyle(fontSize:11,color:Color(0xFF52677D))),
     ])),
   );
 
@@ -3105,10 +3105,10 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
           const SizedBox(height:2),Text('Pengiriman: $shipping',style:const TextStyle(fontSize:12,color:Color(0xFF102A4C),fontWeight:FontWeight.w800)),
           const SizedBox(height:3),const Text('Ketuk untuk melihat rincian & alur pengiriman',style:TextStyle(fontSize:10,color:Color(0xFF52677D))),
         ])),
-        const Icon(Icons.chevron_right,color:Colors.white),
+        const Icon(Icons.chevron_right,color:Color(0xFF102A4C)),
       ])))),
 
-      Text('Tenor: ${r['tenor_months']} bulan',style:const TextStyle(fontSize:12,color:Colors.white70)),
+      Text('Tenor: ${r['tenor_months']} bulan',style:const TextStyle(fontSize:12,color:Color(0xFF52677D))),
       if(r['refund_request'] is Map) Padding(padding:const EdgeInsets.only(top:10),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white))),
       if(paid && shipping=='Di proses' && r['refund_request']==null) Padding(padding:const EdgeInsets.only(top:10),child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'credit',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=loadOrders());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
     ])));
@@ -3137,7 +3137,7 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
         const SizedBox(height:17),
         const Text('Riwayat Perjalanan Paket',style:TextStyle(fontSize:15,fontWeight:FontWeight.w800)),
         const SizedBox(height:8),
-        if(events.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:20),child:Column(children:[Icon(Icons.local_shipping_outlined,size:36,color:Colors.blueGrey),SizedBox(height:8),Text('Belum ada riwayat waktu pengiriman.',style:TextStyle(color:Colors.white70)),Text('Riwayat akan muncul setelah Admin memperbarui status.',style:TextStyle(fontSize:11,color:Colors.white70))])),
+        if(events.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:20),child:Column(children:[Icon(Icons.local_shipping_outlined,size:36,color:Colors.blueGrey),SizedBox(height:8),Text('Belum ada riwayat waktu pengiriman.',style:TextStyle(color:Colors.white70)),Text('Riwayat akan muncul setelah Admin memperbarui status.',style:TextStyle(fontSize:11,color:Color(0xFF52677D)))])),
         if(events.isNotEmpty)Flexible(child:ListView.builder(shrinkWrap:true,itemCount:events.length,itemBuilder:(context,index){
           final e=events[index];final dt=DateTime.tryParse((e['occurred_at']??'').toString())?.toLocal();
           final isLatest=index==events.length-1;
@@ -3151,8 +3151,8 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
             Expanded(child:Padding(padding:const EdgeInsets.only(bottom:17,top:1),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(label,style:TextStyle(fontWeight:isLatest?FontWeight.w800:FontWeight.w600,color:isLatest?const Color(0xFF145DA0):Colors.black87,fontSize:14)),
               const SizedBox(height:3),
-              Text(dt==null?'Waktu belum tercatat':DateFormat('dd/MM/yyyy • HH:mm').format(dt),style:const TextStyle(fontSize:12,color:Colors.white70)),
-              if(isLatest)const Padding(padding:EdgeInsets.only(top:3),child:Text('Status terakhir diperbarui',style:TextStyle(fontSize:10,color:Colors.white))),
+              Text(dt==null?'Waktu belum tercatat':DateFormat('dd/MM/yyyy • HH:mm').format(dt),style:const TextStyle(fontSize:12,color:Color(0xFF52677D))),
+              if(isLatest)const Padding(padding:EdgeInsets.only(top:3),child:Text('Status terakhir diperbarui',style:TextStyle(fontSize:10,color:Color(0xFF52677D)))),
             ]))),
           ]));
         })),
@@ -3280,7 +3280,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
                   Icon(Icons.local_shipping_outlined,size:36,color:Colors.blueGrey),
                   SizedBox(height:8),
                   Text('Belum ada riwayat waktu pengiriman.',style:TextStyle(color:Colors.white70)),
-                  Text('Riwayat akan tampil setelah Admin mencatat pembaruan status.',textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:Colors.white70)),
+                  Text('Riwayat akan tampil setelah Admin mencatat pembaruan status.',textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:Color(0xFF52677D))),
                 ]),
               ),
             if(events.isNotEmpty)
@@ -3306,8 +3306,8 @@ class _CustomerHistoryState extends State<CustomerHistory> {
                       child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                         Text((event['status']??'-').toString(),style:TextStyle(fontWeight:latest?FontWeight.w800:FontWeight.w600,color:latest?const Color(0xFF145DA0):Colors.black87,fontSize:14)),
                         const SizedBox(height:3),
-                        Text(date==null?'Waktu belum tercatat':DateFormat('dd/MM/yyyy HH:mm').format(date),style:const TextStyle(fontSize:12,color:Colors.white70)),
-                        if(latest)const Padding(padding:EdgeInsets.only(top:3),child:Text('Status terakhir diperbarui',style:TextStyle(fontSize:10,color:Colors.white))),
+                        Text(date==null?'Waktu belum tercatat':DateFormat('dd/MM/yyyy HH:mm').format(date),style:const TextStyle(fontSize:12,color:Color(0xFF52677D))),
+                        if(latest)const Padding(padding:EdgeInsets.only(top:3),child:Text('Status terakhir diperbarui',style:TextStyle(fontSize:10,color:Color(0xFF52677D)))),
                       ]),
                     )),
                   ]));
@@ -3669,7 +3669,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
                       const SizedBox(height:3),
                       const Text('Ketuk untuk melihat rincian dan alur pengiriman',style:TextStyle(color:Color(0xFF52677D),fontSize:10)),
                     ])),
-                    const Icon(Icons.chevron_right,color:Colors.white),
+                    const Icon(Icons.chevron_right,color:Color(0xFF102A4C)),
                   ]),
                 ),
               ),
@@ -5247,7 +5247,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
             const SizedBox(width:6),
             Expanded(child:FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))),
           ]),
-          Align(alignment:Alignment.centerLeft,child:Text(productsGridView?'Tampilan: dua produk berjajar':'Tampilan: daftar ke bawah',style:const TextStyle(fontSize:12,color:Colors.white70))),
+          Align(alignment:Alignment.centerLeft,child:Text(productsGridView?'Tampilan: dua produk berjajar':'Tampilan: daftar ke bawah',style:const TextStyle(fontSize:12,color:Color(0xFF52677D)))),
           const SizedBox(height:8),
           DropdownButtonFormField<String>(value:selectedAdminBrand,decoration:const InputDecoration(labelText:'Filter kategori',border:OutlineInputBorder()),items:['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'].map((v)=>DropdownMenuItem(value:v,child:Text(v=='SEMUA'?'Semua merek':v))).toList(),onChanged:(v)=>setState(()=>selectedAdminBrand=v??'SEMUA'))
         ])),
