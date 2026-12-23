@@ -5053,6 +5053,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         }
       }
       final globalProductRate=await _getGlobalProductInterestRate();
+      final globalProductDp=await _getGlobalProductDownPayment();
       final cSku=col(['sku','kode sku']),cDesc=col(['deskripsi','description']),cStock=col(['stok','stock']),cCompare=col(['harga sebelum diskon','harga normal','compare at price']),cPhoto=col(['foto','foto produk','image','nama foto','image filename']);
       final data=<Map<String,dynamic>>[],photoRows=<int,String>{},groups=<String,int>{},errors=<String>[];
       importStage='memeriksa baris produk';
@@ -5066,7 +5067,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           if(price<=0)throw Exception('Harga jual harus lebih dari 0');
           final photo=val(row,cPhoto).replaceAll('\\','/').split('/').last.toLowerCase();
           if(photo.isNotEmpty&&!pics.containsKey(photo))throw Exception('Foto $photo tidak ditemukan dalam ZIP');
-          data.add({'brand':brand,'category':brand,'model':name,'sku':cSku<0||val(row,cSku).isEmpty?null:val(row,cSku),'description':cDesc<0?'':val(row,cDesc),'cash_price':price,'compare_at_price':cCompare<0||val(row,cCompare).isEmpty?null:_bulkNumber(val(row,cCompare)),'down_payment':await _getGlobalProductDownPayment(),'monthly_flat_interest':globalProductRate,'available_tenors':[3,6,9,12,18,24],'stock':_bulkNumber(val(row,cStock)).round(),'image_path':null,'specifications':{'bulk_import':true},'is_active':true});
+          data.add({'brand':brand,'category':brand,'model':name,'sku':cSku<0||val(row,cSku).isEmpty?null:val(row,cSku),'description':cDesc<0?'':val(row,cDesc),'cash_price':price,'compare_at_price':cCompare<0||val(row,cCompare).isEmpty?null:_bulkNumber(val(row,cCompare)),'down_payment':globalProductDp,'monthly_flat_interest':globalProductRate,'available_tenors':[3,6,9,12,18,24],'stock':_bulkNumber(val(row,cStock)).round(),'image_path':null,'specifications':{'bulk_import':true},'is_active':true});
           if(photo.isNotEmpty)photoRows[data.length-1]=photo;groups[brand]=(groups[brand]??0)+1;
         }catch(e){errors.add('Baris ${i+1}: ${e.toString().replaceFirst("Exception: ","")}');}
       }
