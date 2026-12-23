@@ -559,7 +559,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
 
   Widget _copyCard(BuildContext context, String title, String value) => Card(
     child: ListTile(
-      title: Text(title, style: const TextStyle(fontSize: 12, color:Colors.black)),
+      title: Text(title, style: const TextStyle(fontSize: 12, color:Colors.white)), 
       subtitle: SelectableText(
         value,
         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
@@ -605,10 +605,10 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.black),
                     ),
                     const SizedBox(height: 6),
-                    Text('Metode: ${widget.channelLabel}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text('Metode: ${widget.channelLabel}', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black)), 
                     if (widget.transactionNumber != null) ...[
                       const SizedBox(height: 8),
-                      Text('Nomor transaksi: ${widget.transactionNumber}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      Text('Nomor transaksi: ${widget.transactionNumber}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black)), 
                     ],
                     const SizedBox(height: 14),
                     const Text('TOTAL TAGIHAN', style: TextStyle(fontSize: 11, color:Colors.black, letterSpacing: 1)),
