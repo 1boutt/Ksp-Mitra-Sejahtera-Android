@@ -6118,7 +6118,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Simpanan')),
-    body:SafeArea(child:Padding(
+    body:SafeArea(child:kspMenuPanel(Padding(
       padding:const EdgeInsets.all(16),
       child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         FutureBuilder<Map<String,dynamic>?>(future:wallet,builder:(ctx,snap){
@@ -6201,7 +6201,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
             },
           ));
         })),      ]),
-    )),
+    ))),
   );
 }
 
