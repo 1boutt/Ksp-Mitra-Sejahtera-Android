@@ -106,7 +106,7 @@ footer{background-image:linear-gradient(rgba(3,24,38,.72),rgba(3,24,38,.82)),url
 <section id="cara"><div class="wrap"><div class="section-head"><div><h2>Bagaimana cara mengajukan?</h2><p>Informasi produk dan pengajuan tersedia melalui aplikasi KSP Mitra Sejahtera.</p></div></div>
  <div class="steps"><article class="step"><div class="num">1</div><h3>Daftar dan lengkapi data</h3><p>Buat akun, lengkapi informasi yang diminta, lalu kirim pengajuan Anda.</p></article><article class="step"><div class="num">2</div><h3>Tunggu verifikasi</h3><p>Admin akan meninjau data dan memberikan informasi status pengajuan.</p></article><article class="step"><div class="num">3</div><h3>Checkout gadget</h3><p>Jika disetujui, lanjutkan proses pembayaran uang muka melalui aplikasi.</p></article></div>
 </div></section>
-<section id="unduh"><div class="wrap"><div class="cta"><div><h2>Gunakan aplikasi KSP Mitra Sejahtera</h2><p>Unduh aplikasi KSP Mitra Sejahtera versi terbaru untuk Android.</p><div id="app-version" class="status" style="color:#c8f2ff;margin-top:8px">Memeriksa versi aplikasi…</div></div><div class="cta-actions"><div class="play-badge" aria-label="Logo Google Play"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#00D6FF" d="M5 3.8v40.4L26 24z"/><path fill="#00F076" d="M5 3.8 30.5 18.5 26 24z"/><path fill="#FFCE00" d="m30.5 18.5 11.2 6.4c1.7 1 1.7 2.2 0 3.2l-11.2 6.4L26 24z"/><path fill="#FF3A44" d="M5 44.2 30.5 29.5 26 24z"/></svg><span><small>GET IT ON</small><strong>Google Play</strong></span></div><a class="btn" id="download-link" href="https://github.com/1boutt/Ksp-Mitra-Sejahtera-Android/releases" target="_blank" rel="noopener">Unduh APK</a></div></div></div></section>
+<section id="unduh"><div class="wrap"><div class="cta"><div><h2>Gunakan aplikasi KSP Mitra Sejahtera</h2><p>Unduh aplikasi KSP Mitra Sejahtera versi terbaru untuk Android.</p><div id="app-version" class="status" style="color:#c8f2ff;margin-top:8px">Memeriksa versi aplikasi…</div></div><div class="cta-actions"><div class="play-badge" aria-label="Logo Google Play"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#00D6FF" d="M5 3.8v40.4L26 24z"/><path fill="#00F076" d="M5 3.8 30.5 18.5 26 24z"/><path fill="#FFCE00" d="m30.5 18.5 11.2 6.4c1.7 1 1.7 2.2 0 3.2l-11.2 6.4L26 24z"/><path fill="#FF3A44" d="M5 44.2 30.5 29.5 26 24z"/></svg><span><small>GET IT ON</small><strong>Google Play</strong></span></div><a class="btn" id="download-link" href="#" rel="nofollow">Unduh APK</a></div></div></div></section>
 </main>
 <footer><div class="wrap foot"><div class="foot-brand"><svg viewBox="0 0 108 108" role="img" aria-label="Logo KSP Mitra Sejahtera"><rect width="108" height="108" rx="24" fill="#102A4C"/><circle cx="54" cy="54" r="46" fill="none" stroke="#D9A441" stroke-width="3"/><circle cx="54" cy="36" r="8" fill="#D9A441"/><circle cx="30" cy="43.5" r="6.5" fill="#fff"/><circle cx="78" cy="43.5" r="6.5" fill="#fff"/><path d="M16 78c0-16 5-23 14-23 7 0 11 4 13 12v11H16Zm49-11c2-8 6-12 13-12 9 0 14 7 14 23H65Z" fill="#fff"/><path d="M37 78c0-17 6-26 17-26s17 9 17 26H37Z" fill="#D9A441"/><path d="m25 87 29 7 29-7" fill="none" stroke="#7ED6C2" stroke-width="4" stroke-linecap="round"/></svg><div><strong>KSP MITRA SEJAHTERA</strong><small>KOPERASI SIMPAN PINJAM</small><div>Informasi produk dan layanan anggota.</div></div></div><div>© <span id="year"></span> KSP Mitra Sejahtera. Hak cipta dilindungi.</div></div></footer>
 <script type="module">
@@ -147,13 +147,13 @@ async function loadRelease(){
   const releases=await r.json();
   const memberReleases=releases
    .filter(x=>!x.draft)
-   .map(x=>({...x,memberApk:(x.assets||[]).find(a=>a.name.toLowerCase()==='app-member-release.apk'),build:Number((x.tag_name.match(/\+(\d+)$/)$/)||[])[1]||0)}))
+   .map(x=>({...x,memberApk:(x.assets||[]).find(a=>a.name.toLowerCase()==='app-member-release.apk'),build:Number((x.tag_name.match(/\+(\d+)$/)||[])[1]||0)}))
    .filter(x=>x.memberApk && x.memberApk.browser_download_url)
    .sort((a,b)=>b.build-a.build || new Date(b.published_at||b.created_at)-new Date(a.published_at||a.created_at));
   if(memberReleases.length){
    const latest=memberReleases[0];
    versionEl.textContent='APK Anggota: '+latest.tag_name;
-   downloadLink.href=latest.memberApk.browser_download_url;
+   downloadLink.href=latest.memberApk.browser_download_url+'?download=1';
    downloadLink.removeAttribute('aria-disabled');
    downloadLink.style.pointerEvents='';
    downloadLink.style.opacity='';
