@@ -2789,7 +2789,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
 
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Verifikasi Data')),
-    body:loading?const Center(child:CircularProgressIndicator()):
+    body:Container(decoration:const BoxDecoration(gradient:kspMenuPanelGradient),child:loading?const Center(child:CircularProgressIndicator()):
       locked?ListView(padding:const EdgeInsets.all(16),children:[
         Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[
           Icon((existing?['status']??'pending').toString()=='approved'?Icons.verified:Icons.hourglass_top_rounded,size:48,color:(existing?['status']??'pending').toString()=='approved'?Colors.green:const Color(0xFF145DA0)),
@@ -2826,6 +2826,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
         const SizedBox(height:18),
         SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:_submit,style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(50)),child:busy?const CircularProgressIndicator():const Text('Verifikasi Sekarang'))),
       ]),
+    ),
   );
 }
 
