@@ -1,4 +1,4 @@
-name: Deploy KSP Website with Member APK
+name: Deploy KSP Website with Latest Member APK
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
       - "website/**"
       - ".github/workflows/deploy-member-apk.yml"
   workflow_run:
-    workflows: ["KSP Anggota Independent Release"]
+    workflows: ["Build Ksp Mitra Sejahtera APK - updater fix"]
     types: [completed]
 
 permissions:
@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ (github.event_name == 'push') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') }}
+    if: ${{ github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success') }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -33,37 +33,58 @@ jobs:
         with:
           ref: main
 
-      - name: Download Anggota APK artifact only
-        uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id || 51006606423 }}
-          pattern: Ksp-Mitra-Sejahtera-Admin-Member-Beta-182
-          merge-multiple: true
-          path: website/downloads
-
-      - name: Verify Member APK exists
+      - name: Download newest successful Member APK only
+        id: member_apk
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_run" ]]; then
+            RUN_ID="$(jq -r '.workflow_run.id' "$GITHUB_EVENT_PATH")"
+          else
+            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-apk.yml/runs?status=success&per_page=50" --jq '.workflow_runs[] | select(.name == "Build Ksp Mitra Sejahtera APK - updater fix") | .id' | head -n 1)"
+          fi
+          test -n "$RUN_ID"
+          ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts")"
+          ARTIFACT_NAME="$(echo "$ARTIFACTS" | jq -r '.artifacts[] | select(.expired == false and (.name | startswith("Ksp-Mitra-Sejahtera-Admin-Member-Beta-"))) | .name' | head -n 1)"
+          test -n "$ARTIFACT_NAME"
+          BUILD="${ARTIFACT_NAME##*-}"
+          CURRENT=0
+          if [[ -s website/version.txt ]]; then
+            CURRENT="$(tr -cd '0-9' < website/version.txt)"
+          fi
+          CURRENT="${CURRENT:-0}"
+          if (( BUILD < CURRENT )); then
+            echo "Build Beta $BUILD lebih lama dari versi website Beta $CURRENT; deployment dilewati."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          rm -rf website/downloads
+          mkdir -p website/downloads
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT_NAME" --dir website/downloads
           test -s website/downloads/app-member-release.apk
           rm -f website/downloads/app-admin-release.apk
           if find website/downloads -iname '*admin*.apk' | grep -q .; then
-            echo "Admin APK must never be published on the member download page."
+            echo "APK Admin tidak boleh dipublikasikan pada halaman unduhan anggota."
             exit 1
           fi
-          ls -lh website/downloads/app-member-release.apk
+          printf '%s\n' "$BUILD" > website/version.txt
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+          echo "Website akan menerbitkan APK Anggota Beta $BUILD."
 
       - name: Configure Pages
+        if: steps.member_apk.outputs.deploy == 'true'
         uses: actions/configure-pages@v5
         with:
           enablement: true
 
       - name: Upload website including Member APK
+        if: steps.member_apk.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: website
 
       - name: Deploy website
+        if: steps.member_apk.outputs.deploy == 'true'
         id: deployment
         uses: actions/deploy-pages@v4

@@ -133,17 +133,22 @@ async function loadProducts(){
   statusEl.textContent=items.length+' produk ditampilkan';
  }catch(e){statusEl.textContent='Katalog belum dapat dimuat. Silakan coba lagi nanti.';console.error(e);}
 }
-function loadRelease(){
+async function loadRelease(){
  const versionEl=document.getElementById('app-version');
  const downloadLink=document.getElementById('download-link');
- // APK Anggota disalin ke folder website/downloads oleh workflow khusus.
- // Tautan ini tidak pernah menunjuk ke APK Admin atau halaman Releases GitHub.
- downloadLink.href='downloads/app-member-release.apk?download=1';
+ let build='';
+ try{
+  const response=await fetch('version.txt?refresh='+Date.now(),{cache:'no-store'});
+  if(response.ok) build=(await response.text()).trim();
+ }catch(error){console.warn('Versi APK belum dapat dibaca.',error);}
+ // Berkas ini selalu ditimpa oleh workflow dengan APK Anggota dari build terbaru.
+ // Halaman unduhan tidak pernah menunjuk ke APK Admin atau halaman Releases GitHub.
+ downloadLink.href='downloads/app-member-release.apk?v='+encodeURIComponent(build||'latest')+'&download=1';
  downloadLink.removeAttribute('aria-disabled');
  downloadLink.style.pointerEvents='';
  downloadLink.style.opacity='';
  downloadLink.setAttribute('download','app-member-release.apk');
- versionEl.textContent='Unduh langsung APK Anggota KSP Mitra Sejahtera.';
+ versionEl.textContent=build?'APK Anggota Beta '+build+' • unduh langsung.':'Unduh langsung APK Anggota KSP Mitra Sejahtera.';
 }
 loadProducts();loadRelease();
 </script>
