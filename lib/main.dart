@@ -708,16 +708,17 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                       SizedBox(height: 10),
                       Text('Pembayaran Berhasil', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green)),
                       SizedBox(height: 6),
-                      Text('Terima kasih, pembayaran Anda telah kami terima.', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600)),
+                      Text('Terima kasih, pembayaran Anda telah kami terima.', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600,color:Color(0xFF102A4C))),
                     ],
                   ),
                 ),
               ),
             ] else ...[
               Card(
+                color:const Color(0xFFF7F9FC),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Column(
+                  child: DefaultTextStyle.merge(style:const TextStyle(color:Color(0xFF102A4C)),child:Column(
                     children: [
                       const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -755,7 +756,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                         ),
                       ),
                     ],
-                  ),
+                  )),
                 ),
               ),
             ],
@@ -4961,6 +4962,35 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     return ((row?['monthly_flat_interest'] as num?)??0).toDouble();
   }
 
+  Future<double> _getGlobalProductDownPayment() async {
+    final row=await supabase.from('products').select('down_payment').limit(1).maybeSingle();
+    return ((row?['down_payment'] as num?)??0).toDouble();
+  }
+
+  Future<void> manageProductDownPayment() async {
+    final current=await _getGlobalProductDownPayment();
+    final controller=TextEditingController(text:current.toStringAsFixed(0));
+    final saved=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Pengaturan Uang Muka HP'),
+      content:TextField(controller:controller,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Uang muka standar',prefixText:'Rp ',border:OutlineInputBorder())),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan untuk semua produk'))],
+    ));
+    if(saved==true){
+      final value=double.tryParse(controller.text.trim().replaceAll(',',''));
+      if(value==null||value<0){
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Uang muka tidak valid.')));
+      }else{
+        try{
+          await supabase.from('products').update({'down_payment':value}).not('id','is',null);
+          if(mounted){setState(()=>products=loadProducts());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Uang muka seluruh produk berhasil diperbarui.')));}
+        }catch(error){
+          if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pengaturan uang muka gagal disimpan: ${error.toString().replaceFirst('Exception: ','')}')));
+        }
+      }
+    }
+    controller.dispose();
+  }
+
   Future<void> manageProductInterest() async {
     final current=await _getGlobalProductInterestRate();
     final controller=TextEditingController(text:current.toStringAsFixed(2));
@@ -5023,7 +5053,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         }
       }
       final globalProductRate=await _getGlobalProductInterestRate();
-      final cSku=col(['sku','kode sku']),cDesc=col(['deskripsi','description']),cStock=col(['stok','stock']),cDp=col(['uang muka','dp','down payment']),cCompare=col(['harga sebelum diskon','harga normal','compare at price']),cPhoto=col(['foto','foto produk','image','nama foto','image filename']);
+      final cSku=col(['sku','kode sku']),cDesc=col(['deskripsi','description']),cStock=col(['stok','stock']),cCompare=col(['harga sebelum diskon','harga normal','compare at price']),cPhoto=col(['foto','foto produk','image','nama foto','image filename']);
       final data=<Map<String,dynamic>>[],photoRows=<int,String>{},groups=<String,int>{},errors=<String>[];
       importStage='memeriksa baris produk';
       for(var i=1;i<workbookRows.length;i++){
@@ -5036,7 +5066,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           if(price<=0)throw Exception('Harga jual harus lebih dari 0');
           final photo=val(row,cPhoto).replaceAll('\\','/').split('/').last.toLowerCase();
           if(photo.isNotEmpty&&!pics.containsKey(photo))throw Exception('Foto $photo tidak ditemukan dalam ZIP');
-          data.add({'brand':brand,'category':brand,'model':name,'sku':cSku<0||val(row,cSku).isEmpty?null:val(row,cSku),'description':cDesc<0?'':val(row,cDesc),'cash_price':price,'compare_at_price':cCompare<0||val(row,cCompare).isEmpty?null:_bulkNumber(val(row,cCompare)),'down_payment':_bulkNumber(val(row,cDp)),'monthly_flat_interest':globalProductRate,'available_tenors':[3,6,9,12,18,24],'stock':_bulkNumber(val(row,cStock)).round(),'image_path':null,'specifications':{'bulk_import':true},'is_active':true});
+          data.add({'brand':brand,'category':brand,'model':name,'sku':cSku<0||val(row,cSku).isEmpty?null:val(row,cSku),'description':cDesc<0?'':val(row,cDesc),'cash_price':price,'compare_at_price':cCompare<0||val(row,cCompare).isEmpty?null:_bulkNumber(val(row,cCompare)),'down_payment':await _getGlobalProductDownPayment(),'monthly_flat_interest':globalProductRate,'available_tenors':[3,6,9,12,18,24],'stock':_bulkNumber(val(row,cStock)).round(),'image_path':null,'specifications':{'bulk_import':true},'is_active':true});
           if(photo.isNotEmpty)photoRows[data.length-1]=photo;groups[brand]=(groups[brand]??0)+1;
         }catch(e){errors.add('Baris ${i+1}: ${e.toString().replaceFirst("Exception: ","")}');}
       }
@@ -5078,7 +5108,8 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     if(!brandOptions.contains(brand.text))brandOptions.add(brand.text);
     final price=TextEditingController(text:(existing?['cash_price']??'').toString());
     final comparePrice=TextEditingController(text:(existing?['compare_at_price']??'').toString());
-    final dp=TextEditingController(text:(existing?['down_payment']??0).toString());
+    final globalDp=await _getGlobalProductDownPayment();
+    final dp=TextEditingController(text:(existing?['down_payment']??globalDp).toString());
     final globalRate=await _getGlobalProductInterestRate();
     final stock=TextEditingController(text:(existing?['stock']??0).toString());
     final description=TextEditingController(text:(existing?['description']??'').toString());
@@ -5112,7 +5143,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           else if(existingGallery.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),child:Wrap(spacing:8,runSpacing:8,children:existingGallery.map((path)=>ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(path),width:88,height:88,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.broken_image,size:60)))).toList())),
           field(brand,'Merek / Brand'),field(category,'Kategori Produk'),field(model,'Nama / Model Produk'),field(sku,'SKU Induk'),field(description,'Deskripsi Produk'),
           const Divider(height:28),const Text('Pengaturan Media',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(videoUrl,'URL Video Produk (opsional)'),
-          const Divider(height:28),const Text('Informasi Penjualan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(price,'Harga Jual'),field(comparePrice,'Harga Sebelum Diskon (opsional)'),field(stock,'Stok Produk'),field(dp,'Uang Muka Standar'),
+          const Divider(height:28),const Text('Informasi Penjualan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(price,'Harga Jual'),field(comparePrice,'Harga Sebelum Diskon (opsional)'),field(stock,'Stok Produk'),
           const Divider(height:28),const Text('Variasi Produk',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(colors,'Pilihan Warna (pisahkan koma)'),field(memories,'Variasi RAM / Penyimpanan (pisahkan koma)'),
           const Divider(height:28),const Text('Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(weight,'Berat Produk (gram)'),field(length,'Panjang (cm)'),field(width,'Lebar (cm)'),field(height,'Tinggi (cm)'),field(shipping,'Jasa Pengiriman (pisahkan koma)'),
           const Divider(height:28),const Text('Lainnya',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(condition,'Kondisi Produk (Baru / Bekas)'),field(warranty,'Garansi'),
@@ -5158,7 +5189,11 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         'Panjang (cm)','Lebar (cm)','Tinggi (cm)'
       }.contains(label) ? const TextInputType.numberWithOptions(decimal:true) : TextInputType.text,
       textCapitalization: TextCapitalization.sentences,
+      textAlignVertical:TextAlignVertical.center,
+      minLines:label=='Deskripsi Produk'?3:1,
+      maxLines:label=='Deskripsi Produk'?4:1,
       decoration:InputDecoration(
+        floatingLabelBehavior:FloatingLabelBehavior.always,
         labelText:label,
         labelStyle:const TextStyle(color:Color(0xFF29435F)),
         floatingLabelStyle:const TextStyle(color:Color(0xFF145DA0)),
@@ -5248,7 +5283,9 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
             if(selectedProductIds.isNotEmpty)const SizedBox(width:6),
             Expanded(child:OutlinedButton.icon(onPressed:importProductsMassal,icon:const Icon(Icons.upload_file),label:const Text('Upload Massal'))),
             const SizedBox(width:6),
-            Expanded(child:OutlinedButton.icon(onPressed:manageProductInterest,icon:const Icon(Icons.percent),label:const Text('Bunga Cicilan'))),
+            Expanded(child:OutlinedButton.icon(onPressed:manageProductInterest,icon:const Icon(Icons.percent),label:const Text('Bunga'))),
+            const SizedBox(width:6),
+            Expanded(child:OutlinedButton.icon(onPressed:manageProductDownPayment,icon:const Icon(Icons.payments_outlined),label:const Text('Uang Muka'))),
             const SizedBox(width:6),
             Expanded(child:FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))),
           ]),
