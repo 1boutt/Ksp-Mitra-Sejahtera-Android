@@ -145,11 +145,13 @@ document.querySelectorAll('a[href^="#"]').forEach(link=>{
   link.addEventListener('click',event=>{event.preventDefault();showPage(id);});
  }
 });
-if(pageSections.some(section=>section.id===location.hash.slice(1))){
- setVisiblePage(location.hash.slice(1),false);
-}else{
+// Selalu jadikan Beranda sebagai titik awal riwayat halaman.
+ // Jika website dibuka melalui tautan ber-hash, bersihkan hash terlebih dahulu
+ // agar tombol Kembali pertama tetap kembali ke Beranda, bukan keluar dari website.
+ if(location.hash){
+  history.replaceState({page:'home'},'',location.pathname+location.search);
+ }
  showHome();
-}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function loadProducts(){
  try{
