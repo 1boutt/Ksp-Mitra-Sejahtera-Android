@@ -2347,14 +2347,20 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         Card(clipBehavior:Clip.antiAlias,child:InkWell(
           onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),
           child:Container(
-            decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[navy,Color(0xFF718BAA),Colors.white])),
-            padding:const EdgeInsets.symmetric(horizontal:8,vertical:5),
-            child:ListTile(
-              leading:Container(width:44,height:44,decoration:BoxDecoration(color:Colors.white.withOpacity(.92),borderRadius:BorderRadius.circular(13)),child:const Icon(Icons.fact_check_outlined,color:navy,size:28)),
-              title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:Colors.white)),
-              subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur',style:TextStyle(color:Colors.white)),
-              trailing:const Icon(Icons.arrow_forward,color:Colors.white),
-            ),
+            decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.centerLeft,end:Alignment.centerRight,colors:[navy,Color(0xFF718BAA),Colors.white])),
+            padding:const EdgeInsets.all(7),
+            child:Row(children:[
+              Container(width:54,height:62,alignment:Alignment.center,decoration:BoxDecoration(color:navy.withOpacity(.28),borderRadius:BorderRadius.circular(12)),child:const Icon(Icons.fact_check_outlined,color:Colors.white,size:30)),
+              const SizedBox(width:8),
+              Expanded(child:Container(
+                decoration:BoxDecoration(color:Colors.white.withOpacity(.94),borderRadius:BorderRadius.circular(12)),
+                child:ListTile(
+                  title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:navy)),
+                  subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur',style:TextStyle(color:Color(0xFF42516A))),
+                  trailing:const Icon(Icons.arrow_forward,color:navy),
+                ),
+              )),
+            ]),
           ),
         )),
         const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF171717))),
