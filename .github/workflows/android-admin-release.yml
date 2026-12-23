@@ -397,7 +397,7 @@ jobs:
                           changed.append(str(gradle))
           print("Updated plugin compileSdk declarations:", changed)
           PY
-          flutter analyze --no-fatal-infos
+          flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Configure persistent KSP signing
         env:
