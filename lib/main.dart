@@ -1658,14 +1658,41 @@ class KspActivityBackdrop extends StatelessWidget {
     this.imageOpacity = .90,
   });
 
+  // Foto latar belakang kegiatan koperasi dipertahankan seperti Beta 183.
+  static const Map<String, String> _photos = {
+    'login': 'https://kdmp.isso.co.id/public/asset/galeri/1782089997_e0b09d96-b8cb-45cf-b67d-8cbd6174bfef.jpeg',
+    'home': 'https://kdmp.isso.co.id/public/asset/galeri/1782089914_IMG-20250825-WA0020.jpg',
+    'activity': 'https://kdmp.isso.co.id/public/asset/galeri/1782090038_4b7aa96e-a52c-4a83-97dd-83bce13b13bf.jpeg',
+    'profile': 'https://kdmp.isso.co.id/public/asset/galeri/1782089943_WhatsApp%20Image%202023-09-12%20at%2013.12.48999.jpeg',
+    'default': 'https://kdmp.isso.co.id/public/asset/galeri/1782090164_WhatsApp%20Image%202026-05-29%20at%2009.20.23.jpeg',
+  };
+
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFF07182E), Color(0xFF102A4C), Color(0xFF1C4774)])))),
-      Positioned.fill(child: ColoredBox(color: const Color(0x180A1B32))),
+      Positioned.fill(
+        child: Opacity(
+          opacity: imageOpacity,
+          child: Image.network(
+            _photos[scene] ?? _photos['default']!,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stack) =>
+                const ColoredBox(color: Color(0xFF102A4C)),
+          ),
+        ),
+      ),
+      const Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0x9907182E), Color(0x66102A4C), Color(0xB307182E)],
+            ),
+          ),
+        ),
+      ),
       child,
     ],
   );
@@ -2557,25 +2584,33 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
 
   @override Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop)unawaited(_handleBack());},child:Scaffold(
     appBar:tab==0?null:AppBar(title:Text(tab==2?'Kredit HP':'Ksp Mitra Sejahtera',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?(creditHpTab==0?_productsPage():const CustomerHistory()):tab==4?KspActivityBackdrop(scene:'profile',child:const CustomerProfile()):tab==6?KspActivityBackdrop(scene:'status',child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage(),
-    floatingActionButton:tab==0?Transform.translate(
-      offset:_chatButtonOffset,
-      child:LongPressDraggable<int>(
-        data:1,
-        feedback:Material(elevation:8,borderRadius:BorderRadius.circular(28),child:FloatingActionButton.extended(onPressed:null,icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin'))),
-        childWhenDragging:const SizedBox(width:150,height:56),
-        onDragEnd:(details){
-          final screen=MediaQuery.sizeOf(context);
-          const buttonWidth=160.0,buttonHeight=56.0,rightGap=16.0,bottomGap=16.0,navHeight=70.0;
-          final baseLeft=screen.width-buttonWidth-rightGap;
-          final baseTop=screen.height-navHeight-bottomGap-buttonHeight;
-          final dx=(details.offset.dx-baseLeft).clamp(-baseLeft,0.0).toDouble();
-          final dy=(details.offset.dy-baseTop).clamp(-baseTop,0.0).toDouble();
-          if(mounted)setState(()=>_chatButtonOffset=Offset(dx,dy));
-        },
-        child:FloatingActionButton.extended(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),icon:const Icon(Icons.chat_bubble_outline),label:const Text('Chat Admin')),
-      ),
-    ):null,
+    body:Stack(
+      fit:StackFit.expand,
+      children:[
+        tab==0?_home():tab==10?_activityHub():tab==1?_applicationHub():tab==2?(creditHpTab==0?_productsPage():const CustomerHistory()):tab==4?KspActivityBackdrop(scene:'profile',child:const CustomerProfile()):tab==6?KspActivityBackdrop(scene:'status',child:_statusPage()):tab==7?const CustomerHistory():tab==9?BelanjakuPage(onPay:_showCashPurchasePaymentChooser):const CustomerNotificationsPage(),
+        if(tab==0) Positioned(
+          right:16-_chatButtonOffset.dx,
+          bottom:16-_chatButtonOffset.dy,
+          child:GestureDetector(
+            behavior:HitTestBehavior.opaque,
+            onPanUpdate:(details){
+              final size=MediaQuery.sizeOf(context);
+              final next=Offset(
+                (_chatButtonOffset.dx-details.delta.dx).clamp(-16.0,size.width-180.0).toDouble(),
+                (_chatButtonOffset.dy-details.delta.dy).clamp(-16.0,size.height-160.0).toDouble(),
+              );
+              setState(()=>_chatButtonOffset=next);
+            },
+            child:FloatingActionButton.extended(
+              heroTag:'customer-chat-admin-fab',
+              onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))),
+              icon:const Icon(Icons.chat_bubble_outline),
+              label:const Text('Chat Admin'),
+            ),
+          ),
+        ),
+      ],
+    ),
     bottomNavigationBar:tab==2?NavigationBar(height:70,backgroundColor:const Color(0xFF102A4C),labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,selectedIndex:creditHpTab,onDestinationSelected:(index)=>setState(()=>creditHpTab=index),destinations:const [
       NavigationDestination(icon:Icon(Icons.phone_android_outlined),selectedIcon:Icon(Icons.phone_android_rounded),label:'Produk'),
       NavigationDestination(icon:Icon(Icons.receipt_long_outlined),selectedIcon:Icon(Icons.receipt_long),label:'Transaksi'),
