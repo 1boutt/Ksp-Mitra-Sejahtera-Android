@@ -2596,8 +2596,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
             onPanUpdate:(details){
               final size=MediaQuery.sizeOf(context);
               final next=Offset(
-                (_chatButtonOffset.dx-details.delta.dx).clamp(-16.0,size.width-180.0).toDouble(),
-                (_chatButtonOffset.dy-details.delta.dy).clamp(-16.0,size.height-160.0).toDouble(),
+                (_chatButtonOffset.dx+details.delta.dx).clamp(-16.0,size.width-180.0).toDouble(),
+                (_chatButtonOffset.dy+details.delta.dy).clamp(-16.0,size.height-160.0).toDouble(),
               );
               setState(()=>_chatButtonOffset=next);
             },
