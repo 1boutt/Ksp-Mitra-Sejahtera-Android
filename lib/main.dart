@@ -1658,16 +1658,6 @@ class KspActivityBackdrop extends StatelessWidget {
     this.imageOpacity = .90,
   });
 
-  // Dokumentasi kegiatan koperasi Indonesia: rapat, pelatihan, pelayanan,
-  // kebersamaan anggota, dan kegiatan ekonomi masyarakat.
-  static const Map<String, String> _photos = {
-    'login': 'https://kdmp.isso.co.id/public/asset/galeri/1782089997_e0b09d96-b8cb-45cf-b67d-8cbd6174bfef.jpeg',
-    'home': 'https://kdmp.isso.co.id/public/asset/galeri/1782089914_IMG-20250825-WA0020.jpg',
-    'activity': 'https://kdmp.isso.co.id/public/asset/galeri/1782090038_4b7aa96e-a52c-4a83-97dd-83bce13b13bf.jpeg',
-    'profile': 'https://kdmp.isso.co.id/public/asset/galeri/1782089943_WhatsApp%20Image%202023-09-12%20at%2013.12.48999.jpeg',
-    'default': 'https://kdmp.isso.co.id/public/asset/galeri/1782090164_WhatsApp%20Image%202026-05-29%20at%2009.20.23.jpeg',
-  };
-
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
