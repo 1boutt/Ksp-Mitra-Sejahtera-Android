@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
@@ -6132,13 +6133,16 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
               final txStatus=(r['status']??'').toString().toLowerCase();
               final txDate=DateFormat('dd/MM/yyyy').format(DateTime.parse(r['created_at'].toString()).toLocal());
               final txNumber=(r['transaction_number']??'-').toString();
+              final isSuccessfulWithdrawal=!isTopup&&txStatus=='approved';
               final txMessage=isTopup
                 ? (txStatus=='paid'
                     ? 'Terima kasih, Top Up Saldo simpanan Sebesar ${money(r['amount'])} Telah di kreditkan ke Saldo simpanan\nTanggal : $txDate  Status : Berhasil\nNo transaksi : $txNumber'
                     : (txStatus=='expired'||txStatus=='failed'||txStatus=='cancelled'
                         ? 'Maaf, pengisian Saldo simpanan Sebesar ${money(r['amount'])} tidak berhasil atau telah melewati batas waktu pembayaran.\nTanggal : $txDate  Status : Gagal\nNo transaksi : $txNumber'
                         : 'Pengisian Saldo simpanan Sebesar ${money(r['amount'])} sedang menunggu pembayaran.\nTanggal : $txDate  Status : Menunggu\nNo transaksi : $txNumber'))
-                : 'Tanggal: $txDate\nStatus: ${r['status']}\nNo transaksi: $txNumber';
+                : (isSuccessfulWithdrawal
+                    ? 'Tarik simpanan\nTransaksi pencairan saldo simpanan telah berhasil di proses\nTransaksi : Pencairan Saldo simpanan\nTanggal : ${DateFormat('dd/MM/yy').format(DateTime.parse(r['created_at'].toString()).toLocal())}\nStatus : Berhasil\nNo transaksi : ${(r['transaction_number']??'-').toString()}'
+                    : 'Tanggal: $txDate\nStatus: ${r['status']}\nNo transaksi: $txNumber');
               return Card(
                 margin:const EdgeInsets.only(bottom:7),
                 child:ListTile(
@@ -6488,7 +6492,35 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
     }
   }
   Future<String?> _note() async{final c=TextEditingController();final v=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Catatan Admin'),content:TextField(controller:c,maxLines:3),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,c.text.trim()),child:const Text('Simpan'))]));c.dispose();return v;}
-  Future<void> _walletReview(Map<String,dynamic> r,String status) async{final n=await _note();if(n==null)return;try{await supabase.from('member_wallet_requests').update({'status':status,'admin_note':n}).eq('id',r['id']).eq('status','pending');await _refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
+  Future<void> _walletReview(Map<String,dynamic> r,String status) async{
+    final n=await _note();if(n==null)return;
+    try{
+      final update=<String,dynamic>{'status':status,'admin_note':n};
+      final isApprovedWithdrawal=status=='approved'&&r['request_type']=='withdrawal';
+      if(isApprovedWithdrawal){
+        final random=math.Random.secure();
+        String transactionNumber='';
+        for(var attempt=0;attempt<20;attempt++){
+          final candidate=(1000000+random.nextInt(9000000)).toString();
+          final exists=await supabase.from('member_wallet_requests').select('id').eq('transaction_number',candidate).maybeSingle();
+          if(exists==null){transactionNumber=candidate;break;}
+        }
+        if(transactionNumber.isEmpty)throw Exception('Nomor transaksi unik gagal dibuat. Silakan coba kembali.');
+        update['transaction_number']=transactionNumber;
+      }
+      final result=await supabase.from('member_wallet_requests').update(update).eq('id',r['id']).eq('status','pending').select('id,customer_id,request_type,status,transaction_number').maybeSingle();
+      if(result==null)throw Exception('Status transaksi tidak berubah. Muat ulang daftar dan coba kembali.');
+      if(isApprovedWithdrawal){
+        await supabase.from('customer_notifications').insert({
+          'customer_id':r['customer_id'],
+          'title':'Tarik simpanan',
+          'message':'Transaksi pencairan saldo simpanan telah berhasil di proses\\nTransaksi : Pencairan Saldo simpanan\\nTanggal : '+DateFormat('dd/MM/yy').format(DateTime.now())+'\\nStatus : Berhasil\\nNo transaksi : '+transactionNumber,
+          'notification_type':'success',
+        });
+      }
+      await _refresh();
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+  }
   Future<void> _confirmTopupManually(Map<String,dynamic> row) async{
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Konfirmasi top up anggota'),
