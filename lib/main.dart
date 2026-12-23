@@ -1594,7 +1594,7 @@ Future<bool> showRefundRequestDialog(BuildContext context, {required String orde
       content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Pesanan: $orderNumber', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
         const SizedBox(height: 8),
-        const Text('Refund hanya dapat diajukan selama pesanan masih dalam proses dan belum dikirim.', style: TextStyle(fontSize: 12, color:Colors.black)),
+        const Text('Refund hanya dapat diajukan selama pesanan masih dalam proses dan belum dikirim.', style: TextStyle(fontSize: 12, color:Colors.white70)),
         const SizedBox(height: 14),
         TextField(controller: identity, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nama lengkap sesuai KTP', border: OutlineInputBorder())),
         const SizedBox(height: 10),
@@ -1979,7 +1979,7 @@ class _LoginPageState extends State<LoginPage> {
         const Text(
           'Harap pastikan isi seluruh data dengan benar.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color:Colors.black),
+          style: TextStyle(fontSize: 12, color:Colors.white70),
         ),
       ],
       const SizedBox(height: 22),
@@ -5571,7 +5571,7 @@ class CompanyProfilePage extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Icon(icon, color: const Color(0xFF145DA0)), const SizedBox(width: 9),
-          Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.black)))]),
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)))]),
         const SizedBox(height: 9),
         Text(body, style: const TextStyle(fontSize: 13, height: 1.55, color: Colors.white)),
       ]),
