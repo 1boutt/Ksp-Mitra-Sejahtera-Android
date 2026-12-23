@@ -3,7 +3,7 @@ name: Build Ksp Mitra Sejahtera APK - updater fix
 on:
   workflow_dispatch:
   push:
-    branches: [main, split-apk-preserve-beta170, member-admin-enhancements-beta172, beta175-fix-notifications-shipping-interest-home-updater, beta176-home-shipping-interest-updater, beta177-installer-recovery, beta178-shipping-timeline-ui, beta179-auto-update-flow-fix, beta180-shipping-timeline-transactions, beta181-profile-menu-services, beta182-update-installer-reliability, beta183-home-ui-from-beta182, beta184-navy-gradient-draggable-chat, beta185-withdrawal-policy-350k]
+    branches: [main, split-apk-preserve-beta170, member-admin-enhancements-beta172, beta175-fix-notifications-shipping-interest-home-updater, beta176-home-shipping-interest-updater, beta177-installer-recovery, beta178-shipping-timeline-ui, beta179-auto-update-flow-fix, beta180-shipping-timeline-transactions, beta181-profile-menu-services, beta182-update-installer-reliability, beta183-home-ui-from-beta182, beta184-navy-gradient-draggable-chat, beta185-withdrawal-policy-350k, beta186-withdrawal-history-notification]
 
 concurrency:
   group: ksp-android-release-${{ github.ref }}
