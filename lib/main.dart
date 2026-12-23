@@ -2358,7 +2358,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
             quick(Icons.trending_up_outlined,'Reksa Dana',const Color(0xFF23845B),()=>_showUnavailableService('Reksa Dana','Layanan Reksa Dana belum tersedia.')),
             quick(Icons.health_and_safety_outlined,'Asuransi',const Color(0xFF6B55A3),()=>_showUnavailableService('Asuransi','Layanan Asuransi belum tersedia.')),
           ]),
-        ),        ]),
+        ),
       ]))
     ]));
   }
