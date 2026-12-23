@@ -38,8 +38,8 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id || 51238755235 }}
-          pattern: Ksp-Mitra-Sejahtera-Anggota-Beta-*
+          run-id: ${{ github.event.workflow_run.id || 50997045360 }}
+          pattern: Ksp-Mitra-Sejahtera-Admin-Member-Beta-181
           merge-multiple: true
           path: website/downloads
 
@@ -47,6 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s website/downloads/app-member-release.apk
+          rm -f website/downloads/app-admin-release.apk
           if find website/downloads -iname '*admin*.apk' | grep -q .; then
             echo "Admin APK must never be published on the member download page."
             exit 1
