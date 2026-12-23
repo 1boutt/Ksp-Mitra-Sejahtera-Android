@@ -572,7 +572,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish Beta ${{ steps.app_version.outputs.build_number }} release
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/member-admin-enhancements-beta172' || github.ref == 'refs/heads/beta176-home-shipping-interest-updater' || github.ref == 'refs/heads/beta177-installer-recovery' || github.ref == 'refs/heads/beta178-shipping-timeline-ui' || github.ref == 'refs/heads/beta179-auto-update-flow-fix' || github.ref == 'refs/heads/beta180-shipping-timeline-transactions' || github.ref == 'refs/heads/beta181-profile-menu-services' || github.ref == 'refs/heads/beta182-update-installer-reliability'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/member-admin-enhancements-beta172' || github.ref == 'refs/heads/beta176-home-shipping-interest-updater' || github.ref == 'refs/heads/beta177-installer-recovery' || github.ref == 'refs/heads/beta178-shipping-timeline-ui' || github.ref == 'refs/heads/beta179-auto-update-flow-fix' || github.ref == 'refs/heads/beta180-shipping-timeline-transactions' || github.ref == 'refs/heads/beta181-profile-menu-services' || github.ref == 'refs/heads/beta182-update-installer-reliability' || github.ref == 'refs/heads/beta184-navy-gradient-draggable-chat'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.app_version.outputs.version }}
