@@ -2586,17 +2586,24 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       
       return RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(14),children:[
         const SizedBox(height:4),
-        Row(children:[const Expanded(child:Text('Produk Tersedia',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton.filledTonal(tooltip:customerProductsGridView?'Tampilan daftar':'Tampilan dua kolom',onPressed:()=>setState(()=>customerProductsGridView=!customerProductsGridView),icon:Icon(customerProductsGridView?Icons.view_list:Icons.grid_view))]),
-        Text('Produk pengajuan cicilan Handphone hanya berlaku untuk anggota yang telah melakukan transaksi Simpanan atau Penarikan !!',style:const TextStyle(color:Colors.black54,fontWeight:FontWeight.w600)),
+        Row(children:[const Expanded(child:Text('Produk Tersedia',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:Colors.black))),IconButton.filledTonal(tooltip:customerProductsGridView?'Tampilan daftar':'Tampilan dua kolom',onPressed:()=>setState(()=>customerProductsGridView=!customerProductsGridView),icon:Icon(customerProductsGridView?Icons.view_list:Icons.grid_view))]),
+        const Text('Produk pengajuan cicilan Handphone hanya berlaku untuk anggota yang telah melakukan transaksi Simpanan atau Penarikan !!',style:TextStyle(color:Colors.black,fontWeight:FontWeight.w600)),
         
         const SizedBox(height:8),
-        DropdownButtonFormField<String>(value:selectedBrand,decoration:const InputDecoration(labelText:'Kategori merek HP',border:OutlineInputBorder()),items:brands.map((b)=>DropdownMenuItem(value:b,child:Text(b=='SEMUA'?'Semua merek':b))).toList(),onChanged:(v)=>setState(()=>selectedBrand=v??'SEMUA')),
+        DropdownButtonFormField<String>(
+          value:selectedBrand,
+          isExpanded:true,
+          style:const TextStyle(color:Colors.black,fontSize:14),
+          decoration:const InputDecoration(labelText:'Kategori merek HP',labelStyle:TextStyle(color:Colors.black),floatingLabelStyle:TextStyle(color:Colors.black),border:OutlineInputBorder(),isDense:true),
+          items:brands.map((b)=>DropdownMenuItem(value:b,child:Text(b=='SEMUA'?'Semua merek':b,maxLines:1,softWrap:false,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.black)))).toList(),
+          onChanged:(v)=>setState(()=>selectedBrand=v??'SEMUA'),
+        ),
         const SizedBox(height:10),
         if(filtered.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('Belum ada produk tersedia.',textAlign:TextAlign.center)),
         if(customerProductsGridView)
           GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:filtered.length,gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:.66),itemBuilder:(context,index){
             final p=filtered[index];
-            return Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            return Card(color:const Color(0xFFDCE8F5),clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               Expanded(child:(p['image_path']??'').toString().isEmpty?const Icon(Icons.phone_android,size:54):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image,size:40))),
               Padding(padding:const EdgeInsets.all(9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text('${p['brand']} ${p['model']}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
@@ -2609,7 +2616,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
                ]))
              ])));
           })
-        else ...filtered.map((p)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:Padding(padding:const EdgeInsets.all(12),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        else ...filtered.map((p)=>Card(color:const Color(0xFFDCE8F5),clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:Padding(padding:const EdgeInsets.all(12),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
           SizedBox(width:105,height:120,child:(p['image_path']??'').toString().isEmpty?const Icon(Icons.phone_android,size:52):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image))),
           const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text('${p['brand']} ${p['model']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
@@ -4904,7 +4911,10 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     if(!brandOptions.contains(brand.text))brandOptions.add(brand.text);
     final price=TextEditingController(text:(existing?['cash_price']??'').toString());
     final comparePrice=TextEditingController(text:(existing?['compare_at_price']??'').toString());
-    final dp=TextEditingController(text:(existing?['down_payment']??0).toString());
+    final oldCashPrice=double.tryParse((existing?['cash_price']??0).toString())??0;
+    final oldDownPayment=double.tryParse((existing?['down_payment']??0).toString())??0;
+    final oldDownPaymentPercent=oldCashPrice>0?oldDownPayment/oldCashPrice*100:0.0;
+    final dp=TextEditingController(text:oldDownPaymentPercent.toStringAsFixed(oldDownPaymentPercent==oldDownPaymentPercent.roundToDouble()?0:2));
     final rate=TextEditingController(text:(existing?['monthly_flat_interest']??0).toString());
     final stock=TextEditingController(text:(existing?['stock']??0).toString());
     final description=TextEditingController(text:(existing?['description']??'').toString());
@@ -4926,30 +4936,42 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     final shipping=TextEditingController(text:(oldSpecs['shipping_services'] is List?(oldSpecs['shipping_services'] as List).join(', '):'JNE, J&T, SiCepat').toString());
     bool active=existing==null?true:existing['is_active']!=false;
     List<XFile> photos=[];
-    final ok=await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>Dialog(
-      insetPadding:EdgeInsets.zero,clipBehavior:Clip.antiAlias,
-      child:SizedBox.expand(child:StatefulBuilder(builder:(ctx,setDialogState)=>Scaffold(
-        appBar:AppBar(title:Text(existing==null?'Tambah Produk':'Edit Produk'),leading:IconButton(icon:const Icon(Icons.close),onPressed:()=>Navigator.pop(ctx,false))),
-        body:SafeArea(child:ListView(padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
-          const Text('Informasi Produk',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-          const SizedBox(height:10),
-          OutlinedButton.icon(onPressed:()async{final picked=await ImagePicker().pickMultiImage(imageQuality:88,limit:10);if(picked.isNotEmpty)setDialogState(()=>photos=picked.take(10).toList());},icon:const Icon(Icons.add_photo_alternate),label:Text(photos.isEmpty?'Pilih Foto Produk (maksimal 10)':'${photos.length} foto dipilih • Ubah foto')),
-          if(photos.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),child:Wrap(spacing:8,runSpacing:8,children:photos.map((p)=>ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.file(File(p.path),width:88,height:88,fit:BoxFit.cover))).toList()))
-          else if(existingGallery.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),child:Wrap(spacing:8,runSpacing:8,children:existingGallery.map((path)=>ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(path),width:88,height:88,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.broken_image,size:60)))).toList())),
-          field(brand,'Merek / Brand'),field(category,'Kategori Produk'),field(model,'Nama / Model Produk'),field(sku,'SKU Induk'),field(description,'Deskripsi Produk'),
-          const Divider(height:28),const Text('Pengaturan Media',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(videoUrl,'URL Video Produk (opsional)'),
-          const Divider(height:28),const Text('Informasi Penjualan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(price,'Harga Jual'),field(comparePrice,'Harga Sebelum Diskon (opsional)'),field(stock,'Stok Produk'),field(dp,'Uang Muka Standar'),field(rate,'Bunga Flat per Bulan (%)'),
-          const Divider(height:28),const Text('Variasi Produk',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(colors,'Pilihan Warna (pisahkan koma)'),field(memories,'Variasi RAM / Penyimpanan (pisahkan koma)'),
-          const Divider(height:28),const Text('Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(weight,'Berat Produk (gram)'),field(length,'Panjang (cm)'),field(width,'Lebar (cm)'),field(height,'Tinggi (cm)'),field(shipping,'Jasa Pengiriman (pisahkan koma)'),
-          const Divider(height:28),const Text('Lainnya',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(condition,'Kondisi Produk (Baru / Bekas)'),field(warranty,'Garansi'),
-          if(existing!=null)SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Produk aktif / tampil di Anggota'),value:active,onChanged:(v)=>setDialogState(()=>active=v)),
-          const SizedBox(height:16),FilledButton.icon(onPressed:()=>Navigator.pop(ctx,true),icon:const Icon(Icons.save),label:Text(existing==null?'Simpan Produk':'Simpan Perubahan'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52))),
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),
-        ])),
-      ))),
-    ));
-    if(ok==true){
+    String? saveError;
+    bool saved=false;
+    while(!saved){
+      final ok=await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>Dialog(
+        insetPadding:EdgeInsets.zero,clipBehavior:Clip.antiAlias,
+        child:SizedBox.expand(child:StatefulBuilder(builder:(ctx,setDialogState)=>Scaffold(
+          appBar:AppBar(title:Text(existing==null?'Tambah Produk':'Edit Produk'),leading:IconButton(icon:const Icon(Icons.close),onPressed:()=>Navigator.pop(ctx,false))),
+          body:SafeArea(child:ListView(padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
+            const Text('Informasi Produk',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+            const SizedBox(height:10),
+            if(saveError!=null)Padding(padding:const EdgeInsets.only(bottom:12),child:Container(width:double.infinity,padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:const Color(0xFFFFE8E8),borderRadius:BorderRadius.circular(10)),child:Text(saveError!,style:const TextStyle(color:Colors.red,fontWeight:FontWeight.w600)))),
+            OutlinedButton.icon(onPressed:()async{final picked=await ImagePicker().pickMultiImage(imageQuality:88,limit:10);if(picked.isNotEmpty)setDialogState(()=>photos=picked.take(10).toList());},icon:const Icon(Icons.add_photo_alternate),label:Text(photos.isEmpty?'Pilih Foto Produk (maksimal 10)':'${photos.length} foto dipilih • Ubah foto')),
+            if(photos.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),child:Wrap(spacing:8,runSpacing:8,children:photos.map((p)=>ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.file(File(p.path),width:88,height:88,fit:BoxFit.cover))).toList()))
+            else if(existingGallery.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),child:Wrap(spacing:8,runSpacing:8,children:existingGallery.map((path)=>ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(supabase.storage.from('product-images').getPublicUrl(path),width:88,height:88,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.broken_image,size:60)))).toList())),
+            field(brand,'Merek / Brand'),field(category,'Kategori Produk'),field(model,'Nama / Model Produk'),field(sku,'SKU Induk'),field(description,'Deskripsi Produk'),
+            const Divider(height:28),const Text('Pengaturan Media',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(videoUrl,'URL Video Produk (opsional)'),
+            const Divider(height:28),const Text('Informasi Penjualan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(price,'Harga Jual'),field(comparePrice,'Harga Sebelum Diskon (opsional)'),field(stock,'Stok Produk'),field(dp,'Uang Muka Standar (%)'),field(rate,'Bunga Flat per Bulan (%)'),
+            const Divider(height:28),const Text('Variasi Produk',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(colors,'Pilihan Warna (pisahkan koma)'),field(memories,'Variasi RAM / Penyimpanan (pisahkan koma)'),
+            const Divider(height:28),const Text('Pengiriman',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(weight,'Berat Produk (gram)'),field(length,'Panjang (cm)'),field(width,'Lebar (cm)'),field(height,'Tinggi (cm)'),field(shipping,'Jasa Pengiriman (pisahkan koma)'),
+            const Divider(height:28),const Text('Lainnya',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),field(condition,'Kondisi Produk (Baru / Bekas)'),field(warranty,'Garansi'),
+            if(existing!=null)SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Produk aktif / tampil di Anggota'),value:active,onChanged:(v)=>setDialogState(()=>active=v)),
+            const SizedBox(height:16),FilledButton.icon(onPressed:()=>Navigator.pop(ctx,true),icon:const Icon(Icons.save),label:Text(existing==null?'Simpan Produk':'Simpan Perubahan'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52))),
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),
+          ])),
+        ))),
+      ));
+      if(ok!=true)break;
+      final uploadedPaths=<String>[];
       try{
+        if(brand.text.trim().isEmpty||model.text.trim().isEmpty||price.text.trim().isEmpty||stock.text.trim().isEmpty)throw Exception('Lengkapi data wajib.');
+        final cashPrice=double.parse(price.text.replaceAll(',',''));
+        final downPaymentPercent=dp.text.trim().isEmpty?0.0:double.parse(dp.text.replaceAll(',',''));
+        final compareAtPrice=comparePrice.text.trim().isEmpty?null:double.parse(comparePrice.text.replaceAll(',',''));
+        final stockValue=int.parse(stock.text);
+        if(downPaymentPercent<0||downPaymentPercent>100)throw Exception('Uang muka harus antara 0 sampai 100%.');
+        if(cashPrice<0)throw Exception('Harga jual tidak boleh negatif.');
         String? imagePath=existing?['image_path']?.toString();
         var galleryPaths=List<String>.from(existingGallery);
         if(photos.isNotEmpty){
@@ -4957,18 +4979,22 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           for(var i=0;i<photos.length;i++){
             final file=photos[i];
             final ext=file.name.toLowerCase().endsWith('.png')?'png':file.name.toLowerCase().endsWith('.webp')?'webp':'jpg';
-            final path='${supabase.auth.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}_$i.$ext';
+            final path='${supabase.auth.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}_${i}.$ext';
             await supabase.storage.from('product-images').upload(path,File(file.path),fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));
+            uploadedPaths.add(path);
             galleryPaths.add(path);
           }
           imagePath=galleryPaths.first;
         }
-        if(brand.text.trim().isEmpty||model.text.trim().isEmpty||price.text.trim().isEmpty||stock.text.trim().isEmpty)throw Exception('Lengkapi data wajib');
         final specs=<String,dynamic>{...oldSpecs,'video_url':videoUrl.text.trim(),'weight_gram':weight.text.trim(),'length_cm':length.text.trim(),'width_cm':width.text.trim(),'height_cm':height.text.trim(),'condition':condition.text.trim(),'warranty':warranty.text.trim(),'colors':colors.text.split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toList(),'memory_options':memories.text.split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toList(),'shipping_services':shipping.text.split(',').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toList()};
-        final data=<String,dynamic>{'brand':brand.text.trim().toUpperCase(),'category':category.text.trim(),'model':model.text.trim(),'sku':sku.text.trim().isEmpty?null:sku.text.trim(),'description':description.text.trim(),'cash_price':double.parse(price.text.replaceAll(',','')),'compare_at_price':comparePrice.text.trim().isEmpty?null:double.parse(comparePrice.text.replaceAll(',','')),'down_payment':dp.text.trim().isEmpty?0:double.parse(dp.text.replaceAll(',','')),'monthly_flat_interest':rate.text.trim().isEmpty?0:double.parse(rate.text.replaceAll(',','')),'available_tenors':[3,6,9,12,18,24],'stock':int.parse(stock.text),'image_path':imagePath,'specifications':{...specs,'gallery_image_paths':galleryPaths},'is_active':active};
+        final data=<String,dynamic>{'brand':brand.text.trim().toUpperCase(),'category':category.text.trim(),'model':model.text.trim(),'sku':sku.text.trim().isEmpty?null:sku.text.trim(),'description':description.text.trim(),'cash_price':cashPrice,'compare_at_price':compareAtPrice,'down_payment':cashPrice*downPaymentPercent/100,'monthly_flat_interest':rate.text.trim().isEmpty?0:double.parse(rate.text.replaceAll(',','')),'available_tenors':[3,6,9,12,18,24],'stock':stockValue,'image_path':imagePath,'specifications':{...specs,'gallery_image_paths':galleryPaths},'is_active':active};
         if(existing==null){await supabase.from('products').insert(data);}else{await supabase.from('products').update(data).eq('id',existing['id']);}
+        saved=true;
         if(mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(existing==null?'Produk berhasil ditambahkan.':'Produk berhasil diperbarui.')));setState(()=>products=loadProducts());}
-      }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Gagal menyimpan produk. ${e is FormatException?'Format angka tidak valid.':'Periksa data wajib dan koneksi.'}')));}
+      }catch(e){
+        if(uploadedPaths.isNotEmpty){try{await supabase.storage.from('product-images').remove(uploadedPaths);}catch(cleanupError){debugPrint('Gagal membersihkan foto produk sementara: $cleanupError');}}
+        saveError=e is FormatException?'Format angka tidak valid. Periksa kembali harga, stok, dan persentase uang muka.':'Gagal menyimpan produk: ${e.toString().replaceFirst("Exception: ","")} Silakan coba lagi.';
+      }
     }
     for(final c in [brand,model,price,comparePrice,dp,rate,stock,description,sku,category,videoUrl,weight,length,width,height,condition,warranty,colors,memories,shipping]){c.dispose();}
   }
@@ -4976,14 +5002,19 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     padding:const EdgeInsets.only(bottom:10),
     child:TextField(
       controller:c,
+      style:const TextStyle(fontSize:14,color:Color(0xFF172B4D)),
       keyboardType: const {
         'Harga Jual','Harga Sebelum Diskon (opsional)','Stok Produk',
-        'Uang Muka Standar','Bunga Flat per Bulan (%)','Berat Produk (gram)',
+        'Uang Muka Standar (%)','Bunga Flat per Bulan (%)','Berat Produk (gram)',
         'Panjang (cm)','Lebar (cm)','Tinggi (cm)'
       }.contains(label) ? const TextInputType.numberWithOptions(decimal:true) : TextInputType.text,
       textCapitalization: TextCapitalization.sentences,
       decoration:InputDecoration(
         labelText:label,
+        labelMaxLines:2,
+        labelStyle:const TextStyle(fontSize:12.5,color:Color(0xFF334155)),
+        floatingLabelBehavior:FloatingLabelBehavior.auto,
+        isDense:true,
         filled:true,
         fillColor:const Color(0xFFF8FAFC),
         border:OutlineInputBorder(borderRadius:BorderRadius.circular(10)),
@@ -5779,7 +5810,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
         ])));
       }
       return AlertDialog(
-        title:const Text('Tarik Saldo'),
+        title:const Text('Tarik Saldo',style:TextStyle(color:Colors.black)),
         content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
           TextField(controller:amount,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal (Rp)')),
           TextField(controller:bank,decoration:const InputDecoration(labelText:'Nama bank / e-wallet')),
@@ -5914,7 +5945,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
         const SizedBox(height:14),
         LayoutBuilder(builder:(context,constraints){
           final topup=FilledButton.icon(onPressed:()=>_request('topup'),icon:const Icon(Icons.add_circle_outline),label:const Text('Top Up Simpanan'));
-          final withdrawal=OutlinedButton.icon(onPressed:()=>_request('withdrawal'),icon:const Icon(Icons.south_west),label:const Text('Tarik Saldo'));
+          final withdrawal=OutlinedButton.icon(onPressed:()=>_request('withdrawal'),icon:const Icon(Icons.south_west),label:const Text('Tarik Saldo',style:TextStyle(color:Colors.black)),style:OutlinedButton.styleFrom(foregroundColor:Colors.black));
           return constraints.maxWidth<360
             ? Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[topup,const SizedBox(height:9),withdrawal])
             : Row(children:[Expanded(child:topup),const SizedBox(width:10),Expanded(child:withdrawal)]);
