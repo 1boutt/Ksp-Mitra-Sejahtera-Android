@@ -3,7 +3,7 @@ name: Build Ksp Mitra Sejahtera APK - updater fix
 on:
   workflow_dispatch:
   push:
-    branches: [main, split-apk-preserve-beta170, member-admin-enhancements-beta172, beta175-fix-notifications-shipping-interest-home-updater, beta176-home-shipping-interest-updater, beta177-installer-recovery, beta178-shipping-timeline-ui, beta179-auto-update-flow-fix, beta180-shipping-timeline-transactions, beta181-profile-menu-services, beta182-update-installer-reliability, beta183-home-ui-from-beta182, beta184-navy-gradient-draggable-chat]
+    branches: [main, split-apk-preserve-beta170, member-admin-enhancements-beta172, beta175-fix-notifications-shipping-interest-home-updater, beta176-home-shipping-interest-updater, beta177-installer-recovery, beta178-shipping-timeline-ui, beta179-auto-update-flow-fix, beta180-shipping-timeline-transactions, beta181-profile-menu-services, beta182-update-installer-reliability, beta183-home-ui-from-beta182, beta184-navy-gradient-draggable-chat, beta185-withdrawal-policy-350k]
 
 concurrency:
   group: ksp-android-release-${{ github.ref }}
@@ -572,7 +572,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish Beta ${{ steps.app_version.outputs.build_number }} release
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/member-admin-enhancements-beta172' || github.ref == 'refs/heads/beta176-home-shipping-interest-updater' || github.ref == 'refs/heads/beta177-installer-recovery' || github.ref == 'refs/heads/beta178-shipping-timeline-ui' || github.ref == 'refs/heads/beta179-auto-update-flow-fix' || github.ref == 'refs/heads/beta180-shipping-timeline-transactions' || github.ref == 'refs/heads/beta181-profile-menu-services' || github.ref == 'refs/heads/beta182-update-installer-reliability' || github.ref == 'refs/heads/beta184-navy-gradient-draggable-chat'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/member-admin-enhancements-beta172' || github.ref == 'refs/heads/beta176-home-shipping-interest-updater' || github.ref == 'refs/heads/beta177-installer-recovery' || github.ref == 'refs/heads/beta178-shipping-timeline-ui' || github.ref == 'refs/heads/beta179-auto-update-flow-fix' || github.ref == 'refs/heads/beta180-shipping-timeline-transactions' || github.ref == 'refs/heads/beta181-profile-menu-services' || github.ref == 'refs/heads/beta182-update-installer-reliability' || github.ref == 'refs/heads/beta184-navy-gradient-draggable-chat' || github.ref == 'refs/heads/beta185-withdrawal-policy-350k'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.app_version.outputs.version }}
