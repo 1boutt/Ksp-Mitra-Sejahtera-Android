@@ -1,0 +1,63 @@
+name: Deploy KSP Website with Member APK
+
+on:
+  workflow_run:
+    workflows: ["KSP Anggota Independent Release"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ksp-website-member-apk
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout website
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download Anggota APK artifact only
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: Ksp-Mitra-Sejahtera-Anggota-Beta-*
+          merge-multiple: true
+          path: website/downloads
+
+      - name: Verify Member APK exists
+        run: |
+          set -euo pipefail
+          test -s website/downloads/app-member-release.apk
+          if find website/downloads -iname '*admin*.apk' | grep -q .; then
+            echo "Admin APK must never be published on the member download page."
+            exit 1
+          fi
+          ls -lh website/downloads/app-member-release.apk
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload website including Member APK
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: website
+
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
