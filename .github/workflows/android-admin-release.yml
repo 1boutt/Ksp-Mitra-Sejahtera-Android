@@ -486,7 +486,7 @@ jobs:
       - name: Build and verify signed APK
         run: |
           set -euo pipefail
-          flutter build apk --release --build-name='${{ steps.app_version.outputs.build_name }}' --build-number='${{ steps.app_version.outputs.build_number }}'
+          flutter build apk --release --build-name='${{ steps.app_version.outputs.build_name }}' --build-number='${{ steps.app_version.outputs.build_number }}' --dart-define=APP_FLAVOR=admin
           cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/app-admin-release.apk
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           "$AAPT" dump badging build/app/outputs/flutter-apk/app-admin-release.apk | head -n 1 | grep -F "package: name='id.ksp.mitrasejahtera.admin'"
