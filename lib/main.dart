@@ -559,7 +559,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
 
   Widget _copyCard(BuildContext context, String title, String value) => Card(
     child: ListTile(
-      title: Text(title, style: const TextStyle(fontSize: 12, color:Colors.white70)),
+      title: Text(title, style: const TextStyle(fontSize: 12, color:Colors.black)),
       subtitle: SelectableText(
         value,
         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
@@ -602,7 +602,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                     Text(
                       widget.walletTopup ? 'Pembayaran Isi Saldo Simpanan Ksp Mitra Sejahtera' : 'Pembayaran Tagihan Ksp Mitra Sejahtera',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.black),
                     ),
                     const SizedBox(height: 6),
                     Text('Metode: ${widget.channelLabel}', style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -611,16 +611,16 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                       Text('Nomor transaksi: ${widget.transactionNumber}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                     ],
                     const SizedBox(height: 14),
-                    const Text('TOTAL TAGIHAN', style: TextStyle(fontSize: 11, color:Colors.white70, letterSpacing: 1)),
+                    const Text('TOTAL TAGIHAN', style: TextStyle(fontSize: 11, color:Colors.black, letterSpacing: 1)),
                     const SizedBox(height: 4),
                     Text(
                       widget.amountLabel,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: Colors.white),
+                      style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: Colors.black),
                     ),
                     if (expiryLabel != null) ...[
                       const SizedBox(height: 8),
-                      Text('Batas pembayaran: $expiryLabel', style: const TextStyle(fontSize: 12, color:Colors.white70)),
+                      Text('Batas pembayaran: $expiryLabel', style: const TextStyle(fontSize: 12, color:Colors.black)),
                     ],
                   ],
                 ),
@@ -648,16 +648,16 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
               const Text('Transfer ke Virtual Account', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               _copyCard(context, 'Nomor Virtual Account ${widget.channelLabel}', widget.virtualAccountNumber!),
-              const Text('Gunakan nomor Virtual Account di atas pada aplikasi bank Anda.', style: TextStyle(fontSize: 12, color:Colors.white70)),
+              const Text('Gunakan nomor Virtual Account di atas pada aplikasi bank Anda.', style: TextStyle(fontSize: 12, color:Colors.black)),
             ] else if (hasCode) ...[
               const Text('Kode pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               _copyCard(context, 'Kode pembayaran ${widget.channelLabel}', widget.paymentCode!),
-              const Text('Tunjukkan atau masukkan kode tersebut sesuai instruksi penyedia pembayaran.', style: TextStyle(fontSize: 12, color:Colors.white70)),
+              const Text('Tunjukkan atau masukkan kode tersebut sesuai instruksi penyedia pembayaran.', style: TextStyle(fontSize: 12, color:Colors.black)),
             ] else if (redirect != null) ...[
               const Text('Lanjutkan pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              const Text('Tekan tombol di bawah untuk membuka aplikasi atau halaman pembayaran resmi penyedia.', style: TextStyle(fontSize: 13, color:Colors.white70)),
+              const Text('Tekan tombol di bawah untuk membuka aplikasi atau halaman pembayaran resmi penyedia.', style: TextStyle(fontSize: 13, color:Colors.black)),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: () => _openPayment(context, redirect),
@@ -674,7 +674,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
             ] else if (widget.fallbackCheckoutUrl?.trim().isNotEmpty == true) ...[
               const Text('Instruksi pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              const Text('Metode ini memerlukan halaman pembayaran dari penyedia. Ksp Mitra Sejahtera akan membuka halaman aman milik penyedia pembayaran.', style: TextStyle(fontSize: 13, color:Colors.white70)),
+              const Text('Metode ini memerlukan halaman pembayaran dari penyedia. Ksp Mitra Sejahtera akan membuka halaman aman milik penyedia pembayaran.', style: TextStyle(fontSize: 13, color:Colors.black)),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () => _openPayment(context, widget.fallbackCheckoutUrl!),
@@ -728,7 +728,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      const Text('Sistem memeriksa pembayaran otomatis. Anda juga dapat menekan tombol kapan saja. Konfirmasi yang lebih dahulu diterima sistem akan langsung ditampilkan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color:Colors.white70)),
+                      const Text('Sistem memeriksa pembayaran otomatis. Anda juga dapat menekan tombol kapan saja. Konfirmasi yang lebih dahulu diterima sistem akan langsung ditampilkan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color:Colors.black)),
                       const SizedBox(height: 12),
                       if (!widget.walletTopup) ...[
                         SizedBox(
@@ -1594,7 +1594,7 @@ Future<bool> showRefundRequestDialog(BuildContext context, {required String orde
       content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Pesanan: $orderNumber', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
         const SizedBox(height: 8),
-        const Text('Refund hanya dapat diajukan selama pesanan masih dalam proses dan belum dikirim.', style: TextStyle(fontSize: 12, color:Colors.white70)),
+        const Text('Refund hanya dapat diajukan selama pesanan masih dalam proses dan belum dikirim.', style: TextStyle(fontSize: 12, color:Colors.black)),
         const SizedBox(height: 14),
         TextField(controller: identity, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nama lengkap sesuai KTP', border: OutlineInputBorder())),
         const SizedBox(height: 10),
@@ -1979,7 +1979,7 @@ class _LoginPageState extends State<LoginPage> {
         const Text(
           'Harap pastikan isi seluruh data dengan benar.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color:Colors.white70),
+          style: TextStyle(fontSize: 12, color:Colors.black),
         ),
       ],
       const SizedBox(height: 22),
@@ -5571,7 +5571,7 @@ class CompanyProfilePage extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Icon(icon, color: const Color(0xFF145DA0)), const SizedBox(width: 9),
-          Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)))]),
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.black)))]),
         const SizedBox(height: 9),
         Text(body, style: const TextStyle(fontSize: 13, height: 1.55, color: Colors.white)),
       ]),
