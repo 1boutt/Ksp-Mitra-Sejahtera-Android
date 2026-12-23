@@ -6141,7 +6141,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
                         ? 'Maaf, pengisian Saldo simpanan Sebesar ${money(r['amount'])} tidak berhasil atau telah melewati batas waktu pembayaran.\nTanggal : $txDate  Status : Gagal\nNo transaksi : $txNumber'
                         : 'Pengisian Saldo simpanan Sebesar ${money(r['amount'])} sedang menunggu pembayaran.\nTanggal : $txDate  Status : Menunggu\nNo transaksi : $txNumber'))
                 : (isSuccessfulWithdrawal
-                    ? 'Tarik simpanan\nTransaksi pencairan saldo simpanan telah berhasil di proses\nTransaksi : Pencairan Saldo simpanan\nTanggal : ${DateFormat('dd/MM/yy').format(DateTime.parse((r['reviewed_at']??r['created_at']).toString()).toLocal())}\nStatus : Berhasil\nNo transaksi : ${(r['transaction_number']??'-').toString()}'
+                    ? 'Transaksi : Pencairan Saldo simpanan\nTanggal : ${DateFormat('dd/MM/yy').format(DateTime.parse((r['reviewed_at']??r['created_at']).toString()).toLocal())}\nStatus : Berhasil\nNo transaksi : ${(r['transaction_number']??'-').toString()}'
                     : 'Tanggal: $txDate\nStatus: ${r['status']}\nNo transaksi: $txNumber');
               return Card(
                 margin:const EdgeInsets.only(bottom:7),
@@ -6513,8 +6513,8 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
       if(isApprovedWithdrawal){
         await supabase.from('customer_notifications').insert({
           'customer_id':r['customer_id'],
-          'title':'Tarik simpanan',
-          'message':'Transaksi pencairan saldo simpanan telah berhasil di proses\\nTransaksi : Pencairan Saldo simpanan\\nTanggal : '+DateFormat('dd/MM/yy').format(DateTime.now())+'\\nStatus : Berhasil\\nNo transaksi : '+transactionNumber,
+          'title':' ',
+          'message':'Transaksi : Pencairan Saldo simpanan\\nTanggal : '+DateFormat('dd/MM/yy').format(DateTime.now())+'\\nStatus : Berhasil\\nNo transaksi : '+transactionNumber,
           'notification_type':'success',
         });
       }
