@@ -121,11 +121,24 @@ const productRoot=document.getElementById('products');
 const statusEl=document.getElementById('product-status');
 document.getElementById('year').textContent=new Date().getFullYear();
 const pageSections=['produk','mitra','cara','unduh'].map(id=>document.getElementById(id));
-function showPage(id){
+function setVisiblePage(id,scroll=true){
  pageSections.forEach(section=>{const active=section.id===id;section.hidden=!active;section.classList.toggle('is-active',active);});
  const target=document.getElementById(id);
- if(target){history.replaceState(null,'','#'+id);target.scrollIntoView({behavior:'smooth',block:'start'});}
+ if(target && scroll) target.scrollIntoView({behavior:'smooth',block:'start'});
 }
+function showPage(id){
+ if(!pageSections.some(section=>section.id===id)) return;
+ history.pushState({page:id},'','#'+id);
+ setVisiblePage(id,true);
+}
+function showHome(){
+ pageSections.forEach(section=>{section.hidden=true;section.classList.remove('is-active');});
+}
+window.addEventListener('popstate',()=>{
+ const id=location.hash.slice(1);
+ if(pageSections.some(section=>section.id===id)) setVisiblePage(id,false);
+ else showHome();
+});
 document.querySelectorAll('a[href^="#"]').forEach(link=>{
  const id=link.getAttribute('href').slice(1);
  if(pageSections.some(section=>section.id===id)){
@@ -133,9 +146,9 @@ document.querySelectorAll('a[href^="#"]').forEach(link=>{
  }
 });
 if(pageSections.some(section=>section.id===location.hash.slice(1))){
- showPage(location.hash.slice(1));
+ setVisiblePage(location.hash.slice(1),false);
 }else{
- pageSections.forEach(section=>{section.hidden=true;section.classList.remove('is-active');});
+ showHome();
 }
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function loadProducts(){
