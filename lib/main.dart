@@ -356,11 +356,71 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
+  await AppRemoteConfig.load();
   await FirebasePushService.initialize();
   runApp(const KspMitraSejahteraApp());
 }
 
 final supabase = Supabase.instance.client;
+
+/// Remote, non-sensitive presentation and content settings.
+/// Falls back to compiled defaults whenever the network/config table is unavailable.
+class AppRemoteConfig {
+  static final Map<String, Map<String, dynamic>> _sections = {};
+  static bool loaded = false;
+
+  static Future<void> load() async {
+    try {
+      final rows = await supabase
+          .from('app_remote_config')
+          .select('config_key,config_value')
+          .eq('is_active', true)
+          .timeout(const Duration(seconds: 4));
+      _sections
+        ..clear()
+        ..addEntries((rows as List).whereType<Map>().map((row) => MapEntry(
+          (row['config_key'] ?? '').toString(),
+          Map<String, dynamic>.from(row['config_value'] as Map? ?? const {}),
+        )));
+      loaded = true;
+    } catch (error) {
+      debugPrint('Remote app configuration unavailable; using safe defaults: $error');
+    }
+  }
+
+  static Map<String, dynamic> section(String name) => _sections[name] ?? const {};
+
+  static String text(String sectionName, String key, String fallback) {
+    final value = section(sectionName)[key];
+    return value is String && value.trim().isNotEmpty ? value : fallback;
+  }
+
+  static Color color(String key, Color fallback) {
+    final value = section('theme')[key];
+    if (value is! String) return fallback;
+    try {
+      var hex = value.trim().replaceFirst('#', '');
+      if (hex.length == 6) hex = 'FF$hex';
+      if (hex.length != 8) return fallback;
+      return Color(int.parse(hex, radix: 16));
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  static String menuText(String key, String field, String fallback) {
+    final items = section('navigation')['member_menu'];
+    if (items is! List) return fallback;
+    for (final item in items.whereType<Map>()) {
+      if (item['key'] == key && item[field] is String) {
+        final value = (item[field] as String).trim();
+        if (value.isNotEmpty) return value;
+      }
+    }
+    return fallback;
+  }
+}
+
 
 Future<bool> requireApprovedMember(BuildContext context,{String action='melanjutkan'}) async {
   final uid=supabase.auth.currentUser?.id;
@@ -793,13 +853,13 @@ class KspMitraSejahteraApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     scaffoldMessengerKey: rootScaffoldMessengerKey,
     navigatorKey: rootNavigatorKey,
-    title: 'Ksp Mitra Sejahtera',
+    title: AppRemoteConfig.text('branding', 'app_name', 'Ksp Mitra Sejahtera'),
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF145DA0)),
+      colorScheme: ColorScheme.fromSeed(seedColor: AppRemoteConfig.color('primary_color', const Color(0xFF145DA0))),
       useMaterial3: true,
-      scaffoldBackgroundColor: const Color(0xB8F8FBFD),
-      appBarTheme: const AppBarTheme(backgroundColor: Color(0xEEF8FBFD), foregroundColor: Color(0xFF102A4C), surfaceTintColor: Colors.transparent),
+      scaffoldBackgroundColor: AppRemoteConfig.color('scaffold_background', const Color(0xB8F8FBFD)),
+      appBarTheme: AppBarTheme(backgroundColor: AppRemoteConfig.color('app_bar_background', const Color(0xEEF8FBFD)), foregroundColor: AppRemoteConfig.color('app_bar_foreground', const Color(0xFF102A4C)), surfaceTintColor: Colors.transparent),
     ),
     builder: (context, child) => Stack(
       fit: StackFit.expand,
@@ -2232,11 +2292,11 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     Widget quick(IconData icon,String label,Color color,VoidCallback action)=>InkWell(onTap:action,borderRadius:BorderRadius.circular(16),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:58,height:58,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(17)),child:Icon(icon,color:Colors.white,size:29)),const SizedBox(height:8),Text(label,textAlign:TextAlign.center,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:navy))]));
     Widget item(IconData icon,String title,String detail,VoidCallback action)=>Card(elevation:0,child:ListTile(onTap:action,leading:Icon(icon,color:red),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800,color:navy)),subtitle:Text(detail),trailing:const Icon(Icons.chevron_right)));
     return KspActivityBackdrop(scene:'home',child:Column(children:[
-      Padding(padding:const EdgeInsets.fromLTRB(16,10,16,0),child:Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:navy)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Colors.black54))])),IconButton(onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_none,color:red,size:29))])),
+      Padding(padding:const EdgeInsets.fromLTRB(16,10,16,0),child:Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(AppRemoteConfig.text('branding','short_name','Ksp Mitra Sejahtera'),style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:navy)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Colors.black54))])),IconButton(onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_none,color:red,size:29))])),
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:ClipRRect(borderRadius:BorderRadius.circular(23),child:SizedBox(height:190,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
         Image.network('https://barat.jakarta.go.id/storage/images/berita/50d158d49afac66302d8ba382c7eeb5d.jpg',fit:BoxFit.cover,errorBuilder:(c,e,st)=>Container(color:const Color(0xFF26365A))),
         const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.centerLeft,end:Alignment.centerRight,colors:[Color(0xE6102747),Color(0x99102747),Colors.transparent]))),
-        Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(padding:const EdgeInsets.symmetric(horizontal:13,vertical:8),decoration:BoxDecoration(color:gold,borderRadius:BorderRadius.circular(25)),child:const Text('LAYANAN ANGGOTA',style:TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF432B14)))),const Spacer(),const Text('Bersama membangun kesejahteraan anggota.',style:TextStyle(fontSize:21,height:1.12,fontWeight:FontWeight.w900,color:Colors.white)),const SizedBox(height:7),const Text('Gotong royong, simpanan, dan layanan koperasi dalam satu aplikasi.',style:TextStyle(fontSize:12,color:Colors.white))]))
+        Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(padding:const EdgeInsets.symmetric(horizontal:13,vertical:8),decoration:BoxDecoration(color:gold,borderRadius:BorderRadius.circular(25)),child:Text(AppRemoteConfig.text('home','service_badge','LAYANAN ANGGOTA'),style:const TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF432B14)))),const Spacer(),Text(AppRemoteConfig.text('home','hero_title','Bersama membangun kesejahteraan anggota.'),style:const TextStyle(fontSize:21,height:1.12,fontWeight:FontWeight.w900,color:Colors.white)),const SizedBox(height:7),Text(AppRemoteConfig.text('home','hero_subtitle','Gotong royong, simpanan, dan layanan koperasi dalam satu aplikasi.'),style:const TextStyle(fontSize:12,color:Colors.white))]))
       ])))),
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,18,16,28),children:[
         const Padding(padding:EdgeInsets.only(bottom:12),child:Text('PRODUK',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7,color:Color(0xFF172B50)))),
@@ -2248,9 +2308,9 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
           quick(Icons.badge_outlined,'Kartu Anggota',const Color(0xFF6B55A3),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
         ]),
         const SizedBox(height:22),
-        Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
+        Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(AppRemoteConfig.text('home','featured_title','PENAWARAN UNGGULAN'),style:const TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
         Card(color:const Color(0xFFFFF1E7),child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),leading:const Icon(Icons.fact_check_outlined,color:Color(0xFFB36A00),size:35),title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:navy)),subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur'),trailing:const Icon(Icons.arrow_forward,color:red))),
-        const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),
+        const SizedBox(height:18),Text(AppRemoteConfig.text('home','other_services_title','LAYANAN LAINNYA'),style:const TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),
         item(Icons.savings_outlined,'Deposito','Informasi produk deposito',()=>_showUnavailableService('Deposito','Produk deposito belum tersedia.')),
         item(Icons.phone_android_outlined,'Pulsa dan Paket Data','',()=>_showUnavailableService('Pulsa dan Paket Data','Layanan belum tersedia.')),
         item(Icons.electrical_services_outlined,'Listrik/PLN','',()=>_showUnavailableService('Listrik/PLN','Layanan belum tersedia.')),
@@ -2287,7 +2347,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       return Card(child:ListTile(leading:const Icon(Icons.info_outline),title:Text(status=='rejected'?'Data perlu diperbaiki':'Mulai pengajuan Anda'),subtitle:Text(status=='rejected'?(row?['admin_note']??'Silakan periksa kembali data Anda.').toString():'Isi pengajuan data diri agar dapat memilih produk.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))));
     }),
   ]);
-  Widget _homeTile(IconData icon,String title,String subtitle,VoidCallback action)=>Card(clipBehavior:Clip.antiAlias,elevation:2,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:action,child:Container(decoration:const BoxDecoration(color:Colors.white),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Container(width:44,height:44,decoration:BoxDecoration(color:const Color(0xFF145DA0),borderRadius:BorderRadius.circular(13)),child:Icon(icon,size:25,color:Colors.white)),const SizedBox(height:10),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF12345A))),Text(subtitle,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
+  Widget _homeTile(IconData icon,String title,String subtitle,VoidCallback action)=>Card(clipBehavior:Clip.antiAlias,elevation:2,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular((AppRemoteConfig.section('theme')['menu_card_radius'] as num?)?.toDouble() ?? 18)),child:InkWell(borderRadius:BorderRadius.circular((AppRemoteConfig.section('theme')['menu_card_radius'] as num?)?.toDouble() ?? 18),onTap:action,child:Container(decoration:BoxDecoration(color:AppRemoteConfig.color('menu_card_background', Colors.white)),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Container(width:44,height:44,decoration:BoxDecoration(color:const Color(0xFF145DA0),borderRadius:BorderRadius.circular(13)),child:Icon(icon,size:25,color:Colors.white)),const SizedBox(height:10),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF12345A))),Text(subtitle,style:const TextStyle(fontSize:11,color:Colors.black54))]))));
   Future<void> cancelApprovedApplication(Map<String,dynamic> row) async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Batalkan pengajuan?'),content:const Text('Pengajuan akan ditandai dibatalkan oleh pelanggan. Setelah dibatalkan, Anda dapat memilih produk dan mengajukan kembali.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ya, batalkan'))]));
     if(yes!=true)return;
