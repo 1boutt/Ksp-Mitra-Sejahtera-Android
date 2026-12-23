@@ -2208,7 +2208,7 @@ class PartnerMerchantBanner extends StatelessWidget {
         Container(
           width:double.infinity,
           padding:const EdgeInsets.fromLTRB(12,11,12,12),
-          decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF1B3B61),Color(0xFF102A4C)]),borderRadius:BorderRadius.all(Radius.circular(17))),
+          decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF17385F),Color(0xFFEAF1F8)]),borderRadius:BorderRadius.all(Radius.circular(17))),
           child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             const Text('MITRA KAMI !!',style:TextStyle(color:Color(0xFF073B70),fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7)),
             const SizedBox(height:10),
@@ -2328,7 +2328,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
   Widget _home(){
     const navy=Color(0xFF172B50),red=Color(0xFFD7192D),gold=Color(0xFFFFB51B);
-    Widget quick(IconData icon,String label,Color color,VoidCallback action)=>SizedBox(width:76,child:InkWell(onTap:action,borderRadius:BorderRadius.circular(12),child:Column(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,color:color,size:32),const SizedBox(height:3),Text(label,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10.5,height:1.05,fontWeight:FontWeight.w700,color:Colors.white))])));
+    Widget quick(IconData icon,String label,Color color,VoidCallback action)=>SizedBox(width:76,child:InkWell(onTap:action,borderRadius:BorderRadius.circular(12),child:Column(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,color:color,size:32),const SizedBox(height:3),Text(label,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10.5,height:1.05,fontWeight:FontWeight.w800,color:Color(0xFF102A4C)))])));
     return KspActivityBackdrop(scene:'home',child:Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(16,10,16,0),child:Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Colors.white)),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Colors.white70))])),IconButton(onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_none,color:red,size:29))])),
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:ClipRRect(borderRadius:BorderRadius.circular(23),child:SizedBox(height:190,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
@@ -2339,7 +2339,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,18,16,28),children:[
         const Padding(padding:EdgeInsets.only(bottom:12),child:Text('PRODUK',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7,color:Colors.white))),
         Container(
-          decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF17385F),Color(0xFF102A4C),Color(0xFF0B203B)]),borderRadius:BorderRadius.all(Radius.circular(16))),
+          decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF102A4C),Color(0xFFEDF3FA)]),borderRadius:BorderRadius.all(Radius.circular(16))),
           padding:const EdgeInsets.all(10),
           child:GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,mainAxisSpacing:8,crossAxisSpacing:4,childAspectRatio:1.05,children:[
             quick(Icons.savings_outlined,'Simpanan',const Color(0xFF23845B),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
@@ -2358,17 +2358,17 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         Card(clipBehavior:Clip.antiAlias,child:InkWell(
           onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),
           child:Container(
-            decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.centerLeft,end:Alignment.centerRight,colors:[Color(0xFF07182E),navy,Color(0xFF315D8C)])),
+            decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.centerLeft,end:Alignment.centerRight,colors:[Color(0xFF102A4C),Color(0xFFEDF3FA)])),
             padding:const EdgeInsets.all(7),
             child:Row(children:[
               Container(width:54,height:62,alignment:Alignment.center,decoration:BoxDecoration(color:navy.withOpacity(.28),borderRadius:BorderRadius.circular(12)),child:const Icon(Icons.fact_check_outlined,color:Colors.white,size:30)),
               const SizedBox(width:8),
               Expanded(child:Container(
-                decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF1B3B61),Color(0xFF102A4C)]),borderRadius:BorderRadius.all(Radius.circular(12))),
+                decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF17385F),Color(0xFFEAF1F8)]),borderRadius:BorderRadius.all(Radius.circular(12))),
                 child:ListTile(
-                  title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:Colors.white)),
-                  subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur',style:TextStyle(color:Colors.white70)),
-                  trailing:const Icon(Icons.arrow_forward,color:Colors.white),
+                  title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF102A4C))),
+                  subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur',style:TextStyle(color:Color(0xFF29435F))),
+                  trailing:const Icon(Icons.arrow_forward,color:Color(0xFF102A4C)),
                 ),
               )),
             ]),
@@ -2377,7 +2377,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Colors.white)),
         const SizedBox(height:10),
         Container(
-          decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF17385F),Color(0xFF102A4C),Color(0xFF0B203B)]),borderRadius:BorderRadius.all(Radius.circular(16))),
+          decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF102A4C),Color(0xFFEDF3FA)]),borderRadius:BorderRadius.all(Radius.circular(16))),
           padding:const EdgeInsets.all(10),
           child:GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,mainAxisSpacing:8,crossAxisSpacing:4,childAspectRatio:1.05,children:[
             quick(Icons.water_drop_outlined,'PDAM',const Color(0xFF1687C9),()=>_showUnavailableService('PDAM','Layanan pembayaran PDAM belum tersedia.')),
@@ -2419,7 +2419,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       return Card(child:ListTile(leading:const Icon(Icons.info_outline),title:Text(status=='rejected'?'Data perlu diperbaiki':'Mulai pengajuan Anda'),subtitle:Text(status=='rejected'?(row?['admin_note']??'Silakan periksa kembali data Anda.').toString():'Isi pengajuan data diri agar dapat memilih produk.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification()))));
     }),
   ]);
-  Widget _homeTile(IconData icon,String title,String subtitle,VoidCallback action)=>Card(clipBehavior:Clip.antiAlias,elevation:2,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:action,child:Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF17385F),Color(0xFF102A4C)])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Container(width:44,height:44,decoration:BoxDecoration(color:const Color(0xFF145DA0),borderRadius:BorderRadius.circular(13)),child:Icon(icon,size:25,color:Colors.white)),const SizedBox(height:10),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white)),Text(subtitle,style:const TextStyle(fontSize:11,color:Colors.white70))]))));
+  Widget _homeTile(IconData icon,String title,String subtitle,VoidCallback action)=>Card(clipBehavior:Clip.antiAlias,elevation:2,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:action,child:Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF102A4C),Color(0xFFEDF3FA)])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Container(width:44,height:44,decoration:BoxDecoration(color:const Color(0xFF145DA0),borderRadius:BorderRadius.circular(13)),child:Icon(icon,size:25,color:Colors.white)),const SizedBox(height:10),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF102A4C))),Text(subtitle,style:const TextStyle(fontSize:11,color:Color(0xFF29435F)))]))));
   Future<void> cancelApprovedApplication(Map<String,dynamic> row) async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Batalkan pengajuan?'),content:const Text('Pengajuan akan ditandai dibatalkan oleh pelanggan. Setelah dibatalkan, Anda dapat memilih produk dan mengajukan kembali.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Ya, batalkan'))]));
     if(yes!=true)return;
@@ -4220,7 +4220,7 @@ class _CustomerPaymentMethodsState extends State<CustomerPaymentMethods> {
     Expanded(child:PageView.builder(controller:controller,itemCount:slides.length,onPageChanged:(v)=>setState(()=>page=v),itemBuilder:(context,index){
       final item=slides[index];
       return Padding(padding:const EdgeInsets.fromLTRB(14,8,14,16),child:Card(clipBehavior:Clip.antiAlias,elevation:2,child:Column(children:[
-        Container(width:double.infinity,padding:const EdgeInsets.all(15),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF17385F),Color(0xFF102A4C)])),child:Text(item['title']!,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.bold))),
+        Container(width:double.infinity,padding:const EdgeInsets.all(15),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF102A4C),Color(0xFFEDF3FA)])),child:Text(item['title']!,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.bold))),
         Expanded(child:Padding(padding:const EdgeInsets.all(12),child:Center(child:item['url']!.isEmpty?_paymentIllustration(index):Image.network(item['url']!,fit:BoxFit.contain,width:double.infinity,loadingBuilder:(c,w,p)=>p==null?w:const Center(child:CircularProgressIndicator()),errorBuilder:(c,e,st)=>_paymentIllustration(index))))),
         Padding(padding:const EdgeInsets.fromLTRB(16,4,16,16),child:Text(item['detail']!,textAlign:TextAlign.center,style:const TextStyle(fontSize:13,color:Colors.white))),
       ])));
@@ -4413,7 +4413,7 @@ class _LiveChatPageState extends State<LiveChatPage> {
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:Text(widget.isAdmin?'Chat • '+(widget.customerName??'Pelanggan'):'Live Chat Admin Ksp Mitra Sejahtera')),
     body:loading?const Center(child:CircularProgressIndicator()):failure!=null?Center(child:Text(failure!)):Column(children:[
-      Container(width:double.infinity,padding:const EdgeInsets.all(10),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF17385F),Color(0xFF102A4C)])),child:Text(widget.isAdmin?'Percakapan langsung dengan pelanggan.':'Anda sedang terhubung langsung dengan Admin Ksp Mitra Sejahtera.',textAlign:TextAlign.center,style:const TextStyle(color:Colors.white))),
+      Container(width:double.infinity,padding:const EdgeInsets.all(10),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF102A4C),Color(0xFFEDF3FA)])),child:Text(widget.isAdmin?'Percakapan langsung dengan pelanggan.':'Anda sedang terhubung langsung dengan Admin Ksp Mitra Sejahtera.',textAlign:TextAlign.center,style:const TextStyle(color:Colors.white))),
       Expanded(child:messages.isEmpty?const Center(child:Text('Belum ada pesan. Mulai percakapan di bawah.')):ListView.builder(controller:scroll,padding:const EdgeInsets.all(12),itemCount:messages.length,itemBuilder:(context,index){
         final row=messages[index];
         final mine=row['sender_id'].toString()==uid;
@@ -5176,14 +5176,14 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     ),
   );
   Widget _adminDashboard()=>ListView(padding:const EdgeInsets.all(16),children:[
-    Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF17385F),Color(0xFF102A4C)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Row(children:[
+    Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF102A4C),Color(0xFFEDF3FA)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Row(children:[
       const KspMitraSejahteraLogo(size:66),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('Ksp Mitra Sejahtera',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Colors.white,height:1.15)),
-        SizedBox(height:2),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:Colors.white)),
-        SizedBox(height:5),Text('Dashboard Admin',style:TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:Colors.white)),
-        Text('Ringkasan pembayaran dan pengelolaan',style:TextStyle(fontSize:11,color:Colors.white70)),
+        Text('Ksp Mitra Sejahtera',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF102A4C),height:1.15)),
+        SizedBox(height:2),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:Color(0xFF29435F))),
+        SizedBox(height:5),Text('Dashboard Admin',style:TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:Color(0xFF102A4C))),
+        Text('Ringkasan pembayaran dan pengelolaan',style:TextStyle(fontSize:11,color:Color(0xFF29435F))),
         SizedBox(height:5),
-        Text(DateFormat('dd/MM/yyyy • HH:mm:ss').format(dashboardNow),style:TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:Colors.white)),
+        Text(DateFormat('dd/MM/yyyy • HH:mm:ss').format(dashboardNow),style:TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:Color(0xFF102A4C))),
       ])),
     ]))),
 
@@ -5218,7 +5218,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     ]),
     const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),subtitle:const Text('Perbarui saldo dan informasi dashboard'),onTap:refresh)),
   ]);
-  Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF17385F),Color(0xFF102A4C)])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.white70))]))));
+  Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF102A4C),Color(0xFFEDF3FA)])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white)),Text(detail,style:const TextStyle(fontSize:11,color:Colors.white70))]))));
   @override
   Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop)unawaited(_handleAdminBack());},child:Scaffold(
     appBar:AppBar(title:Text(tab==8?'Ksp Mitra Sejahtera':tab==4?'Live Chat - Ksp Mitra Sejahtera':tab==10?'Company Profile - Ksp Mitra Sejahtera':tab==11?'Settlement - Ksp Mitra Sejahtera':tab==12?'Pembelian Tunai - Ksp Mitra Sejahtera':tab==13?'Pembatalan & Refund - Ksp Mitra Sejahtera':tab==14?'Saldo & Pinjaman - Ksp Mitra Sejahtera':tab==2?'Ksp Mitra Sejahtera - Metode Pembayaran':tab==3?'Ksp Mitra Sejahtera - Konfirmasi Uang Muka':tab==9?'Ksp Mitra Sejahtera - Kode Referral':showArchivedApplications?'Ksp Mitra Sejahtera - Arsip':'Ksp Mitra Sejahtera - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
@@ -5606,7 +5606,7 @@ class CompanyProfilePage extends StatelessWidget {
           const SizedBox(height: 5),
           const Text('Company Profile', style: TextStyle(color: Colors.white70, fontSize: 13)),
           const SizedBox(height: 20),
-          Container(width: double.infinity, decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF17385F),Color(0xFF102A4C)])),
+          Container(width: double.infinity, decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF102A4C),Color(0xFFEDF3FA)])),
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
             child: Column(children: [
               ClipRRect(borderRadius: BorderRadius.circular(18),
