@@ -382,7 +382,8 @@ Future<void> showMemberEligibilityNotice(BuildContext context,{required String s
   if(verified&&qualifying)return;
   if(!context.mounted)return;
   final detail=service=='Pinjaman'?'pengajuan pinjaman':'pengajuan kredit HP';
-  final message=!verified&&!qualifying?'Untuk mengakses $detail, lengkapi verifikasi data anggota dan lakukan transaksi pembelian, top up saldo, atau penarikan saldo minimal Rp300.000.':!verified?'Untuk mengakses $detail, lengkapi verifikasi data anggota hingga disetujui terlebih dahulu.':'Untuk mengakses $detail, lakukan transaksi pembelian, top up saldo, atau penarikan saldo minimal Rp300.000.';
+  const requirement='Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 350000. Hanya transaksi yang berhasil yang memenuhi syarat.';
+  final message=!verified&&!qualifying?'Untuk mengakses $detail, lengkapi verifikasi data anggota. $requirement':!verified?'Untuk mengakses $detail, lengkapi verifikasi data anggota hingga disetujui terlebih dahulu.':'Untuk mengakses $detail, $requirement';
   await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Informasi Persyaratan Anggota'),content:Text(message),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('OK'))]));
 }
 
@@ -4105,7 +4106,7 @@ class _ApplyPageState extends State<ApplyPage>{
     if(!await requireApprovedMember(context,action:'mengajukan cicilan'))return;
     if(!await _memberHasQualifyingTransaction(supabase.auth.currentUser!.id)){
       if(mounted)await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-        content:const Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data dan telah melakukan transaksi pembelian, Topup saldo atau penarikan saldo minimal sebesar Rp. 300.000.'),
+        content:const Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data. Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 350000. Hanya transaksi yang berhasil yang memenuhi syarat.'),
         actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Ok'))],
       ));
       return;
@@ -5928,20 +5929,37 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
   Future<void> _request(String type) async{
     if(!await requireApprovedMember(context,action:'melakukan transaksi simpanan'))return;
     if(type=='withdrawal'){
-      final firstTopups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions')
-        .select('paid_at,created_at').eq('customer_id',uid).eq('status','paid').order('created_at',ascending:true).limit(1));
-      if(firstTopups.isNotEmpty){
-        final first=firstTopups.first;
-        final firstDate=DateTime.tryParse((first['paid_at']??first['created_at']).toString())?.toLocal();
-        if(firstDate!=null){
-          final availableDate=DateTime(firstDate.year,firstDate.month,firstDate.day).add(const Duration(days:7));
-          if(DateTime.now().isBefore(availableDate)){
-            final dateText=DateFormat('dd/MM/yyyy').format(availableDate);
-            await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-              content:Text('Mohon Maaf, Penarikan saldo simpanan Dapat di lakukan setelah Tgl $dateText '),
-              actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Ok'))],
-            ));
-            return;
+      const cutoffFallback='2026-12-23T09:31:56.923157Z';
+      var cutoffText=cutoffFallback;
+      var waitDays=7;
+      try{
+        final policy=await supabase.from('app_remote_config').select('config_value').eq('config_key','withdrawal_policy').eq('is_active',true).maybeSingle();
+        final value=policy?['config_value'];
+        if(value is Map){
+          cutoffText=(value['existing_accounts_cutoff']??cutoffFallback).toString();
+          final configuredDays=value['new_account_wait_days'];
+          if(configuredDays is num)waitDays=configuredDays.toInt();
+        }
+      }catch(error){debugPrint('Withdrawal policy config could not be loaded; using the saved fallback: $error');}
+      final registeredAt=DateTime.tryParse(supabase.auth.currentUser?.createdAt??'');
+      final cutoff=DateTime.tryParse(cutoffText);
+      final isExistingAccount=registeredAt!=null&&cutoff!=null&&!registeredAt.isAfter(cutoff);
+      if(!isExistingAccount){
+        final firstTopups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions')
+          .select('paid_at,created_at').eq('customer_id',uid).eq('status','paid').order('created_at',ascending:true).limit(1));
+        if(firstTopups.isNotEmpty){
+          final first=firstTopups.first;
+          final firstDate=DateTime.tryParse((first['paid_at']??first['created_at']).toString())?.toLocal();
+          if(firstDate!=null){
+            final availableDate=DateTime(firstDate.year,firstDate.month,firstDate.day).add(Duration(days:waitDays));
+            if(DateTime.now().isBefore(availableDate)){
+              final dateText=DateFormat('dd/MM/yyyy').format(availableDate);
+              await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+                content:Text('Mohon Maaf, Penarikan saldo simpanan Dapat di lakukan setelah Tgl $dateText '),
+                actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Ok'))],
+              ));
+              return;
+            }
           }
         }
       }
@@ -6141,14 +6159,16 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
 
 Future<bool> _memberHasQualifyingTransaction(String customerId) async {
   final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('amount').eq('customer_id',customerId).eq('status','paid'));
-  if(topups.any((r)=>(r['amount'] as num? ?? 0)>=300000))return true;
+  if(topups.any((r)=>(r['amount'] as num? ?? 0)>=350000))return true;
   final walletRequests=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select('amount,request_type,status').eq('customer_id',customerId).eq('status','approved'));
-  if(walletRequests.any((r)=>(r['amount'] as num? ?? 0)>=300000&&(r['request_type']=='topup'||r['request_type']=='withdrawal')))return true;
+  if(walletRequests.any((r)=>(r['amount'] as num? ?? 0)>=350000&&(r['request_type']=='topup'||r['request_type']=='withdrawal')))return true;
   final purchases=List<Map<String,dynamic>>.from(await supabase.from('cash_purchase_orders').select('unit_price,down_payment_amount,purchase_type').eq('customer_id',customerId).eq('payment_status','paid'));
   if(purchases.any((r){
     final amount=r['purchase_type']=='credit'?(r['down_payment_amount'] as num? ?? 0):(r['unit_price'] as num? ?? 0);
-    return amount>=300000;
+    return amount>=350000;
   }))return true;
+  final installmentPayments=List<Map<String,dynamic>>.from(await supabase.from('payments').select('amount').eq('customer_id',customerId).eq('status','verified'));
+  if(installmentPayments.any((r)=>(r['amount'] as num? ?? 0)>=350000))return true;
   return false;
 }
 
@@ -6179,7 +6199,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
     if(!await requireApprovedMember(context,action:'mengajukan pinjaman'))return;
     if(!await _memberHasQualifyingTransaction(uid)){
       if(mounted)await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-        content:const Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data dan telah melakukan transaksi pembelian, Topup saldo atau penarikan saldo minimal sebesar Rp. 300.000.'),
+        content:const Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data. Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 350000. Hanya transaksi yang berhasil yang memenuhi syarat.'),
         actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Ok'))],
       ));
       return;
@@ -6336,7 +6356,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
           if(elig.connectionState==ConnectionState.done&&elig.hasError)
             const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Status transaksi simpanan belum dapat diperiksa. Tarik layar untuk mencoba lagi.'))),
           if(elig.connectionState==ConnectionState.done&&!eligible&&!elig.hasError)
-            const Card(color:Color(0xFFFFF4D8),child:Padding(padding:EdgeInsets.all(14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.info_outline,color:Color(0xFF9A6500)),SizedBox(width:10),Expanded(child:Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data dan telah melakukan transaksi pembelian, Topup saldo atau penarikan saldo minimal sebesar Rp. 300.000.',style:TextStyle(fontWeight:FontWeight.w600,color:Color(0xFF684500))))]))),
+            const Card(color:Color(0xFFFFF4D8),child:Padding(padding:EdgeInsets.all(14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.info_outline,color:Color(0xFF9A6500)),SizedBox(width:10),Expanded(child:Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data. Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 350000. Hanya transaksi yang berhasil yang memenuhi syarat.',style:TextStyle(fontWeight:FontWeight.w600,color:Color(0xFF684500))))]))),
           FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(ctx,apps){
             final rows=apps.data??[],latest=rows.isEmpty?null:rows.first;
             final approved=latest?['status']=='approved';
