@@ -2320,11 +2320,11 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   Widget _activityHub()=>KspActivityBackdrop(scene:'activity',child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Aktivitas',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Color(0xFF172B50))),
     const SizedBox(height:12),
-    _homeTile(Icons.payments_outlined,'Pinjaman','Ajukan dan pantau layanan pinjaman',_openLoanMenu),
-    _homeTile(Icons.savings_outlined,'Simpanan','Lihat saldo dan riwayat simpanan',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
-    _homeTile(Icons.badge_outlined,'Kartu Anggota','Lihat kartu keanggotaan koperasi',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
-    _homeTile(Icons.receipt_long_outlined,'Riwayat Pembayaran','Tagihan dan kuitansi',()=>_goTab(7)),
-    _homeTile(Icons.notifications_outlined,'Notifikasi','Informasi koperasi',()=>_goTab(8)),
+    _homeTile(Icons.payments_outlined,AppRemoteConfig.menuText('pinjaman','label','Pinjaman'),AppRemoteConfig.menuText('pinjaman','subtitle','Ajukan dan pantau layanan pinjaman'),_openLoanMenu),
+    _homeTile(Icons.savings_outlined,AppRemoteConfig.menuText('simpanan','label','Simpanan'),AppRemoteConfig.menuText('simpanan','subtitle','Lihat saldo dan riwayat simpanan'),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
+    _homeTile(Icons.badge_outlined,AppRemoteConfig.menuText('member_card','label','Kartu Anggota'),AppRemoteConfig.menuText('member_card','subtitle','Lihat kartu keanggotaan koperasi'),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
+    _homeTile(Icons.receipt_long_outlined,AppRemoteConfig.menuText('payments','label','Riwayat Pembayaran'),AppRemoteConfig.menuText('payments','subtitle','Tagihan dan kuitansi'),()=>_goTab(7)),
+    _homeTile(Icons.notifications_outlined,AppRemoteConfig.menuText('notifications','label','Notifikasi'),AppRemoteConfig.menuText('notifications','subtitle','Informasi koperasi'),()=>_goTab(8)),
   ]));
   Widget _applicationHub()=>ListView(padding:const EdgeInsets.all(16),children:[
     const ApplicationPromoBanner(),
@@ -2847,7 +2847,13 @@ class CashPurchaseAddressPage extends StatefulWidget {
 class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
   final name=TextEditingController(),phone=TextEditingController(),street=TextEditingController(),rtRw=TextEditingController(),kelurahan=TextEditingController(),kecamatan=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
   String shipping='JNE (Reguler)';bool insurance=false,busy=false;String? error;
-  static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
+  static List<String> get shippingMethods {
+    final configured = AppRemoteConfig.section('application')['shipping_methods'];
+    if (configured is List && configured.whereType<String>().isNotEmpty) {
+      return configured.whereType<String>().toList(growable: false);
+    }
+    return const ['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
+  }
   @override void initState(){super.initState();_loadProfile();}
   Future<void> _loadProfile()async{try{final p=await supabase.from('profiles').select('full_name,phone,shipping_address').eq('id',supabase.auth.currentUser!.id).single();name.text=(p['full_name']??'').toString();phone.text=(p['phone']??'').toString();street.text=(p['shipping_address']??'').toString();}catch(_){}}
   Future<void> _submit()async{
