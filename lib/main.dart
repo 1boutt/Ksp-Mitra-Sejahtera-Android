@@ -5171,6 +5171,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       ))),
     ));
     if(ok==true){
+      final uploadedPaths=<String>[];
       try{
         String? imagePath=existing?['image_path']?.toString();
         var galleryPaths=List<String>.from(existingGallery);
@@ -5182,6 +5183,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
             final path='${supabase.auth.currentUser!.id}/${DateTime.now().millisecondsSinceEpoch}_$i.$ext';
             await supabase.storage.from('product-images').upload(path,File(file.path),fileOptions:FileOptions(contentType:ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg'));
             galleryPaths.add(path);
+            uploadedPaths.add(path);
           }
           imagePath=galleryPaths.first;
         }
@@ -5194,7 +5196,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         if(existing==null){await supabase.from('products').insert(data);}else{await supabase.from('products').update(data).eq('id',existing['id']);}
         if(mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(existing==null?'Produk berhasil ditambahkan.':'Produk berhasil diperbarui.')));setState(()=>products=loadProducts());}
       }catch(e){
-        if(galleryPaths.isNotEmpty&&photos.isNotEmpty){try{await supabase.storage.from('product-images').remove(galleryPaths);}catch(_){}}
+        if(uploadedPaths.isNotEmpty){try{await supabase.storage.from('product-images').remove(uploadedPaths);}catch(_){}}
         if(mounted){
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Gagal menyimpan produk. ${e is FormatException?'Format angka tidak valid.':'Periksa data dan koneksi. Form tetap tersimpan, silakan coba lagi.'}')));
           final retry=<String,dynamic>{'brand':brand.text,'model':model.text,'cash_price':price.text,'compare_at_price':comparePrice.text,'__dp_percent':dp.text,'down_payment':sourceDp,'stock':stock.text,'description':description.text,'sku':sku.text,'category':category.text,'specifications':oldSpecs};
@@ -5213,7 +5215,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       textAlign:TextAlign.start,
       keyboardType: const {
         'Harga Jual','Harga Sebelum Diskon (opsional)','Stok Produk',
-        'Uang Muka Standar','Berat Produk (gram)',
+        'Uang Muka Standar','Uang Muka (%)','Berat Produk (gram)',
         'Panjang (cm)','Lebar (cm)','Tinggi (cm)'
       }.contains(label) ? const TextInputType.numberWithOptions(decimal:true) : TextInputType.text,
       textCapitalization: TextCapitalization.sentences,
