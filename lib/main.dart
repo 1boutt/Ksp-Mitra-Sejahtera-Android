@@ -3093,7 +3093,7 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
   bool _paid(Map<String,dynamic> r){final subs=List<Map<String,dynamic>>.from(r['down_payment_submissions']??[]),doku=List<Map<String,dynamic>>.from(r['doku_payment_transactions']??[]);return subs.any((x)=>x['status']=='verified')||doku.any((x)=>x['status']=='paid');}
   int _category(Map<String,dynamic> r){if(r['status']!='approved')return -1;if(!_paid(r))return 0;return ['Di kirim','Sedang Transit','Kurir Di tugaskan','Telah sampai tujuan'].contains(r['shipping_status'])?2:1;}
   Widget _orderCard(Map<String,dynamic> r){
-    final p=Map<String,dynamic>.from(r['products']??{});final name='${p['brand']??''} ${p['model']??''}'.trim();final paid=_paid(r);final shipping=(r['shipping_status']??'Di proses').toString();final status=!paid?'Belum bayar':['Di kirim','Sedang Transit','Kurir Di tugaskan','Telah sampai tujuan'].contains(shipping)?'Dikirim':'Di kemas';
+    final p=Map<String,dynamic>.from(r['products']??{});final name='${p['brand']??''} ${p['model']??''}'.trim();final paid=_paid(r);final shipping=(r['shipping_status']??'Menunggu Konfirmasi').toString();final status=!paid?'Belum bayar':['Di kirim','Sedang Transit','Kurir Di tugaskan','Telah sampai tujuan'].contains(shipping)?'Dikirim':'Di kemas';
     return Card(margin:const EdgeInsets.only(bottom:10),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(name.isEmpty?'Produk Ksp Mitra Sejahtera':name,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('No. Pesanan: ${r['order_number']??'-'}',style:const TextStyle(color:Color(0xFF102A4C),fontWeight:FontWeight.w700)),
       const SizedBox(height:8),Row(children:[Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:!paid?Colors.orange.shade50:status=='Dikirim'?Colors.green.shade50:Colors.blue.shade50,borderRadius:BorderRadius.circular(20)),child:Text(status,style:TextStyle(fontWeight:FontWeight.bold,color:!paid?Colors.orange.shade800:status=='Dikirim'?Colors.green.shade800:Colors.blue.shade800))),const Spacer(),Text(money(r['proposed_down_payment']),style:const TextStyle(fontWeight:FontWeight.bold))]),
@@ -3117,12 +3117,9 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
   }
   Future<void> _showShippingTimeline(Map<String,dynamic> order) async {
     final events=List<Map<String,dynamic>>.from(order['shipping_events']??[]);
-    if(!events.any((e)=>e['status']=='Di proses')&&(order['created_at']??'').toString().isNotEmpty){
-      events.add({'status':'Di proses','occurred_at':order['created_at']});
-    }
     DateTime eventTime(Map<String,dynamic> e)=>DateTime.tryParse((e['occurred_at']??'').toString())?.toLocal()??DateTime.fromMillisecondsSinceEpoch(0);
     events.sort((a,b)=>eventTime(a).compareTo(eventTime(b)));
-    final current=(order['shipping_status']??'Di proses').toString();
+    final current=(order['shipping_status']??'Menunggu Konfirmasi').toString();
     final resi=(order['tracking_number']??order['tracking_no']??order['resi_number']??'').toString().trim();
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:Colors.transparent,builder:(ctx)=>SafeArea(child:Container(
       margin:const EdgeInsets.only(top:35),decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFF17385F),Color(0xFF102A4C),Color(0xFF07182E)]),borderRadius:BorderRadius.vertical(top:Radius.circular(22))),
@@ -3267,7 +3264,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
               child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text('Kurir: ${order['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontWeight:FontWeight.w700,color:Color(0xFF102A4C))),
                 const SizedBox(height:5),
-                Text('Status terbaru: ${order['shipping_status']??'Di proses'}',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Color(0xFF102A4C))),
+                Text('Status terbaru: ${order['shipping_status']??'Menunggu Konfirmasi'}',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Color(0xFF102A4C))),
                 if((order['tracking_number']??order['tracking_no']??order['resi_number']??'').toString().trim().isNotEmpty)
                   Padding(padding:const EdgeInsets.only(top:4),child:Text('Nomor resi: ${order['tracking_number']??order['tracking_no']??order['resi_number']}',style:const TextStyle(fontSize:12))),
               ]),
@@ -3633,7 +3630,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
                 Text('Uang muka: ${money(r['proposed_down_payment'])}'),
                 Text('Tenor: ${r['tenor_months']} bulan'),
                 Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'}'),
-                Text('Status pengiriman: ${r['shipping_status']??'Di proses'}'),
+                Text('Status pengiriman: ${r['shipping_status']??'Menunggu Konfirmasi'}'),
                 const Divider(),
                 const Text('Alamat pengiriman',style:TextStyle(fontWeight:FontWeight.bold)),
                 Text('${r['shipping_street']??'-'} No. ${r['shipping_house_number']??'-'}, RT/RW ${r['shipping_rt_rw']??'-'}'),
@@ -3667,7 +3664,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
                     Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                       Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(color:Color(0xFF102A4C),fontWeight:FontWeight.w700,fontSize:13)),
                       const SizedBox(height:3),
-                      Text('Pengiriman: ${r['shipping_status']??'Di proses'}',style:const TextStyle(color:Color(0xFF102A4C),fontWeight:FontWeight.w800,fontSize:13)),
+                      Text('Pengiriman: ${r['shipping_status']??'Menunggu Konfirmasi'}',style:const TextStyle(color:Color(0xFF102A4C),fontWeight:FontWeight.w800,fontSize:13)),
                       const SizedBox(height:3),
                       const Text('Ketuk untuk melihat rincian dan alur pengiriman',style:TextStyle(color:Color(0xFF52677D),fontSize:10)),
                     ])),
@@ -4744,7 +4741,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
           Text('No. Pesanan: ${row['order_number']??'-'}',style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white)),
           Text('Status saat ini: ${statusLabel(row['status'],row['cancellation_source'])}',style:const TextStyle(fontWeight:FontWeight.bold)),
           Text('Kurir: ${row['shipping_method']??'JNE (Reguler)'}'),
-          Text('Status pengiriman: ${row['shipping_status']??'Di proses'}',style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white)),
+          Text('Status pengiriman: ${row['shipping_status']??'Menunggu Konfirmasi'}',style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white)),
           const SizedBox(height:8),
           const Text('Perbarui status pengiriman',style:TextStyle(fontWeight:FontWeight.bold)),
           Wrap(spacing:6,runSpacing:6,children:[
@@ -6136,10 +6133,8 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
               final txNumber=(r['transaction_number']??'-').toString();
               final isSuccessfulWithdrawal=!isTopup&&txStatus=='approved';
               final txMessage=isTopup
-                ? 'Transaksi : Topup saldo simpanan\nTanggal : ${DateFormat('dd/MM/yy').format(DateTime.parse(r['created_at'].toString()).toLocal())}\nStatus : ${txStatus=='paid'?'Berhasil':(txStatus=='expired'||txStatus=='failed'||txStatus=='cancelled')?'Gagal':(txStatus=='pending'||txStatus=='creating')?'Menunggu Konfirmasi':txStatus=='processing'?'Diproses':(r['status']??'Menunggu Konfirmasi').toString()}\nNo transaksi : $txNumber'
-                : (isSuccessfulWithdrawal
-                    ? 'Transaksi : Pencairan Saldo simpanan\nTanggal : ${DateFormat('dd/MM/yy').format(DateTime.parse((r['reviewed_at']??r['created_at']).toString()).toLocal())}\nStatus : Berhasil\nNo transaksi : ${(r['transaction_number']??'-').toString()}'
-                    : 'Tanggal: $txDate\nStatus: ${r['status']}\nNo transaksi: $txNumber');
+                ? 'Transaksi : Topup saldo simpanan ${money(r['amount'])}\nTanggal : ${DateFormat('dd/MM/yy').format(DateTime.parse(r['created_at'].toString()).toLocal())}\nStatus : ${txStatus=='paid'?'Berhasil':(txStatus=='expired'||txStatus=='failed'||txStatus=='cancelled')?'Gagal':(txStatus=='pending'||txStatus=='creating')?'Menunggu Konfirmasi':txStatus=='processing'?'Diproses':(r['status']??'Menunggu Konfirmasi').toString()}\nNo transaksi : $txNumber'
+                : 'Transaksi : Penarikan Saldo simpanan ${money(r['amount'])}\nTanggal : ${DateFormat('dd/MM/yy').format(DateTime.parse((isSuccessfulWithdrawal?(r['reviewed_at']??r['created_at']):r['created_at']).toString()).toLocal())}\nStatus : ${isSuccessfulWithdrawal?'Berhasil':txStatus=='pending'?'Menunggu Konfirmasi':txStatus=='rejected'?'Ditolak':(r['status']??'Menunggu Konfirmasi').toString()}\nNo transaksi : $txNumber';
               return Card(
                 margin:const EdgeInsets.only(bottom:7),
                 child:ListTile(
