@@ -6161,7 +6161,7 @@ Future<bool> _memberHasQualifyingTransaction(String customerId) async {
   final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('amount').eq('customer_id',customerId).eq('status','paid'));
   if(topups.any((r)=>(r['amount'] as num? ?? 0)>=350000))return true;
   final walletRequests=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select('amount,request_type,status').eq('customer_id',customerId).eq('status','approved'));
-  if(walletRequests.any((r)=>(r['amount'] as num? ?? 0)>=350000&&(r['request_type']=='topup'||r['request_type']=='withdrawal')))return true;
+  if(walletRequests.any((r)=>(r['amount'] as num? ?? 0)>=350000))return true;
   final purchases=List<Map<String,dynamic>>.from(await supabase.from('cash_purchase_orders').select('unit_price,down_payment_amount,purchase_type').eq('customer_id',customerId).eq('payment_status','paid'));
   if(purchases.any((r){
     final amount=r['purchase_type']=='credit'?(r['down_payment_amount'] as num? ?? 0):(r['unit_price'] as num? ?? 0);
