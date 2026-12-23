@@ -14,7 +14,7 @@ main{background:rgba(255,255,255,.36)}
 section{background-color:rgba(246,250,253,.82);backdrop-filter:blur(3px)}
 #mitra{background-image:linear-gradient(rgba(239,248,252,.84),rgba(239,248,252,.88)),url("https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=1800&q=80");background-size:cover;background-position:center}
 #cara{background-image:linear-gradient(rgba(239,248,252,.86),rgba(239,248,252,.9)),url("https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1800&q=80");background-size:cover;background-position:center}
-#produk{background:rgba(246,250,253,.88)}#produk[hidden]{display:none}
+#produk{background:rgba(246,250,253,.88)}#produk[hidden],#mitra[hidden],#cara[hidden],#unduh[hidden]{display:none!important}
 
 a{color:inherit}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}
 header{background-image:linear-gradient(110deg,rgba(3,39,68,.88),rgba(5,103,139,.74)),url("https://images.unsplash.com/photo-1556761175-4b46a572b786?auto=format&fit=crop&w=2000&q=85");background-size:cover;background-position:center 42%;color:white;padding:18px 0 64px}
@@ -93,7 +93,7 @@ footer{background-image:linear-gradient(rgba(3,24,38,.72),rgba(3,24,38,.82)),url
  <div class="section-head"><div><h2>Pilihan handphone</h2><p>Produk aktif yang tersedia pada katalog KSP Mitra Sejahtera.</p></div><div class="status" id="product-status">Memuat katalog…</div></div>
  <div class="grid" id="products"></div>
 </div></section>
-<section id="mitra"><div class="wrap">
+<section id="mitra" hidden><div class="wrap">
  <div class="section-head"><div><h2>Layanan koperasi</h2><p>Informasi layanan anggota yang dapat diakses melalui aplikasi KSP Mitra Sejahtera.</p></div></div>
  <div class="partner-grid">
   <article class="partner-tile"><span class="partner-mark">SP</span><strong>Simpanan Anggota</strong></article>
@@ -103,10 +103,10 @@ footer{background-image:linear-gradient(rgba(3,24,38,.72),rgba(3,24,38,.82)),url
  </div>
  <div class="partner-note">Jenis layanan mengikuti ketentuan dan status keanggotaan. Silakan gunakan aplikasi untuk melihat persyaratan, status, dan informasi layanan terbaru.</div>
 </div></section>
-<section id="cara"><div class="wrap"><div class="section-head"><div><h2>Bagaimana cara mengajukan?</h2><p>Informasi produk dan pengajuan tersedia melalui aplikasi KSP Mitra Sejahtera.</p></div></div>
+<section id="cara" hidden><div class="wrap"><div class="section-head"><div><h2>Bagaimana cara mengajukan?</h2><p>Informasi produk dan pengajuan tersedia melalui aplikasi KSP Mitra Sejahtera.</p></div></div>
  <div class="steps"><article class="step"><div class="num">1</div><h3>Daftar dan lengkapi data</h3><p>Buat akun, lengkapi informasi yang diminta, lalu kirim pengajuan Anda.</p></article><article class="step"><div class="num">2</div><h3>Tunggu verifikasi</h3><p>Admin akan meninjau data dan memberikan informasi status pengajuan.</p></article><article class="step"><div class="num">3</div><h3>Checkout gadget</h3><p>Jika disetujui, lanjutkan proses pembayaran uang muka melalui aplikasi.</p></article></div>
 </div></section>
-<section id="unduh"><div class="wrap"><div class="cta"><div><h2>Gunakan aplikasi KSP Mitra Sejahtera</h2><p>Unduh aplikasi KSP Mitra Sejahtera versi terbaru untuk Android.</p><div id="app-version" class="status" style="color:#c8f2ff;margin-top:8px">Memeriksa versi aplikasi…</div></div><div class="cta-actions"><div class="play-badge" aria-label="Logo Google Play"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#00D6FF" d="M5 3.8v40.4L26 24z"/><path fill="#00F076" d="M5 3.8 30.5 18.5 26 24z"/><path fill="#FFCE00" d="m30.5 18.5 11.2 6.4c1.7 1 1.7 2.2 0 3.2l-11.2 6.4L26 24z"/><path fill="#FF3A44" d="M5 44.2 30.5 29.5 26 24z"/></svg><span><small>GET IT ON</small><strong>Google Play</strong></span></div><a class="btn" id="download-link" href="#" rel="nofollow">Unduh APK</a></div></div></div></section>
+<section id="unduh" hidden><div class="wrap"><div class="cta"><div><h2>Gunakan aplikasi KSP Mitra Sejahtera</h2><p>Unduh aplikasi KSP Mitra Sejahtera versi terbaru untuk Android.</p><div id="app-version" class="status" style="color:#c8f2ff;margin-top:8px">Memeriksa versi aplikasi…</div></div><div class="cta-actions"><div class="play-badge" aria-label="Logo Google Play"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#00D6FF" d="M5 3.8v40.4L26 24z"/><path fill="#00F076" d="M5 3.8 30.5 18.5 26 24z"/><path fill="#FFCE00" d="m30.5 18.5 11.2 6.4c1.7 1 1.7 2.2 0 3.2l-11.2 6.4L26 24z"/><path fill="#FF3A44" d="M5 44.2 30.5 29.5 26 24z"/></svg><span><small>GET IT ON</small><strong>Google Play</strong></span></div><a class="btn" id="download-link" href="#" rel="nofollow">Unduh APK</a></div></div></div></section>
 </main>
 <footer><div class="wrap foot"><div class="foot-brand"><svg viewBox="0 0 108 108" role="img" aria-label="Logo KSP Mitra Sejahtera"><rect width="108" height="108" rx="24" fill="#102A4C"/><circle cx="54" cy="54" r="46" fill="none" stroke="#D9A441" stroke-width="3"/><circle cx="54" cy="36" r="8" fill="#D9A441"/><circle cx="30" cy="43.5" r="6.5" fill="#fff"/><circle cx="78" cy="43.5" r="6.5" fill="#fff"/><path d="M16 78c0-16 5-23 14-23 7 0 11 4 13 12v11H16Zm49-11c2-8 6-12 13-12 9 0 14 7 14 23H65Z" fill="#fff"/><path d="M37 78c0-17 6-26 17-26s17 9 17 26H37Z" fill="#D9A441"/><path d="m25 87 29 7 29-7" fill="none" stroke="#7ED6C2" stroke-width="4" stroke-linecap="round"/></svg><div><strong>KSP MITRA SEJAHTERA</strong><small>KOPERASI SIMPAN PINJAM</small><div>Informasi produk dan layanan anggota.</div></div></div><div>© <span id="year"></span> KSP Mitra Sejahtera. Hak cipta dilindungi.</div></div></footer>
 <script type="module">
@@ -116,8 +116,21 @@ const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',ma
 const productRoot=document.getElementById('products');
 const statusEl=document.getElementById('product-status');
 document.getElementById('year').textContent=new Date().getFullYear();
-document.querySelectorAll('a[href="#produk"]').forEach(link=>link.addEventListener('click',()=>{document.getElementById('produk').hidden=false;}));
-if(location.hash==='#produk') document.getElementById('produk').hidden=false;
+const pageSections=['produk','mitra','cara','unduh'].map(id=>document.getElementById(id));
+function showPage(id){
+ pageSections.forEach(section=>{section.hidden=section.id!==id;});
+ const target=document.getElementById(id);
+ if(target){history.replaceState(null,'','#'+id);target.scrollIntoView({behavior:'smooth',block:'start'});}
+}
+document.querySelectorAll('a[href^="#"]').forEach(link=>{
+ const id=link.getAttribute('href').slice(1);
+ if(pageSections.some(section=>section.id===id)){
+  link.addEventListener('click',event=>{event.preventDefault();showPage(id);});
+ }
+});
+if(pageSections.some(section=>section.id===location.hash.slice(1))){
+ pageSections.forEach(section=>{section.hidden=section.id!==location.hash.slice(1);});
+}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function loadProducts(){
  try{
