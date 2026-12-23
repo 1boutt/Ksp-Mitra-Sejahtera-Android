@@ -4023,8 +4023,8 @@ class _ProductCatalogVariantPickerState extends State<ProductCatalogVariantPicke
               Card(color:const Color(0xFFEAF2FC),child:Padding(
                 padding:const EdgeInsets.all(12),
                 child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                  Text('Harga varian: ${money(selectedRow!['cash_price']??selectedRow!['product_cash_price'])}',style:const TextStyle(fontWeight:FontWeight.w800)),
-                  Text('Uang muka: ${money(selectedRow!['down_payment']??selectedRow!['product_down_payment'])}',style:const TextStyle(color:Colors.white70)),
+                  Text('Harga varian: ${money(selectedRow!['cash_price']??selectedRow!['product_cash_price'])}',style:const TextStyle(fontWeight:FontWeight.w800,color:Color(0xFF102A4C))),
+                  Text('Uang muka: ${money(selectedRow!['down_payment']??selectedRow!['product_down_payment'])}',style:const TextStyle(color:Color(0xFF52677D))),
                 ]),
               )),
             ],
@@ -5150,6 +5150,8 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
     padding:const EdgeInsets.only(bottom:10),
     child:TextField(
       controller:c,
+      style:const TextStyle(color:Color(0xFF102A4C)),
+      cursorColor:const Color(0xFF145DA0),
       keyboardType: const {
         'Harga Jual','Harga Sebelum Diskon (opsional)','Stok Produk',
         'Uang Muka Standar','Berat Produk (gram)',
@@ -5158,6 +5160,9 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       textCapitalization: TextCapitalization.sentences,
       decoration:InputDecoration(
         labelText:label,
+        labelStyle:const TextStyle(color:Color(0xFF29435F)),
+        floatingLabelStyle:const TextStyle(color:Color(0xFF145DA0)),
+        hintStyle:const TextStyle(color:Color(0xFF52677D)),
         filled:true,
         fillColor:const Color(0xFFF8FAFC),
         border:OutlineInputBorder(borderRadius:BorderRadius.circular(10)),
