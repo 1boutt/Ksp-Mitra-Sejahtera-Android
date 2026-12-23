@@ -54,8 +54,13 @@ jobs:
             CURRENT="$(tr -cd '0-9' < website/version.txt)"
           fi
           CURRENT="${CURRENT:-0}"
-          if (( BUILD < CURRENT )); then
-            echo "Build Beta $BUILD lebih lama dari versi website Beta $CURRENT; deployment dilewati."
+          CURRENT_RUN=0
+          if [[ -s website/run-id.txt ]]; then
+            CURRENT_RUN="$(tr -cd '0-9' < website/run-id.txt)"
+          fi
+          CURRENT_RUN="${CURRENT_RUN:-0}"
+          if (( BUILD < CURRENT || RUN_ID <= CURRENT_RUN )); then
+            echo "Build Beta $BUILD / run $RUN_ID bukan build yang lebih baru daripada Beta $CURRENT / run $CURRENT_RUN; deployment dilewati."
             echo "deploy=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
