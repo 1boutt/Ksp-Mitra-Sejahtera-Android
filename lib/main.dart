@@ -557,7 +557,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
 
   Widget _copyCard(BuildContext context, String title, String value) => Card(
     child: ListTile(
-      title: Text(title, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+      title: Text(title, style: const TextStyle(fontSize: 12, color:Colors.white70)),
       subtitle: SelectableText(
         value,
         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
@@ -600,7 +600,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                     Text(
                       widget.walletTopup ? 'Pembayaran Isi Saldo Simpanan Ksp Mitra Sejahtera' : 'Pembayaran Tagihan Ksp Mitra Sejahtera',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF123D70)),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                     const SizedBox(height: 6),
                     Text('Metode: ${widget.channelLabel}', style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -609,16 +609,16 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                       Text('Nomor transaksi: ${widget.transactionNumber}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                     ],
                     const SizedBox(height: 14),
-                    const Text('TOTAL TAGIHAN', style: TextStyle(fontSize: 11, color: Colors.black54, letterSpacing: 1)),
+                    const Text('TOTAL TAGIHAN', style: TextStyle(fontSize: 11, color:Colors.white70, letterSpacing: 1)),
                     const SizedBox(height: 4),
                     Text(
                       widget.amountLabel,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: Color(0xFF145DA0)),
+                      style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: Colors.white),
                     ),
                     if (expiryLabel != null) ...[
                       const SizedBox(height: 8),
-                      Text('Batas pembayaran: $expiryLabel', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                      Text('Batas pembayaran: $expiryLabel', style: const TextStyle(fontSize: 12, color:Colors.white70)),
                     ],
                   ],
                 ),
@@ -646,16 +646,16 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
               const Text('Transfer ke Virtual Account', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               _copyCard(context, 'Nomor Virtual Account ${widget.channelLabel}', widget.virtualAccountNumber!),
-              const Text('Gunakan nomor Virtual Account di atas pada aplikasi bank Anda.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+              const Text('Gunakan nomor Virtual Account di atas pada aplikasi bank Anda.', style: TextStyle(fontSize: 12, color:Colors.white70)),
             ] else if (hasCode) ...[
               const Text('Kode pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               _copyCard(context, 'Kode pembayaran ${widget.channelLabel}', widget.paymentCode!),
-              const Text('Tunjukkan atau masukkan kode tersebut sesuai instruksi penyedia pembayaran.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+              const Text('Tunjukkan atau masukkan kode tersebut sesuai instruksi penyedia pembayaran.', style: TextStyle(fontSize: 12, color:Colors.white70)),
             ] else if (redirect != null) ...[
               const Text('Lanjutkan pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              const Text('Tekan tombol di bawah untuk membuka aplikasi atau halaman pembayaran resmi penyedia.', style: TextStyle(fontSize: 13, color: Colors.black54)),
+              const Text('Tekan tombol di bawah untuk membuka aplikasi atau halaman pembayaran resmi penyedia.', style: TextStyle(fontSize: 13, color:Colors.white70)),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: () => _openPayment(context, redirect),
@@ -672,7 +672,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
             ] else if (widget.fallbackCheckoutUrl?.trim().isNotEmpty == true) ...[
               const Text('Instruksi pembayaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              const Text('Metode ini memerlukan halaman pembayaran dari penyedia. Ksp Mitra Sejahtera akan membuka halaman aman milik penyedia pembayaran.', style: TextStyle(fontSize: 13, color: Colors.black54)),
+              const Text('Metode ini memerlukan halaman pembayaran dari penyedia. Ksp Mitra Sejahtera akan membuka halaman aman milik penyedia pembayaran.', style: TextStyle(fontSize: 13, color:Colors.white70)),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () => _openPayment(context, widget.fallbackCheckoutUrl!),
@@ -726,7 +726,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      const Text('Sistem memeriksa pembayaran otomatis. Anda juga dapat menekan tombol kapan saja. Konfirmasi yang lebih dahulu diterima sistem akan langsung ditampilkan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+                      const Text('Sistem memeriksa pembayaran otomatis. Anda juga dapat menekan tombol kapan saja. Konfirmasi yang lebih dahulu diterima sistem akan langsung ditampilkan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color:Colors.white70)),
                       const SizedBox(height: 12),
                       if (!widget.walletTopup) ...[
                         SizedBox(
@@ -1590,9 +1590,9 @@ Future<bool> showRefundRequestDialog(BuildContext context, {required String orde
     builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
       title: const Text('Pengajuan Pembatalan & Refund'),
       content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Pesanan: $orderNumber', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF145DA0))),
+        Text('Pesanan: $orderNumber', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
         const SizedBox(height: 8),
-        const Text('Refund hanya dapat diajukan selama pesanan masih dalam proses dan belum dikirim.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        const Text('Refund hanya dapat diajukan selama pesanan masih dalam proses dan belum dikirim.', style: TextStyle(fontSize: 12, color:Colors.white70)),
         const SizedBox(height: 14),
         TextField(controller: identity, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nama lengkap sesuai KTP', border: OutlineInputBorder())),
         const SizedBox(height: 10),
@@ -1852,7 +1852,7 @@ class _LoginPageState extends State<LoginPage> {
       const Text(
         'Layanan pinjaman dan simpanan anggota Ksp Mitra Sejahtera.',
         textAlign: TextAlign.center,
-        style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF145DA0), fontSize: 15),
+        style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 15),
       ),
       const SizedBox(height: 16),
       Container(
@@ -1960,14 +1960,14 @@ class _LoginPageState extends State<LoginPage> {
         const Text(
           'Harap pastikan isi seluruh data dengan benar.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: Colors.black54),
+          style: TextStyle(fontSize: 12, color:Colors.white70),
         ),
       ],
       const SizedBox(height: 22),
       const Text(
         'KSP MITRA SEJAHTERA',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Color(0xFF145DA0)),
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 0.7, color: Colors.white),
       ),
       const SizedBox(height: 8),
     ];
@@ -2363,7 +2363,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     ]));
   }
   Widget _activityHub()=>KspActivityBackdrop(scene:'activity',child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('Aktivitas',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Color(0xFF172B50))),
+    const Text('Aktivitas',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Colors.white)),
     const SizedBox(height:12),
     _homeTile(Icons.payments_outlined,'Pinjaman','Ajukan dan pantau layanan pinjaman',_openLoanMenu),
     _homeTile(Icons.savings_outlined,'Simpanan','Lihat saldo dan riwayat simpanan',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
@@ -2418,7 +2418,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
             OutlinedButton.icon(onPressed:paymentSubmitted?null:()=>cancelApprovedApplication(app),icon:const Icon(Icons.cancel_outlined),label:const Text('Batalkan Pengajuan')),
             FilledButton.icon(onPressed:()=>_goTab(3),icon:const Icon(Icons.payment),label:const Text('Bayar Sekarang')),
           ]),
-          if(approved&&paymentSubmitted)const Padding(padding:EdgeInsets.only(top:6),child:Text('Konfirmasi uang muka sudah dikirim. Pembatalan dinonaktifkan agar pembayaran yang sedang diperiksa tidak terputus.',style:TextStyle(fontSize:12,color:Colors.black54))),
+          if(approved&&paymentSubmitted)const Padding(padding:EdgeInsets.only(top:6),child:Text('Konfirmasi uang muka sudah dikirim. Pembatalan dinonaktifkan agar pembayaran yang sedang diperiksa tidak terputus.',style:TextStyle(fontSize:12,color:Colors.white70))),
         ]);
       }),      if(rejected)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),child:const Text('Ajukan Ulang Setelah Perbaikan')),
     ]);
@@ -2436,7 +2436,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       return RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(14),children:[
         const SizedBox(height:4),
         Row(children:[const Expanded(child:Text('Produk Tersedia',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),IconButton.filledTonal(tooltip:customerProductsGridView?'Tampilan daftar':'Tampilan dua kolom',onPressed:()=>setState(()=>customerProductsGridView=!customerProductsGridView),icon:Icon(customerProductsGridView?Icons.view_list:Icons.grid_view))]),
-        Text('Produk pengajuan cicilan Handphone hanya berlaku untuk anggota yang telah melakukan transaksi Simpanan atau Penarikan !!',style:const TextStyle(color:Colors.black54,fontWeight:FontWeight.w600)),
+        Text('Produk pengajuan cicilan Handphone hanya berlaku untuk anggota yang telah melakukan transaksi Simpanan atau Penarikan !!',style:const TextStyle(color:Colors.white70,fontWeight:FontWeight.w600)),
         
         const SizedBox(height:8),
         DropdownButtonFormField<String>(value:selectedBrand,decoration:const InputDecoration(labelText:'Kategori merek HP',border:OutlineInputBorder()),items:brands.map((b)=>DropdownMenuItem(value:b,child:Text(b=='SEMUA'?'Semua merek':b))).toList(),onChanged:(v)=>setState(()=>selectedBrand=v??'SEMUA')),
@@ -2449,7 +2449,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
               Expanded(child:(p['image_path']??'').toString().isEmpty?const Icon(Icons.phone_android,size:54):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image,size:40))),
               Padding(padding:const EdgeInsets.all(9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text('${p['brand']} ${p['model']}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
-                Text(money(p['cash_price']),style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.bold)),
+                Text(money(p['cash_price']),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),
                 Text('Uang muka mulai ${money(p['down_payment'])}',style:const TextStyle(fontSize:11)),
                 const SizedBox(height:5),
                 SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductDetailPage(product:p,verified:verified))).then((_)=>refresh()),child:const Text('Lihat Detail'))),
@@ -2754,7 +2754,7 @@ class _PreVerificationPageState extends State<PreVerificationPage>{
       const SizedBox(height:9),
       OutlinedButton.icon(onPressed:busy?null:()=>_takePhoto(frontCamera:selfiePhoto),icon:const Icon(Icons.camera_alt_outlined),label:const Text('Ambil Foto')),
       if(file==null&&existing!=null&&(existing?[selfiePhoto?'selfie_path':'ktp_path']??'').toString().isNotEmpty)
-        const Text('Foto sebelumnya tersimpan',style:TextStyle(fontSize:11,color:Colors.black54)),
+        const Text('Foto sebelumnya tersimpan',style:TextStyle(fontSize:11,color:Colors.white70)),
     ])),
   );
 
@@ -2843,7 +2843,7 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
             child:Icon(r['notification_type']=='shipping'?Icons.local_shipping:r['notification_type']=='payment'?Icons.payments:Icons.notifications_active,color:const Color(0xFF145DA0))),
           title:Text((r['title']??'Notifikasi').toString(),style:TextStyle(fontWeight:r['read_at']==null?FontWeight.bold:FontWeight.normal)),
           subtitle:Text((r['message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),
-          trailing:r['read_at']==null?const Icon(Icons.circle,size:10,color:Color(0xFF145DA0)):const Icon(Icons.chevron_right),
+          trailing:r['read_at']==null?const Icon(Icons.circle,size:10,color:Colors.white):const Icon(Icons.chevron_right),
           onTap:()=>openMessage(r),
         ))),
       ]));
@@ -3008,7 +3008,7 @@ class _CashPurchaseOrdersPageState extends State<CashPurchaseOrdersPage>{
       if(r['pickup_store_name']!=null)Text('Toko pengambilan: ${r['pickup_store_name']}\n${r['pickup_store_address']??''}'),
       Text('Pembayaran: ${r['payment_status']=='paid'?'Lunas':r['payment_status']=='pending'?'Menunggu pembayaran':'Belum dibayar'}'),
       Text('Pengiriman: ${r['shipping_status']} • ${r['shipping_method']}'),
-      if(r['refund_request'] is Map)Padding(padding:const EdgeInsets.only(top:8),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0)))),
+      if(r['refund_request'] is Map)Padding(padding:const EdgeInsets.only(top:8),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white))),
       if(r['payment_status']=='paid' && r['shipping_status']=='Di proses' && r['refund_request']==null)Align(alignment:Alignment.centerRight,child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'cash',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=_load());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
       if(r['payment_status']!='paid')Align(alignment:Alignment.centerRight,child:FilledButton(onPressed:()=>widget.onPay(r['id'].toString()),child:const Text('Bayar Sekarang'))),
     ])))).toList()));
@@ -3067,23 +3067,23 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
   Widget _orderCard(Map<String,dynamic> r){
     final p=Map<String,dynamic>.from(r['products']??{});final name='${p['brand']??''} ${p['model']??''}'.trim();final paid=_paid(r);final shipping=(r['shipping_status']??'Di proses').toString();final status=!paid?'Belum bayar':['Di kirim','Sedang Transit','Kurir Di tugaskan','Telah sampai tujuan'].contains(shipping)?'Dikirim':'Di kemas';
     return Card(margin:const EdgeInsets.only(bottom:10),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(name.isEmpty?'Produk Ksp Mitra Sejahtera':name,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('No. Pesanan: ${r['order_number']??'-'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
+      Text(name.isEmpty?'Produk Ksp Mitra Sejahtera':name,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold)),const SizedBox(height:4),Text('No. Pesanan: ${r['order_number']??'-'}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),
       const SizedBox(height:8),Row(children:[Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:!paid?Colors.orange.shade50:status=='Dikirim'?Colors.green.shade50:Colors.blue.shade50,borderRadius:BorderRadius.circular(20)),child:Text(status,style:TextStyle(fontWeight:FontWeight.bold,color:!paid?Colors.orange.shade800:status=='Dikirim'?Colors.green.shade800:Colors.blue.shade800))),const Spacer(),Text(money(r['proposed_down_payment']),style:const TextStyle(fontWeight:FontWeight.bold))]),
       const SizedBox(height:6),Text('Status pengajuan: ${statusLabel(r['status'],r['cancellation_source'])}'),
-      if(paid)Text('Status pengiriman: $shipping')else const Text('Menunggu pembayaran uang muka. Status berubah otomatis setelah pembayaran terkonfirmasi.',style:TextStyle(color:Colors.black54,fontSize:12)),
+      if(paid)Text('Status pengiriman: $shipping')else const Text('Menunggu pembayaran uang muka. Status berubah otomatis setelah pembayaran terkonfirmasi.',style:TextStyle(color:Colors.white70,fontSize:12)),
       const SizedBox(height:9),
       Material(color:const Color(0xFFEAF2FB),borderRadius:BorderRadius.circular(10),child:InkWell(onTap:()=>_showShippingTimeline(r),borderRadius:BorderRadius.circular(10),child:Padding(padding:const EdgeInsets.symmetric(horizontal:11,vertical:10),child:Row(children:[
-        const Icon(Icons.local_shipping_outlined,color:Color(0xFF145DA0),size:21),const SizedBox(width:9),
+        const Icon(Icons.local_shipping_outlined,color:Colors.white,size:21),const SizedBox(width:9),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontSize:12,color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
-          const SizedBox(height:2),Text('Pengiriman: $shipping',style:const TextStyle(fontSize:12,color:Color(0xFF145DA0),fontWeight:FontWeight.w800)),
+          Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontSize:12,color:Colors.white,fontWeight:FontWeight.w700)),
+          const SizedBox(height:2),Text('Pengiriman: $shipping',style:const TextStyle(fontSize:12,color:Colors.white,fontWeight:FontWeight.w800)),
           const SizedBox(height:3),const Text('Ketuk untuk melihat rincian & alur pengiriman',style:TextStyle(fontSize:10,color:Color(0xFF52677D))),
         ])),
-        const Icon(Icons.chevron_right,color:Color(0xFF145DA0)),
+        const Icon(Icons.chevron_right,color:Colors.white),
       ])))),
 
-      Text('Tenor: ${r['tenor_months']} bulan',style:const TextStyle(fontSize:12,color:Colors.black54)),
-      if(r['refund_request'] is Map) Padding(padding:const EdgeInsets.only(top:10),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0)))),
+      Text('Tenor: ${r['tenor_months']} bulan',style:const TextStyle(fontSize:12,color:Colors.white70)),
+      if(r['refund_request'] is Map) Padding(padding:const EdgeInsets.only(top:10),child:Text('Pembatalan & Refund: ${refundStatusLabel(r['refund_request']['status'])}',style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white))),
       if(paid && shipping=='Di proses' && r['refund_request']==null) Padding(padding:const EdgeInsets.only(top:10),child:OutlinedButton.icon(onPressed:()=>showRefundRequestDialog(context,orderType:'credit',orderId:r['id'].toString(),orderNumber:(r['order_number']??'-').toString()).then((sent){if(sent&&mounted)setState(()=>orders=loadOrders());}),icon:const Icon(Icons.assignment_return_outlined),label:const Text('Ajukan Pembatalan & Refund'))),
     ])));
   }
@@ -3104,14 +3104,14 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
         const Text('Rincian Pengiriman',style:TextStyle(fontSize:20,fontWeight:FontWeight.w800)),
         const SizedBox(height:10),
         Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:const Color(0xFFEAF2FB),borderRadius:BorderRadius.circular(12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('Kurir: ${order['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontWeight:FontWeight.w700,color:Color(0xFF145DA0))),
+          Text('Kurir: ${order['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontWeight:FontWeight.w700,color:Colors.white)),
           if(resi.isNotEmpty)Padding(padding:const EdgeInsets.only(top:4),child:Text('Nomor resi: $resi',style:const TextStyle(fontSize:12))),
-          Padding(padding:const EdgeInsets.only(top:5),child:Row(children:[const Text('Status terbaru: ',style:TextStyle(fontSize:12)),Expanded(child:Text(current,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Color(0xFF145DA0))))])),
+          Padding(padding:const EdgeInsets.only(top:5),child:Row(children:[const Text('Status terbaru: ',style:TextStyle(fontSize:12)),Expanded(child:Text(current,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Colors.white)))])),
         ])),
         const SizedBox(height:17),
         const Text('Riwayat Perjalanan Paket',style:TextStyle(fontSize:15,fontWeight:FontWeight.w800)),
         const SizedBox(height:8),
-        if(events.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:20),child:Column(children:[Icon(Icons.local_shipping_outlined,size:36,color:Colors.blueGrey),SizedBox(height:8),Text('Belum ada riwayat waktu pengiriman.',style:TextStyle(color:Colors.white70)),Text('Riwayat akan muncul setelah Admin memperbarui status.',style:TextStyle(fontSize:11,color:Colors.black45))])),
+        if(events.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:20),child:Column(children:[Icon(Icons.local_shipping_outlined,size:36,color:Colors.blueGrey),SizedBox(height:8),Text('Belum ada riwayat waktu pengiriman.',style:TextStyle(color:Colors.white70)),Text('Riwayat akan muncul setelah Admin memperbarui status.',style:TextStyle(fontSize:11,color:Colors.white70))])),
         if(events.isNotEmpty)Flexible(child:ListView.builder(shrinkWrap:true,itemCount:events.length,itemBuilder:(context,index){
           final e=events[index];final dt=DateTime.tryParse((e['occurred_at']??'').toString())?.toLocal();
           final isLatest=index==events.length-1;
@@ -3125,8 +3125,8 @@ class _CustomerOrdersPageState extends State<CustomerOrdersPage> {
             Expanded(child:Padding(padding:const EdgeInsets.only(bottom:17,top:1),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(label,style:TextStyle(fontWeight:isLatest?FontWeight.w800:FontWeight.w600,color:isLatest?const Color(0xFF145DA0):Colors.black87,fontSize:14)),
               const SizedBox(height:3),
-              Text(dt==null?'Waktu belum tercatat':DateFormat('dd/MM/yyyy • HH:mm').format(dt),style:const TextStyle(fontSize:12,color:Colors.black54)),
-              if(isLatest)const Padding(padding:EdgeInsets.only(top:3),child:Text('Status terakhir diperbarui',style:TextStyle(fontSize:10,color:Color(0xFF145DA0)))),
+              Text(dt==null?'Waktu belum tercatat':DateFormat('dd/MM/yyyy • HH:mm').format(dt),style:const TextStyle(fontSize:12,color:Colors.white70)),
+              if(isLatest)const Padding(padding:EdgeInsets.only(top:3),child:Text('Status terakhir diperbarui',style:TextStyle(fontSize:10,color:Colors.white))),
             ]))),
           ]));
         })),
@@ -3237,9 +3237,9 @@ class _CustomerHistoryState extends State<CustomerHistory> {
               padding:const EdgeInsets.all(13),
               decoration:BoxDecoration(color:const Color(0xFFEAF2FB),borderRadius:BorderRadius.circular(12)),
               child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text('Kurir: ${order['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontWeight:FontWeight.w700,color:Color(0xFF145DA0))),
+                Text('Kurir: ${order['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(fontWeight:FontWeight.w700,color:Colors.white)),
                 const SizedBox(height:5),
-                Text('Status terbaru: ${order['shipping_status']??'Di proses'}',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Color(0xFF145DA0))),
+                Text('Status terbaru: ${order['shipping_status']??'Di proses'}',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Colors.white)),
                 if((order['tracking_number']??order['tracking_no']??order['resi_number']??'').toString().trim().isNotEmpty)
                   Padding(padding:const EdgeInsets.only(top:4),child:Text('Nomor resi: ${order['tracking_number']??order['tracking_no']??order['resi_number']}',style:const TextStyle(fontSize:12))),
               ]),
@@ -3254,7 +3254,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
                   Icon(Icons.local_shipping_outlined,size:36,color:Colors.blueGrey),
                   SizedBox(height:8),
                   Text('Belum ada riwayat waktu pengiriman.',style:TextStyle(color:Colors.white70)),
-                  Text('Riwayat akan tampil setelah Admin mencatat pembaruan status.',textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:Colors.black45)),
+                  Text('Riwayat akan tampil setelah Admin mencatat pembaruan status.',textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:Colors.white70)),
                 ]),
               ),
             if(events.isNotEmpty)
@@ -3280,8 +3280,8 @@ class _CustomerHistoryState extends State<CustomerHistory> {
                       child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                         Text((event['status']??'-').toString(),style:TextStyle(fontWeight:latest?FontWeight.w800:FontWeight.w600,color:latest?const Color(0xFF145DA0):Colors.black87,fontSize:14)),
                         const SizedBox(height:3),
-                        Text(date==null?'Waktu belum tercatat':DateFormat('dd/MM/yyyy HH:mm').format(date),style:const TextStyle(fontSize:12,color:Colors.black54)),
-                        if(latest)const Padding(padding:EdgeInsets.only(top:3),child:Text('Status terakhir diperbarui',style:TextStyle(fontSize:10,color:Color(0xFF145DA0)))),
+                        Text(date==null?'Waktu belum tercatat':DateFormat('dd/MM/yyyy HH:mm').format(date),style:const TextStyle(fontSize:12,color:Colors.white70)),
+                        if(latest)const Padding(padding:EdgeInsets.only(top:3),child:Text('Status terakhir diperbarui',style:TextStyle(fontSize:10,color:Colors.white))),
                       ]),
                     )),
                   ]));
@@ -3326,13 +3326,13 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   Future<void> showDigitalReceipt({required String title,required String receiptNo,required String amount,required String method,required String date,required String status}) async {
     final receipt='KUITANSI DIGITAL KSP MITRA SEJAHTERA\n'+title+'\nNo. kuitansi: '+receiptNo+'\nNominal: '+amount+'\nMetode: '+method+'\nTanggal: '+date+'\nStatus: '+status+'\nTerima kasih telah melakukan pembayaran.';
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Row(children:[Icon(Icons.receipt_long,color:Color(0xFF145DA0)),SizedBox(width:8),Text('Kuitansi Digital')]),
+      title:const Row(children:[Icon(Icons.receipt_long,color:Colors.white),SizedBox(width:8),Text('Kuitansi Digital')]),
       content:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
         const Center(child:KspMitraSejahteraLogo(size:54)),const SizedBox(height:12),
         Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),const Divider(),
         _receiptLine('No. kuitansi',receiptNo),_receiptLine('Nominal',amount),
         _receiptLine('Metode',method),_receiptLine('Tanggal',date),_receiptLine('Status',status),
-        const Divider(),const Text('Pembayaran tercatat di sistem Ksp Mitra Sejahtera.',style:TextStyle(color:Colors.black54,fontSize:12)),
+        const Divider(),const Text('Pembayaran tercatat di sistem Ksp Mitra Sejahtera.',style:TextStyle(color:Colors.white70,fontSize:12)),
       ])),
       actions:[
         TextButton.icon(onPressed:()=>Clipboard.setData(ClipboardData(text:receipt)),icon:const Icon(Icons.copy),label:const Text('Salin kuitansi')),
@@ -3517,7 +3517,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     final amount=((application['proposed_down_payment'] as num?)??0).toDouble();
     final choice=await showModalBottomSheet<String>(context:context,showDragHandle:true,builder:(ctx)=>SafeArea(child:Padding(padding:const EdgeInsets.all(18),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const Text('Pembayaran Uang Muka',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
-      const SizedBox(height:8),Text('Tagihan uang muka: ${money(amount)}'),Text('Saldo simpanan: ${money(balance)}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
+      const SizedBox(height:8),Text('Tagihan uang muka: ${money(amount)}'),Text('Saldo simpanan: ${money(balance)}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),
       const SizedBox(height:14),
       FilledButton.icon(onPressed:balance>=amount?()=>Navigator.pop(ctx,'wallet'):null,icon:const Icon(Icons.account_balance_wallet_outlined),label:const Text('Bayar dengan Saldo Simpanan')),
       const SizedBox(height:8),
@@ -3616,10 +3616,10 @@ class _CustomerHistoryState extends State<CustomerHistory> {
             )),
             child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(productName,style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
-            const SizedBox(height:4),Text('No. Pesanan: ${r['order_number'] ?? '-'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700)),
+            const SizedBox(height:4),Text('No. Pesanan: ${r['order_number'] ?? '-'}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),
             if(approved) ...[
               const SizedBox(height:8),
-              const Text('Selamat pengajuan cicilan Anda telah disetujui. Silakan lakukan pembayaran uang muka agar produk segera dikirim.',style:TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600)),
+              const Text('Selamat pengajuan cicilan Anda telah disetujui. Silakan lakukan pembayaran uang muka agar produk segera dikirim.',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w600)),
               const SizedBox(height:8),
             ],
             Text('Uang muka ${money(r['proposed_down_payment'])} • ${r['tenor_months']} bulan'),
@@ -3634,16 +3634,16 @@ class _CustomerHistoryState extends State<CustomerHistory> {
                 child:Padding(
                   padding:const EdgeInsets.symmetric(horizontal:11,vertical:11),
                   child:Row(children:[
-                    const Icon(Icons.local_shipping_outlined,color:Color(0xFF145DA0),size:21),
+                    const Icon(Icons.local_shipping_outlined,color:Colors.white,size:21),
                     const SizedBox(width:9),
                     Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                      Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w700,fontSize:13)),
+                      Text('Kurir: ${r['shipping_method']??'JNE (Reguler)'}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700,fontSize:13)),
                       const SizedBox(height:3),
-                      Text('Pengiriman: ${r['shipping_status']??'Di proses'}',style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w800,fontSize:13)),
+                      Text('Pengiriman: ${r['shipping_status']??'Di proses'}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:13)),
                       const SizedBox(height:3),
                       const Text('Ketuk untuk melihat rincian dan alur pengiriman',style:TextStyle(color:Color(0xFF52677D),fontSize:10)),
                     ])),
-                    const Icon(Icons.chevron_right,color:Color(0xFF145DA0)),
+                    const Icon(Icons.chevron_right,color:Colors.white),
                   ]),
                 ),
               ),
@@ -3798,14 +3798,14 @@ class _CustomerProfileState extends State<CustomerProfile> {
   }
   Future<void> saveShippingAddress() async {try{await supabase.from('profiles').update({'shipping_address':shippingAddress.text.trim()}).eq('id',supabase.auth.currentUser!.id);if(mounted){setState(()=>profile=load());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat pengiriman berhasil disimpan.')));}}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Alamat belum dapat disimpan.')));}}
   Future<void> acceptTerms() async {try{await supabase.from('profiles').update({'terms_accepted':true,'terms_accepted_at':DateTime.now().toIso8601String()}).eq('id',supabase.auth.currentUser!.id);if(mounted)setState(()=>profile=load());}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Persetujuan belum tersimpan.')));}}
-  Widget _section(String title,IconData icon,List<Widget> children)=>Card(margin:const EdgeInsets.only(bottom:12),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFFE0E8F0))),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(icon,color:const Color(0xFF145DA0)),const SizedBox(width:9),Expanded(child:Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Color(0xFF12345A))))]),const Divider(height:20),...children])));
+  Widget _section(String title,IconData icon,List<Widget> children)=>Card(margin:const EdgeInsets.only(bottom:12),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFFE0E8F0))),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(icon,color:const Color(0xFF145DA0)),const SizedBox(width:9),Expanded(child:Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Colors.white)))]),const Divider(height:20),...children])));
   Widget _collapsibleSection(String title,IconData icon,bool expanded,VoidCallback onTap,List<Widget> children)=>Card(
     margin:const EdgeInsets.only(bottom:12),
     shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:const BorderSide(color:Color(0xFFE0E8F0))),
     child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       InkWell(onTap:onTap,borderRadius:BorderRadius.circular(8),child:Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[
         Icon(icon,color:const Color(0xFF145DA0)),const SizedBox(width:9),
-        Expanded(child:Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Color(0xFF12345A)))),
+        Expanded(child:Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Colors.white))),
         Icon(expanded?Icons.keyboard_arrow_up:Icons.keyboard_arrow_down,color:const Color(0xFF145DA0)),
       ]))),
       AnimatedCrossFade(
@@ -3828,7 +3828,7 @@ class _CustomerProfileState extends State<CustomerProfile> {
       _collapsibleSection('Alamat pengiriman',Icons.location_on_outlined,_showShippingAddress,()=>setState(()=>_showShippingAddress=!_showShippingAddress),[const Text('Isi alamat lengkap agar pengiriman pesanan berjalan lancar.'),const SizedBox(height:10),TextField(controller:shippingAddress,maxLines:3,decoration:const InputDecoration(labelText:'Alamat pengiriman',hintText:'Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos',border:OutlineInputBorder())),const SizedBox(height:10),Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:saveShippingAddress,icon:const Icon(Icons.save),label:const Text('Simpan alamat')))]),
       _collapsibleSection('Syarat dan ketentuan',Icons.gavel_outlined,_showTerms,()=>setState(()=>_showTerms=!_showTerms),[const Text('Harap membayar cicilan tepat waktu. Keterlambatan pembayaran dapat dikenakan denda sesuai ketentuan kontrak.'),const SizedBox(height:8),const Text('Peralihan aset yang masih dalam masa kredit dilarang sesuai ketentuan kontrak dan hukum yang berlaku.'),const SizedBox(height:8),CheckboxListTile(contentPadding:EdgeInsets.zero,value:p['terms_accepted']==true,onChanged:p['terms_accepted']==true?null:(v)=>acceptTerms(),controlAffinity:ListTileControlAffinity.leading,title:const Text('Saya menyetujui syarat dan ketentuan yang berlaku')),if(p['terms_accepted']==true)const Text('Persetujuan telah tersimpan.',style:TextStyle(color:Colors.green,fontSize:12))]),
       _section('Bantuan',Icons.support_agent,[ListTile(contentPadding:EdgeInsets.zero,title:const Text('Live Chat Admin Ksp Mitra Sejahtera'),subtitle:const Text('Hubungi Admin melalui aplikasi.'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false))))]),
-      const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('KSP MITRA SEJAHTERA',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.5,color:Color(0xFF145DA0)))),
+      const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('KSP MITRA SEJAHTERA',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,letterSpacing:.5,color:Colors.white))),
       FutureBuilder<PackageInfo>(
         future:PackageInfo.fromPlatform(),
         builder:(context,version)=>Padding(
@@ -3836,7 +3836,7 @@ class _CustomerProfileState extends State<CustomerProfile> {
           child:Text(
             version.hasData?'Versi aplikasi ${version.data!.version}+${version.data!.buildNumber}':'Versi aplikasi',
             textAlign:TextAlign.center,
-            style:const TextStyle(fontSize:11,color:Colors.black54,fontWeight:FontWeight.w600),
+            style:const TextStyle(fontSize:11,color:Colors.white70,fontWeight:FontWeight.w600),
           ),
         ),
       ),
@@ -4039,7 +4039,7 @@ class ProductDetailPage extends StatelessWidget {
         const SizedBox(height:12),
         Text('${product['brand']??''} ${product['model']??''}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
         const SizedBox(height:8),
-        Text(money(product['cash_price']),style:const TextStyle(fontSize:24,fontWeight:FontWeight.w900,color:Color(0xFF0B63B6))),
+        Text(money(product['cash_price']),style:const TextStyle(fontSize:24,fontWeight:FontWeight.w900,color:Colors.white)),
         if((product['compare_at_price']??0) is num && ((product['compare_at_price']??0) as num)>0) Text('Harga sebelumnya: ${money(product['compare_at_price'])}',style:const TextStyle(decoration:TextDecoration.lineThrough,color:Colors.grey)),
         
         if((product['sku']??'').toString().isNotEmpty) Text('SKU: ${product['sku']}'),
@@ -4127,7 +4127,7 @@ class _ApplyPageState extends State<ApplyPage>{
     const SizedBox(height:16),const Text('Alamat lengkap pengiriman',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
     _field(shipStreet,'Nama jalan'),_field(shipHouse,'Nomor rumah'),_field(shipRtRw,'RT/RW'),_field(shipKelurahan,'Kelurahan'),_field(shipKecamatan,'Kecamatan'),_field(shipCity,'Kota/Kabupaten'),_field(shipPostal,'Kode Pos',type:TextInputType.number),
      _simpleChoiceField(context,'Metode pengiriman',shippingMethod,shippingMethods,busy||[shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal].any((x)=>x.text.trim().isEmpty),(v) async {final token=++shippingCalculationToken;setState(() { shippingMethod=v; calculatingShipping=true; });await Future.delayed(const Duration(milliseconds:5500));if(mounted&&token==shippingCalculationToken)setState(()=>calculatingShipping=false);}),
-    if(shippingMethod!=null)Padding(padding:const EdgeInsets.only(top:6),child:calculatingShipping?const Row(children:[SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)),SizedBox(width:8),Expanded(child:Text('Sedang menghitung Ongkos Kirim jasa pengiriman',style:TextStyle(fontSize:12,color:Colors.black54)))]):const Text('Selamat ! Pengiriman ini gratis ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
+    if(shippingMethod!=null)Padding(padding:const EdgeInsets.only(top:6),child:calculatingShipping?const Row(children:[SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)),SizedBox(width:8),Expanded(child:Text('Sedang menghitung Ongkos Kirim jasa pengiriman',style:TextStyle(fontSize:12,color:Colors.white70)))]):const Text('Selamat ! Pengiriman ini gratis ongkir',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),
     const SizedBox(height:12),
     CheckboxListTile(contentPadding:EdgeInsets.zero,value:shippingInsurance,onChanged:busy?null:(v)=>setState(()=>shippingInsurance=v??false),controlAffinity:ListTileControlAffinity.leading,title:const Text('Asuransi pengiriman (Wajib)')), 
     const SizedBox(height:10),
@@ -4171,7 +4171,7 @@ class _CustomerPaymentMethodsState extends State<CustomerPaymentMethods> {
     final heading=index==0?'Transfer Bank & Virtual Account':'Kartu & Pembayaran Digital';
     final labels=index==0?['BCA','BRI','BNI','Mandiri','Virtual Account']:['Kartu Debit','Kartu Kredit','E-Wallet','QRIS'];
     return Container(width:double.infinity,decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF17385F),Color(0xFF102A4C),Color(0xFF07182E)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.all(Radius.circular(16))),padding:const EdgeInsets.all(18),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-      Container(width:92,height:92,decoration:const BoxDecoration(color:Color(0xFF145DA0),shape:BoxShape.circle),child:Icon(icon,color:Colors.white,size:52)),
+      Container(width:92,height:92,decoration:const BoxDecoration(color:Colors.white,shape:BoxShape.circle),child:Icon(icon,color:Colors.white,size:52)),
       const SizedBox(height:12),Text(heading,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:17,color:Colors.white)),const SizedBox(height:12),
       Wrap(alignment:WrapAlignment.center,spacing:7,runSpacing:7,children:labels.map((v)=>Container(padding:const EdgeInsets.symmetric(horizontal:11,vertical:7),decoration:BoxDecoration(color:const Color(0xFF1B3B61),borderRadius:BorderRadius.circular(9),border:Border.all(color:const Color(0xFF7895B7))),child:Text(v,style:const TextStyle(fontWeight:FontWeight.w700,color:Colors.white)))).toList()),
     ]));
@@ -4712,10 +4712,10 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
           Text((row['products']?['brand']??'').toString()+' '+(row['products']?['model']??'').toString(),style:const TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
           const SizedBox(height:8),
-          Text('No. Pesanan: ${row['order_number']??'-'}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),
+          Text('No. Pesanan: ${row['order_number']??'-'}',style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white)),
           Text('Status saat ini: ${statusLabel(row['status'],row['cancellation_source'])}',style:const TextStyle(fontWeight:FontWeight.bold)),
           Text('Kurir: ${row['shipping_method']??'JNE (Reguler)'}'),
-          Text('Status pengiriman: ${row['shipping_status']??'Di proses'}',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0))),
+          Text('Status pengiriman: ${row['shipping_status']??'Di proses'}',style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white)),
           const SizedBox(height:8),
           const Text('Perbarui status pengiriman',style:TextStyle(fontWeight:FontWeight.bold)),
           Wrap(spacing:6,runSpacing:6,children:[
@@ -5143,12 +5143,12 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   Widget _adminDashboard()=>ListView(padding:const EdgeInsets.all(16),children:[
     Card(clipBehavior:Clip.antiAlias,child:Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF17385F),Color(0xFF102A4C)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Row(children:[
       const KspMitraSejahteraLogo(size:66),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('Ksp Mitra Sejahtera',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF073D79),height:1.15)),
-        SizedBox(height:2),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
-        SizedBox(height:5),Text('Dashboard Admin',style:TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:Color(0xFF1685B9))),
-        Text('Ringkasan pembayaran dan pengelolaan',style:TextStyle(fontSize:11,color:Colors.black54)),
+        Text('Ksp Mitra Sejahtera',maxLines:2,overflow:TextOverflow.visible,style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Colors.white,height:1.15)),
+        SizedBox(height:2),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:Colors.white)),
+        SizedBox(height:5),Text('Dashboard Admin',style:TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:Colors.white)),
+        Text('Ringkasan pembayaran dan pengelolaan',style:TextStyle(fontSize:11,color:Colors.white70)),
         SizedBox(height:5),
-        Text(DateFormat('dd/MM/yyyy • HH:mm:ss').format(dashboardNow),style:TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:Color(0xFF145DA0))),
+        Text(DateFormat('dd/MM/yyyy • HH:mm:ss').format(dashboardNow),style:TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:Colors.white)),
       ])),
     ]))),
 
@@ -5167,7 +5167,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         ]))));
     }),
     const SizedBox(height:12),
-    const Text('Menu pengelolaan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold,color:Color(0xFF12345A))),
+    const Text('Menu pengelolaan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold,color:Colors.white)),
     const SizedBox(height:8),
     GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:1.35,children:[
       _adminMenu(Icons.assignment_outlined,'Pengajuan','Tinjau dan proses pengajuan pelanggan',0),
@@ -5221,7 +5221,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
             const SizedBox(width:6),
             Expanded(child:FilledButton.icon(onPressed:addProduct,icon:const Icon(Icons.add),label:const Text('Tambah'))),
           ]),
-          Align(alignment:Alignment.centerLeft,child:Text(productsGridView?'Tampilan: dua produk berjajar':'Tampilan: daftar ke bawah',style:const TextStyle(fontSize:12,color:Colors.black54))),
+          Align(alignment:Alignment.centerLeft,child:Text(productsGridView?'Tampilan: dua produk berjajar':'Tampilan: daftar ke bawah',style:const TextStyle(fontSize:12,color:Colors.white70))),
           const SizedBox(height:8),
           DropdownButtonFormField<String>(value:selectedAdminBrand,decoration:const InputDecoration(labelText:'Filter kategori',border:OutlineInputBorder()),items:['SEMUA','IPHONE','SAMSUNG','XIAOMI','VIVO','OPPO','HUAWEI','INFINIX','HONOR','TECNO','REALME','MOTOROLA','IQOO','ASUS','ZTE'].map((v)=>DropdownMenuItem(value:v,child:Text(v=='SEMUA'?'Semua merek':v))).toList(),onChanged:(v)=>setState(()=>selectedAdminBrand=v??'SEMUA'))
         ])),
@@ -5234,8 +5234,8 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
                 Expanded(child:(p['image_path']??'').toString().isEmpty?const Center(child:Icon(Icons.phone_android,size:52)):Image.network(supabase.storage.from('product-images').getPublicUrl(p['image_path'].toString()),fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.broken_image,size:42))),
                 Padding(padding:const EdgeInsets.all(9),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                   Text('${p['brand']??''} ${p['model']??''}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
-                  const SizedBox(height:4),Text(money(p['cash_price']),style:const TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.bold)),
-                  Text('Stok ${p['stock']} • ${p['is_active']==true?'Aktif':'Nonaktif'}',style:const TextStyle(fontSize:11,color:Colors.black54)),
+                  const SizedBox(height:4),Text(money(p['cash_price']),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),
+                  Text('Stok ${p['stock']} • ${p['is_active']==true?'Aktif':'Nonaktif'}',style:const TextStyle(fontSize:11,color:Colors.white70)),
                   Align(alignment:Alignment.centerRight,child:IconButton(visualDensity:VisualDensity.compact,onPressed:()=>addProduct(p),icon:const Icon(Icons.edit_outlined)))
                 ]))
               ])),
@@ -5321,7 +5321,7 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
         Expanded(child:ListView(children:rows.map((m)=>Card(child:ListTile(
           title:Text((m['name']??'').toString()),
           leading:(m['logo_path']??'').toString().isEmpty?const CircleAvatar(child:Icon(Icons.account_balance)):ClipRRect(borderRadius:BorderRadius.circular(6),child:Image.network(supabase.storage.from('product-images').getPublicUrl(m['logo_path'].toString()),width:52,height:52,fit:BoxFit.contain,errorBuilder:(c,e,s)=>const Icon(Icons.account_balance))),
-          subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(((m['account_name']??'').toString().isNotEmpty?'Atas nama: ${m['account_name']} • ':'')+(m['account_number']??'').toString()+' • '+((m['is_active']==true)?'Aktif':'Nonaktif')),if((m['qr_image_path']??'').toString().isNotEmpty)const Text('Kode QRIS terpasang'),if((m['payment_url']??'').toString().trim().isNotEmpty)const Text('Tautan pembayaran langsung tersedia',style:TextStyle(color:Color(0xFF145DA0),fontWeight:FontWeight.w600))]),
+          subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(((m['account_name']??'').toString().isNotEmpty?'Atas nama: ${m['account_name']} • ':'')+(m['account_number']??'').toString()+' • '+((m['is_active']==true)?'Aktif':'Nonaktif')),if((m['qr_image_path']??'').toString().isNotEmpty)const Text('Kode QRIS terpasang'),if((m['payment_url']??'').toString().trim().isNotEmpty)const Text('Tautan pembayaran langsung tersedia',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w600))]),
           isThreeLine:true,
           trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')addPaymentMethod(m);if(v=='toggle')togglePaymentMethod(m);if(v=='send')sendPaymentMethod(m);if(v=='delete')deletePaymentMethod(m);},itemBuilder:(ctx)=>const[
             PopupMenuItem(value:'send',child:Text('Kirim ke customer (WhatsApp)')),
@@ -5377,7 +5377,7 @@ class _AdminRefundsPageState extends State<AdminRefundsPage> {
         if(needsPayment)const SizedBox(height:10),
         if(needsPayment)TextField(controller:reference,decoration:const InputDecoration(labelText:'Nomor referensi transfer / bukti transaksi',border:OutlineInputBorder())),
         TextField(controller:note,maxLines:3,decoration:InputDecoration(labelText:next=='rejected'?'Alasan penolakan':'Catatan Admin (opsional)',border:const OutlineInputBorder())),
-        if(next=='completed')const Padding(padding:EdgeInsets.only(top:8),child:Text('Pastikan dana benar-benar sudah dikirim sebelum menyelesaikan status refund.',style:TextStyle(fontSize:12,color:Colors.black54))),
+        if(next=='completed')const Padding(padding:EdgeInsets.only(top:8),child:Text('Pastikan dana benar-benar sudah dikirim sebelum menyelesaikan status refund.',style:TextStyle(fontSize:12,color:Colors.white70))),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Kembali')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan'))],
     ));
@@ -5426,7 +5426,7 @@ class _AdminRefundsPageState extends State<AdminRefundsPage> {
           Text('Pesanan: ${r['order_number']} • ${r['order_type']=='credit'?'Kredit':'Tunai'}'),
           const SizedBox(height:6),Text('Nama sesuai KTP: ${r['identity_name']}'),Text('Bank: ${r['bank_name']}'),SelectableText('Nomor rekening: ${r['account_number']}'),Text('Alasan: ${r['reason']}'),
           if((r['customer_note']??'').toString().isNotEmpty)Text('Keterangan: ${r['customer_note']}'),
-          const SizedBox(height:8),Row(children:[const Text('Status: '),Expanded(child:Text(refundStatusLabel(status),style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF145DA0))))]),
+          const SizedBox(height:8),Row(children:[const Text('Status: '),Expanded(child:Text(refundStatusLabel(status),style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white)))]),
           if((r['refund_amount'] as num? ?? 0)>0)Text('Nominal refund: ${money(r['refund_amount'])}'),
           if((r['refund_reference']??'').toString().isNotEmpty)Text('Referensi: ${r['refund_reference']}'),
           if((r['admin_note']??'').toString().isNotEmpty)Text('Catatan Admin: ${r['admin_note']}'),
@@ -5516,9 +5516,9 @@ class _AdminRevenueHistoryPageState extends State<AdminRevenueHistoryPage> {
       if(rows.isEmpty)return const Center(child:Text('Belum ada transaksi yang lunas dan terverifikasi.'));
       num total=0;for(final r in rows){total+=(r['amount'] as num?)??0;}
       return RefreshIndicator(onRefresh:()async{setState(()=>records=_load());await records;},child:ListView(padding:const EdgeInsets.all(14),children:[
-        Card(child:ListTile(leading:const Icon(Icons.account_balance_wallet,color:Color(0xFF145DA0)),
+        Card(child:ListTile(leading:const Icon(Icons.account_balance_wallet,color:Colors.white),
           title:const Text('Total settlement terverifikasi'),subtitle:Text('${rows.length} pembayaran pelanggan'),
-          trailing:Text(money(total),style:const TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF145DA0))))),
+          trailing:Text(money(total),style:const TextStyle(fontWeight:FontWeight.w900,color:Colors.white)))),
         const Padding(padding:EdgeInsets.fromLTRB(4,12,4,6),child:Text('Riwayat Settlement Penghasilan',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold))),
         ...rows.map((r){
           final date=DateTime.parse(r['created_at'].toString()).toLocal();
@@ -5545,9 +5545,9 @@ class CompanyProfilePage extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Icon(icon, color: const Color(0xFF145DA0)), const SizedBox(width: 9),
-          Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF073D79))))]),
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)))]),
         const SizedBox(height: 9),
-        Text(body, style: const TextStyle(fontSize: 13, height: 1.55, color: Color(0xFF34445A))),
+        Text(body, style: const TextStyle(fontSize: 13, height: 1.55, color: Colors.white)),
       ]),
     ),
   );
@@ -5605,7 +5605,7 @@ class CompanyProfilePage extends StatelessWidget {
         Icons.verified_user_outlined),
       const Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
         'Catatan: Alamat kantor, nomor telepon resmi, email perusahaan, dan data legalitas dapat ditambahkan setelah data resminya diberikan.',
-        style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.45)))),
+        style: TextStyle(fontSize: 12, color:Colors.white70, height: 1.45)))),
     ],
   );
 }
@@ -5687,20 +5687,20 @@ class _KspMitraSejahteraAdSlide extends StatelessWidget {
   @override Widget build(BuildContext context)=>Container(
     margin:const EdgeInsets.symmetric(horizontal:2,vertical:3),
     decoration:BoxDecoration(
-      gradient:LinearGradient(colors:[const Color(0xFFE9FAFF),const Color(0xFFBDEFF7),accent],begin:Alignment.topLeft,end:Alignment.bottomRight),
+      gradient:LinearGradient(colors:[const Color(0xFF17385F),const Color(0xFF102A4C),accent],begin:Alignment.topLeft,end:Alignment.bottomRight),
       borderRadius:BorderRadius.circular(20),
       boxShadow:[BoxShadow(color:accent.withOpacity(.20),blurRadius:12,offset:const Offset(0,5))]),
     child:ClipRRect(borderRadius:BorderRadius.circular(20),child:Stack(children:[
       Positioned(left:-24,bottom:-54,child:Container(width:160,height:160,decoration:const BoxDecoration(color:Color(0x44FFFFFF),shape:BoxShape.circle))),
       Padding(padding:const EdgeInsets.fromLTRB(16,14,12,12),child:Row(children:[
         Expanded(flex:6,child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
-          Text('KSP MITRA SEJAHTERA',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:accent,fontWeight:FontWeight.w900,fontSize:9,letterSpacing:.5)),
+          Text('KSP MITRA SEJAHTERA',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:9,letterSpacing:.5)),
           const SizedBox(height:7),
           Text(eyebrow.toUpperCase(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFB36A00),fontWeight:FontWeight.w900,fontSize:10,letterSpacing:.6)),
           const SizedBox(height:5),
-          Text(title,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF063B70),fontWeight:FontWeight.w900,fontSize:18,height:1.12)),
+          Text(title,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:18,height:1.12)),
           const SizedBox(height:7),
-          Text(detail,maxLines:4,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF25485C),fontSize:11,height:1.28,fontWeight:FontWeight.w600)),
+          Text(detail,maxLines:4,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:11,height:1.28,fontWeight:FontWeight.w600)),
           const SizedBox(height:9),
           Wrap(spacing:5,runSpacing:5,children:marks.map(_pill).toList()),
         ])),
@@ -5859,7 +5859,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
         if((r['admin_note']??'').toString().isNotEmpty)Text('Catatan: '+r['admin_note'].toString()),
         if((r['bank_name']??'').toString().isNotEmpty)Text('Bank: '+r['bank_name'].toString()),
         if((r['bank_account_number']??'').toString().isNotEmpty)Text('Nomor rekening: '+r['bank_account_number'].toString()),
-        if(canReopen)const Padding(padding:EdgeInsets.only(top:12),child:Text('Pembayaran belum dikonfirmasi. Buka kembali detail metode pembayaran dari transaksi ini.',style:TextStyle(fontSize:12,color:Colors.black54))),
+        if(canReopen)const Padding(padding:EdgeInsets.only(top:12),child:Text('Pembayaran belum dikonfirmasi. Buka kembali detail metode pembayaran dari transaksi ini.',style:TextStyle(fontSize:12,color:Colors.white70))),
       ])),
       actions:[
         if(canReopen)TextButton(onPressed:(){Navigator.pop(ctx);_reopenTopupPayment(r);},child:const Text('Buka Pembayaran')),
@@ -5937,7 +5937,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
           TextField(controller:bank,decoration:const InputDecoration(labelText:'Nama bank / e-wallet')),
           TextField(controller:owner,decoration:const InputDecoration(labelText:'Nama pemilik rekening')),
           TextField(controller:number,decoration:const InputDecoration(labelText:'Nomor rekening')),
-          const SizedBox(height:8),const Text('Saldo hanya berubah setelah permintaan diverifikasi Admin.',style:TextStyle(fontSize:12,color:Colors.black54))
+          const SizedBox(height:8),const Text('Saldo hanya berubah setelah permintaan diverifikasi Admin.',style:TextStyle(fontSize:12,color:Colors.white70))
         ])),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Kirim'))],
       );
@@ -6516,7 +6516,7 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
             leading:CircleAvatar(child:Icon(isTopup?Icons.add_circle_outline:Icons.account_balance_wallet_outlined)),
             title:Text((isTopup?'Top Up Simpanan':r['request_type'].toString())+' • '+money(r['amount'])),
             subtitle:Text((isTopup?'Anggota: '+(r['member_name']??'Anggota').toString()+'\n':'')+subtitle),isThreeLine:true,
-            trailing:!isTopup&&r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_walletReview(r,v),itemBuilder:(_)=>const[PopupMenuItem(value:'approved',child:Text('Setujui')),PopupMenuItem(value:'rejected',child:Text('Tolak'))]):(isTopup&&(r['status']=='pending'||r['status']=='creating')?IconButton(tooltip:'Konfirmasi top up manual',onPressed:()=>_confirmTopupManually(r),icon:const Icon(Icons.verified_outlined,color:Color(0xFF145DA0))):(isTopup&&r['status']=='paid'?const Icon(Icons.check_circle,color:Color(0xFF23845B)):null)),
+            trailing:!isTopup&&r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_walletReview(r,v),itemBuilder:(_)=>const[PopupMenuItem(value:'approved',child:Text('Setujui')),PopupMenuItem(value:'rejected',child:Text('Tolak'))]):(isTopup&&(r['status']=='pending'||r['status']=='creating')?IconButton(tooltip:'Konfirmasi top up manual',onPressed:()=>_confirmTopupManually(r),icon:const Icon(Icons.verified_outlined,color:Colors.white)):(isTopup&&r['status']=='paid'?const Icon(Icons.check_circle,color:Color(0xFF23845B)):null)),
           ));
         }).toList()));
       }),
