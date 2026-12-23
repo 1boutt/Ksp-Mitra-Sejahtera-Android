@@ -133,39 +133,17 @@ async function loadProducts(){
   statusEl.textContent=items.length+' produk ditampilkan';
  }catch(e){statusEl.textContent='Katalog belum dapat dimuat. Silakan coba lagi nanti.';console.error(e);}
 }
-async function loadRelease(){
+function loadRelease(){
  const versionEl=document.getElementById('app-version');
  const downloadLink=document.getElementById('download-link');
- // Fail closed: the website must never select an Admin APK.
- downloadLink.href='#';
- downloadLink.setAttribute('aria-disabled','true');
- downloadLink.style.pointerEvents='none';
- downloadLink.style.opacity='.65';
- try{
-  const r=await fetch('https://api.github.com/repos/1boutt/Ksp-Mitra-Sejahtera-Android/releases?per_page=100',{headers:{Accept:'application/vnd.github+json'}});
-  if(!r.ok)throw new Error('GitHub '+r.status);
-  const releases=await r.json();
-  const memberReleases=releases
-   .filter(x=>!x.draft)
-   .map(x=>({...x,memberApk:(x.assets||[]).find(a=>a.name.toLowerCase()==='app-member-release.apk'),build:Number((x.tag_name.match(/\+(\d+)$/)||[])[1]||0)}))
-   .filter(x=>x.memberApk && x.memberApk.browser_download_url)
-   .sort((a,b)=>b.build-a.build || new Date(b.published_at||b.created_at)-new Date(a.published_at||a.created_at));
-  if(memberReleases.length){
-   const latest=memberReleases[0];
-   versionEl.textContent='APK Anggota: '+latest.tag_name;
-   downloadLink.href=latest.memberApk.browser_download_url+'?download=1';
-   downloadLink.removeAttribute('aria-disabled');
-   downloadLink.style.pointerEvents='';
-   downloadLink.style.opacity='';
-   downloadLink.setAttribute('download','app-member-release.apk');
-  }else{
-   versionEl.textContent='APK Anggota belum tersedia. Silakan hubungi Admin.';
-   downloadLink.textContent='APK Anggota belum tersedia';
-  }
- }catch(e){
-  versionEl.textContent='Gagal memeriksa APK Anggota. Coba muat ulang halaman.';
-  console.error(e);
- }
+ // APK Anggota disalin ke folder website/downloads oleh workflow khusus.
+ // Tautan ini tidak pernah menunjuk ke APK Admin atau halaman Releases GitHub.
+ downloadLink.href='downloads/app-member-release.apk?download=1';
+ downloadLink.removeAttribute('aria-disabled');
+ downloadLink.style.pointerEvents='';
+ downloadLink.style.opacity='';
+ downloadLink.setAttribute('download','app-member-release.apk');
+ versionEl.textContent='Unduh langsung APK Anggota KSP Mitra Sejahtera.';
 }
 loadProducts();loadRelease();
 </script>
