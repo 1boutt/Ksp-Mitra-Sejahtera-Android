@@ -6141,7 +6141,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
                         ? 'Maaf, pengisian Saldo simpanan Sebesar ${money(r['amount'])} tidak berhasil atau telah melewati batas waktu pembayaran.\nTanggal : $txDate  Status : Gagal\nNo transaksi : $txNumber'
                         : 'Pengisian Saldo simpanan Sebesar ${money(r['amount'])} sedang menunggu pembayaran.\nTanggal : $txDate  Status : Menunggu\nNo transaksi : $txNumber'))
                 : (isSuccessfulWithdrawal
-                    ? 'Tarik simpanan\nTransaksi pencairan saldo simpanan telah berhasil di proses\nTransaksi : Pencairan Saldo simpanan\nTanggal : ${DateFormat('dd/MM/yy').format(DateTime.parse(r['created_at'].toString()).toLocal())}\nStatus : Berhasil\nNo transaksi : ${(r['transaction_number']??'-').toString()}'
+                    ? 'Tarik simpanan\nTransaksi pencairan saldo simpanan telah berhasil di proses\nTransaksi : Pencairan Saldo simpanan\nTanggal : ${DateFormat('dd/MM/yy').format(DateTime.parse((r['reviewed_at']??r['created_at']).toString()).toLocal())}\nStatus : Berhasil\nNo transaksi : ${(r['transaction_number']??'-').toString()}'
                     : 'Tanggal: $txDate\nStatus: ${r['status']}\nNo transaksi: $txNumber');
               return Card(
                 margin:const EdgeInsets.only(bottom:7),
@@ -6495,7 +6495,7 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
   Future<void> _walletReview(Map<String,dynamic> r,String status) async{
     final n=await _note();if(n==null)return;
     try{
-      final update=<String,dynamic>{'status':status,'admin_note':n};
+      final update=<String,dynamic>{'status':status,'admin_note':n,'reviewed_by':supabase.auth.currentUser?.id,'reviewed_at':DateTime.now().toIso8601String()};
       final isApprovedWithdrawal=status=='approved'&&r['request_type']=='withdrawal';
       if(isApprovedWithdrawal){
         final random=math.Random.secure();
