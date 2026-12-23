@@ -6129,7 +6129,6 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
               final r=rows[index];
               final isTopup=r['request_type']=='topup';
               final txStatus=(r['status']??'').toString().toLowerCase();
-              final txDate=DateFormat('dd/MM/yyyy').format(DateTime.parse(r['created_at'].toString()).toLocal());
               final txNumber=(r['transaction_number']??'-').toString();
               final isSuccessfulWithdrawal=!isTopup&&txStatus=='approved';
               final txMessage=isTopup
