@@ -2327,28 +2327,38 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       ])))),
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,18,16,28),children:[
         const Padding(padding:EdgeInsets.only(bottom:12),child:Text('PRODUK',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7,color:Color(0xFF172B50)))),
-        GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,mainAxisSpacing:4,crossAxisSpacing:4,childAspectRatio:1.05,children:[
-          quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),_openLoanMenu),
-          quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),_openCreditMenu),
-          quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false)))),
-          quick(Icons.savings_outlined,'Simpanan',const Color(0xFF23845B),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
-          quick(Icons.badge_outlined,'Kartu Anggota',const Color(0xFF6B55A3),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
-          quick(Icons.savings_outlined,'Deposito',const Color(0xFF23845B),()=>_showUnavailableService('Deposito','Produk deposito belum tersedia.')),
-          quick(Icons.phone_android_outlined,'Pulsa & Paket Data',const Color(0xFF145DA0),()=>_showUnavailableService('Pulsa dan Paket Data','Layanan belum tersedia.')),
-          quick(Icons.electrical_services_outlined,'Listrik/PLN',const Color(0xFFF0A000),()=>_showUnavailableService('Listrik/PLN','Layanan belum tersedia.')),
-          quick(Icons.account_balance_wallet_outlined,'Tabung Emas',const Color(0xFFD4A017),()=>_showUnavailableService('Tabung Emas','Layanan tabung emas belum tersedia.')),
-        ]),
+        Container(
+          width:double.infinity,
+          padding:const EdgeInsets.symmetric(horizontal:8,vertical:12),
+          decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.05),blurRadius:10,offset:const Offset(0,3))]),
+          child:GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,mainAxisSpacing:8,crossAxisSpacing:4,childAspectRatio:1.05,children:[
+            quick(Icons.savings_outlined,'Simpanan',const Color(0xFF23845B),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
+            quick(Icons.savings_outlined,'Deposito',const Color(0xFF23845B),()=>_showUnavailableService('Deposito','Produk deposito belum tersedia.')),
+            quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),_openLoanMenu),
+            quick(Icons.account_balance_wallet_outlined,'Tabung Emas',const Color(0xFFD4A017),()=>_showUnavailableService('Tabung Emas','Layanan tabung emas belum tersedia.')),
+            quick(Icons.phone_android_outlined,'Pulsa & Paket Data',const Color(0xFF145DA0),()=>_showUnavailableService('Pulsa dan Paket Data','Layanan belum tersedia.')),
+            quick(Icons.electrical_services_outlined,'Listrik/PLN',const Color(0xFFF0A000),()=>_showUnavailableService('Listrik/PLN','Layanan belum tersedia.')),
+            quick(Icons.badge_outlined,'Kartu Anggota',const Color(0xFF6B55A3),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
+            quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false)))),
+            quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),_openCreditMenu),
+          ]),
+        ),        ]),
         const SizedBox(height:22),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF171717))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
-        Card(color:const Color(0xFFFFF1E7),child:ListTile(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),leading:const Icon(Icons.fact_check_outlined,color:Color(0xFFB36A00),size:35),title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:navy)),subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur'),trailing:const Icon(Icons.arrow_forward,color:red))),
+        Card(clipBehavior:Clip.antiAlias,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16)),child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFF172B50),Color(0xFF6F829F),Color(0xFFFFFFFF)])),padding:const EdgeInsets.symmetric(horizontal:16,vertical:14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[const Icon(Icons.fact_check_outlined,color:Colors.white,size:30),const SizedBox(width:10),const Expanded(child:Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:Colors.white,fontSize:16))),const Icon(Icons.arrow_forward,color:Colors.white)]),const SizedBox(height:8),const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur',style:TextStyle(color:Color(0xFF172B50),fontWeight:FontWeight.w600))]))),
         const SizedBox(height:18),const Text('LAYANAN LAINNYA',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF171717))),
         const SizedBox(height:10),
-        GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,mainAxisSpacing:4,crossAxisSpacing:4,childAspectRatio:1.05,children:[
-          quick(Icons.water_drop_outlined,'PDAM',const Color(0xFF1687C9),()=>_showUnavailableService('PDAM','Layanan pembayaran PDAM belum tersedia.')),
-          quick(Icons.phone_in_talk_outlined,'Telkom',const Color(0xFF145DA0),()=>_showUnavailableService('Telkom','Layanan Telkom belum tersedia.')),
-          quick(Icons.trending_up_outlined,'Reksa Dana',const Color(0xFF23845B),()=>_showUnavailableService('Reksa Dana','Layanan Reksa Dana belum tersedia.')),
-          quick(Icons.health_and_safety_outlined,'Asuransi',const Color(0xFF6B55A3),()=>_showUnavailableService('Asuransi','Layanan Asuransi belum tersedia.')),
-        ]),
+        Container(
+          width:double.infinity,
+          padding:const EdgeInsets.symmetric(horizontal:8,vertical:12),
+          decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.05),blurRadius:10,offset:const Offset(0,3))]),
+          child:GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,mainAxisSpacing:8,crossAxisSpacing:4,childAspectRatio:1.05,children:[
+            quick(Icons.water_drop_outlined,'PDAM',const Color(0xFF1687C9),()=>_showUnavailableService('PDAM','Layanan pembayaran PDAM belum tersedia.')),
+            quick(Icons.phone_in_talk_outlined,'Telkom',const Color(0xFF145DA0),()=>_showUnavailableService('Telkom','Layanan Telkom belum tersedia.')),
+            quick(Icons.trending_up_outlined,'Reksa Dana',const Color(0xFF23845B),()=>_showUnavailableService('Reksa Dana','Layanan Reksa Dana belum tersedia.')),
+            quick(Icons.health_and_safety_outlined,'Asuransi',const Color(0xFF6B55A3),()=>_showUnavailableService('Asuransi','Layanan Asuransi belum tersedia.')),
+          ]),
+        ),        ]),
       ]))
     ]));
   }
