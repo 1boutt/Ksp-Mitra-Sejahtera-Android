@@ -134,14 +134,38 @@ async function loadProducts(){
  }catch(e){statusEl.textContent='Katalog belum dapat dimuat. Silakan coba lagi nanti.';console.error(e);}
 }
 async function loadRelease(){
+ const versionEl=document.getElementById('app-version');
+ const downloadLink=document.getElementById('download-link');
+ // Fail closed: the website must never select an Admin APK.
+ downloadLink.href='#';
+ downloadLink.setAttribute('aria-disabled','true');
+ downloadLink.style.pointerEvents='none';
+ downloadLink.style.opacity='.65';
  try{
   const r=await fetch('https://api.github.com/repos/1boutt/Ksp-Mitra-Sejahtera-Android/releases?per_page=100',{headers:{Accept:'application/vnd.github+json'}});
   if(!r.ok)throw new Error('GitHub '+r.status);
   const releases=await r.json();
-  const parsed=releases.filter(x=>!x.draft&&x.assets?.some(a=>a.name.toLowerCase().endsWith('.apk'))).map(x=>({...x,build:Number((x.tag_name.match(/\+(\d+)$/)||[])[1]||0)})).sort((a,b)=>b.build-a.build);
-  if(parsed.length){const latest=parsed[0],apk=latest.assets.find(a=>a.name.toLowerCase()==='app-member-release.apk');document.getElementById('app-version').textContent='Rilis APK terakhir: '+latest.tag_name;document.getElementById('download-link').href=apk.browser_download_url;}
-  else document.getElementById('app-version').textContent='Lihat halaman rilis untuk versi terbaru.';
- }catch(e){document.getElementById('app-version').textContent='Versi terbaru dapat diperiksa di halaman rilis GitHub.';console.error(e);}
+  const memberReleases=releases
+   .filter(x=>!x.draft)
+   .map(x=>({...x,memberApk:(x.assets||[]).find(a=>a.name.toLowerCase()==='app-member-release.apk'),build:Number((x.tag_name.match(/\\+(\\d+)$/)||[])[1]||0)}))
+   .filter(x=>x.memberApk && x.memberApk.browser_download_url)
+   .sort((a,b)=>b.build-a.build || new Date(b.published_at||b.created_at)-new Date(a.published_at||a.created_at));
+  if(memberReleases.length){
+   const latest=memberReleases[0];
+   versionEl.textContent='APK Anggota: '+latest.tag_name;
+   downloadLink.href=latest.memberApk.browser_download_url;
+   downloadLink.removeAttribute('aria-disabled');
+   downloadLink.style.pointerEvents='';
+   downloadLink.style.opacity='';
+   downloadLink.setAttribute('download','app-member-release.apk');
+  }else{
+   versionEl.textContent='APK Anggota belum tersedia. Silakan hubungi Admin.';
+   downloadLink.textContent='APK Anggota belum tersedia';
+  }
+ }catch(e){
+  versionEl.textContent='Gagal memeriksa APK Anggota. Coba muat ulang halaman.';
+  console.error(e);
+ }
 }
 loadProducts();loadRelease();
 </script>
