@@ -356,11 +356,66 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
+  await AppRemoteConfig.load();
   await FirebasePushService.initialize();
   runApp(const KspMitraSejahteraApp());
 }
 
 final supabase = Supabase.instance.client;
+
+/// Remote, non-sensitive presentation and content settings.
+class AppRemoteConfig {
+  static final Map<String, Map<String, dynamic>> _sections = {};
+  static Future<void> load() async {
+    try {
+      final rows = await supabase.from('app_remote_config')
+          .select('config_key,config_value').eq('is_active', true)
+          .timeout(const Duration(seconds: 4));
+      _sections
+        ..clear()
+        ..addEntries((rows as List).whereType<Map>().map((row) => MapEntry(
+          (row['config_key'] ?? '').toString(),
+          Map<String, dynamic>.from(row['config_value'] as Map? ?? const {}),
+        )));
+    } catch (error) {
+      debugPrint('Remote app configuration unavailable; using defaults: $error');
+    }
+  }
+  static Map<String, dynamic> section(String name) => _sections[name] ?? const {};
+  static String text(String sectionName, String key, String fallback) {
+    final value = section(sectionName)[key];
+    return value is String && value.trim().isNotEmpty ? value : fallback;
+  }
+  static Color color(String key, Color fallback) {
+    final value = section('theme')[key];
+    if (value is! String) return fallback;
+    try {
+      var hex = value.trim().replaceFirst('#', '');
+      if (hex.length == 6) hex = 'FF$hex';
+      if (hex.length != 8) return fallback;
+      return Color(int.parse(hex, radix: 16));
+    } catch (_) { return fallback; }
+  }
+  static String menuText(String key, String field, String fallback) {
+    final items = section('navigation')['member_menu'];
+    if (items is! List) return fallback;
+    for (final item in items.whereType<Map>()) {
+      if (item['key'] == key && item[field] is String) {
+        final value = (item[field] as String).trim();
+        if (value.isNotEmpty) return value;
+      }
+    }
+    return fallback;
+  }
+  static List<String> get shippingMethods {
+    final configured = section('application')['shipping_methods'];
+    if (configured is List && configured.whereType<String>().isNotEmpty) {
+      return configured.whereType<String>().toList(growable: false);
+    }
+    return const ['JNE (Reguler)', 'JNT (Reguler)', 'Lion parcel'];
+  }
+}
+
 
 Future<bool> requireApprovedMember(BuildContext context,{String action='melanjutkan'}) async {
   final uid=supabase.auth.currentUser?.id;
@@ -793,13 +848,13 @@ class KspMitraSejahteraApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     scaffoldMessengerKey: rootScaffoldMessengerKey,
     navigatorKey: rootNavigatorKey,
-    title: 'Ksp Mitra Sejahtera',
+    title: AppRemoteConfig.text('branding', 'app_name', 'Ksp Mitra Sejahtera'),
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF145DA0)),
+      colorScheme: ColorScheme.fromSeed(seedColor: AppRemoteConfig.color('primary_color', const Color(0xFF145DA0))),
       useMaterial3: true,
-      scaffoldBackgroundColor: const Color(0xB8F8FBFD),
-      appBarTheme: const AppBarTheme(backgroundColor: Color(0xEEF8FBFD), foregroundColor: Color(0xFF102A4C), surfaceTintColor: Colors.transparent),
+      scaffoldBackgroundColor: AppRemoteConfig.color('scaffold_background', const Color(0xB8F8FBFD)),
+      appBarTheme: AppBarTheme(backgroundColor: AppRemoteConfig.color('app_bar_background', const Color(0xEEF8FBFD)), foregroundColor: AppRemoteConfig.color('app_bar_foreground', const Color(0xFF102A4C)), surfaceTintColor: Colors.transparent),
     ),
     builder: (context, child) => Stack(
       fit: StackFit.expand,
@@ -2433,18 +2488,18 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:ClipRRect(borderRadius:BorderRadius.circular(23),child:SizedBox(height:190,width:double.infinity,child:Stack(fit:StackFit.expand,children:[
         Image.network('https://barat.jakarta.go.id/storage/images/berita/50d158d49afac66302d8ba382c7eeb5d.jpg',fit:BoxFit.cover,errorBuilder:(c,e,st)=>Container(color:const Color(0xFF26365A))),
         const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.centerLeft,end:Alignment.centerRight,colors:[Color(0xE6102747),Color(0x99102747),Colors.transparent]))),
-        Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(padding:const EdgeInsets.symmetric(horizontal:13,vertical:8),decoration:BoxDecoration(color:gold,borderRadius:BorderRadius.circular(25)),child:const Text('LAYANAN ANGGOTA',style:TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF432B14)))),const Spacer(),const Text('Bersama membangun kesejahteraan anggota.',style:TextStyle(fontSize:21,height:1.12,fontWeight:FontWeight.w900,color:Colors.white)),const SizedBox(height:7),const Text('Gotong royong, simpanan, dan layanan koperasi dalam satu aplikasi.',style:TextStyle(fontSize:12,color:Colors.white))]))
+        Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(padding:const EdgeInsets.symmetric(horizontal:13,vertical:8),decoration:BoxDecoration(color:gold,borderRadius:BorderRadius.circular(25)),child:Text(AppRemoteConfig.text('home','service_badge','LAYANAN ANGGOTA'),style:const TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF432B14)))),const Spacer(),Text(AppRemoteConfig.text('home','hero_title','Bersama membangun kesejahteraan anggota.'),style:const TextStyle(fontSize:21,height:1.12,fontWeight:FontWeight.w900,color:Colors.white)),const SizedBox(height:7),Text(AppRemoteConfig.text('home','hero_subtitle','Gotong royong, simpanan, dan layanan koperasi dalam satu aplikasi.'),style:const TextStyle(fontSize:12,color:Colors.white))]))
       ])))),
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,18,16,28),children:[
-        menuPanel('PRODUK',[
+        menuPanel(AppRemoteConfig.text('home','products_title','PRODUK'),[
           quick(Icons.savings_outlined,'Simpanan',const Color(0xFF23845B),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
           quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),_openLoanMenu),
           quick(Icons.phone_android_outlined,'Kredit HP',const Color(0xFF145DA0),_openCreditMenu),
           quick(Icons.account_balance_wallet_outlined,'Deposito',const Color(0xFF6B55A3),()=>_showUnavailableService('Deposito','Produk deposito belum tersedia.')),
         ]),
-        Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('PENAWARAN UNGGULAN',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
+        Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(AppRemoteConfig.text('home','featured_title','PENAWARAN UNGGULAN'),style:const TextStyle(fontSize:14,fontWeight:FontWeight.w900,color:Color(0xFF657078))),TextButton(onPressed:()=>_goTab(10),child:const Text('Lihat semua',style:TextStyle(color:red)))]),
         Card(clipBehavior:Clip.antiAlias,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)),child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVerificationPage())).then((_)=>setState(()=>verification=loadVerification())),child:Ink(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF0B1F3A),Color(0xFF173B68),Color(0xFF24558A)])),child:ListTile(leading:const Icon(Icons.fact_check_outlined,color:gold,size:35),title:const Text('Verifikasi Data',style:TextStyle(fontWeight:FontWeight.w900,color:Colors.white)),subtitle:const Text('Silahkan Verifikasi Data Anggota untuk membuka semua fitur',style:TextStyle(color:Colors.white70)),trailing:const Icon(Icons.arrow_forward,color:Colors.white))))),
-        menuPanel('LAYANAN LAINNYA',[
+        menuPanel(AppRemoteConfig.text('home','other_services_title','LAYANAN LAINNYA'),[
           quick(Icons.phone_android_outlined,'Pulsa dan Paket Data',const Color(0xFF145DA0),()=>_showUnavailableService('Pulsa dan Paket Data','Layanan belum tersedia.')),
           quick(Icons.electrical_services_outlined,'Listrik/PLN',const Color(0xFFF0A000),()=>_showUnavailableService('Listrik/PLN','Layanan belum tersedia.')),
           quick(Icons.savings_outlined,'Tabung Emas',const Color(0xFFB58A25),()=>_showUnavailableService('Tabung Emas','Layanan belum tersedia.')),
@@ -2459,11 +2514,11 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   Widget _activityHub()=>KspActivityBackdrop(scene:'activity',child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Aktivitas',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Color(0xFF172B50))),
     const SizedBox(height:12),
-    _homeTile(Icons.payments_outlined,'Pinjaman','Ajukan dan pantau layanan pinjaman',_openLoanMenu),
-    _homeTile(Icons.savings_outlined,'Simpanan','Lihat saldo dan riwayat simpanan',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
-    _homeTile(Icons.badge_outlined,'Kartu Anggota','Lihat kartu keanggotaan koperasi',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
-    _homeTile(Icons.receipt_long_outlined,'Riwayat Pembayaran','Tagihan dan kuitansi',()=>_goTab(7)),
-    _homeTile(Icons.notifications_outlined,'Notifikasi','Informasi koperasi',()=>_goTab(8)),
+    _homeTile(Icons.payments_outlined,AppRemoteConfig.menuText('pinjaman','label','Pinjaman'),AppRemoteConfig.menuText('pinjaman','subtitle','Ajukan dan pantau layanan pinjaman'),_openLoanMenu),
+    _homeTile(Icons.savings_outlined,AppRemoteConfig.menuText('simpanan','label','Simpanan'),AppRemoteConfig.menuText('simpanan','subtitle','Lihat saldo dan riwayat simpanan'),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberWalletPage()))),
+    _homeTile(Icons.badge_outlined,AppRemoteConfig.menuText('member_card','label','Kartu Anggota'),AppRemoteConfig.menuText('member_card','subtitle','Lihat kartu keanggotaan koperasi'),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
+    _homeTile(Icons.receipt_long_outlined,AppRemoteConfig.menuText('payments','label','Riwayat Pembayaran'),AppRemoteConfig.menuText('payments','subtitle','Tagihan dan kuitansi'),()=>_goTab(7)),
+    _homeTile(Icons.notifications_outlined,AppRemoteConfig.menuText('notifications','label','Notifikasi'),AppRemoteConfig.menuText('notifications','subtitle','Informasi koperasi'),()=>_goTab(8)),
   ]));
   Widget _applicationHub()=>ListView(padding:const EdgeInsets.all(16),children:[
     const ApplicationPromoBanner(),
@@ -2988,7 +3043,7 @@ class CashPurchaseAddressPage extends StatefulWidget {
 class _CashPurchaseAddressPageState extends State<CashPurchaseAddressPage>{
   final name=TextEditingController(),phone=TextEditingController(),street=TextEditingController(),rtRw=TextEditingController(),kelurahan=TextEditingController(),kecamatan=TextEditingController(),city=TextEditingController(),postal=TextEditingController();
   String shipping='JNE (Reguler)';bool insurance=false,busy=false;String? error;
-  static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
+  static List<String> get shippingMethods => AppRemoteConfig.shippingMethods;
   @override void initState(){super.initState();_loadProfile();}
   Future<void> _loadProfile()async{try{final p=await supabase.from('profiles').select('full_name,phone,shipping_address').eq('id',supabase.auth.currentUser!.id).single();name.text=(p['full_name']??'').toString();phone.text=(p['phone']??'').toString();street.text=(p['shipping_address']??'').toString();}catch(_){}}
   Future<void> _submit()async{
@@ -3911,7 +3966,7 @@ class _ApplyPageState extends State<ApplyPage>{
   final note=TextEditingController();
   final shipStreet=TextEditingController(),shipHouse=TextEditingController(),shipRtRw=TextEditingController(),shipKelurahan=TextEditingController(),shipKecamatan=TextEditingController(),shipCity=TextEditingController(),shipPostal=TextEditingController();
   int tenor=12;String? shippingMethod;bool busy=false,agreedTerms=false,shippingInsurance=false;String? error;
-  static const shippingMethods=['JNE (Reguler)','JNT (Reguler)','Lion parcel'];
+  static List<String> get shippingMethods => AppRemoteConfig.shippingMethods;
   List<int> get tenors=>const [3,6,9,12,18,24];
   double get cash=>((widget.product['selected_variant'] is Map?widget.product['selected_variant']['cash_price']:widget.product['cash_price']) as num).toDouble();
   double get down=>cash*dpPercent/100;
