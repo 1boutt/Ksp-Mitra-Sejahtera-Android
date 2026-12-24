@@ -66,7 +66,8 @@ jobs:
           fi
           rm -rf website/downloads
           mkdir -p website/downloads
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT_NAME" --dir "$RUNNER_TEMP/member-artifact"\n          install -m 0644 "$RUNNER_TEMP/member-artifact/app-member-release.apk" website/downloads/app-member-release.apk
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT_NAME" --dir "$RUNNER_TEMP/member-artifact"
+          install -m 0644 "$RUNNER_TEMP/member-artifact/app-member-release.apk" website/downloads/app-member-release.apk
           test -s website/downloads/app-member-release.apk
           rm -f website/downloads/app-admin-release.apk
           if find website/downloads -iname '*admin*.apk' | grep -q .; then
