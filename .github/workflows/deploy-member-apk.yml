@@ -7,7 +7,7 @@ on:
       - "website/**"
       - ".github/workflows/deploy-member-apk.yml"
   workflow_run:
-    workflows: ["Build Ksp Mitra Sejahtera APK - updater fix"]
+    workflows: ["KSP Anggota Independent Release"]
     types: [completed]
 
 permissions:
@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.name == 'KSP Anggota Independent Release') }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -42,11 +42,11 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "workflow_run" ]]; then
             RUN_ID="$(jq -r '.workflow_run.id' "$GITHUB_EVENT_PATH")"
           else
-            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-apk.yml/runs?status=success&per_page=50" --jq '.workflow_runs[] | select(.name == "Build Ksp Mitra Sejahtera APK - updater fix") | .id' | head -n 1)"
+            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-member-release.yml/runs?status=success&per_page=50" --jq '.workflow_runs[] | select(.name == "KSP Anggota Independent Release") | .id' | head -n 1)"
           fi
           test -n "$RUN_ID"
           ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts")"
-          ARTIFACT_NAME="$(echo "$ARTIFACTS" | jq -r '.artifacts[] | select(.expired == false and (.name | startswith("Ksp-Mitra-Sejahtera-Admin-Member-Beta-"))) | .name' | head -n 1)"
+          ARTIFACT_NAME="$(echo "$ARTIFACTS" | jq -r '.artifacts[] | select(.expired == false and (.name | startswith("Ksp-Mitra-Sejahtera-Anggota-Beta-"))) | .name' | head -n 1)"
           test -n "$ARTIFACT_NAME"
           BUILD="${ARTIFACT_NAME##*-}"
           CURRENT=0
@@ -66,7 +66,7 @@ jobs:
           fi
           rm -rf website/downloads
           mkdir -p website/downloads
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT_NAME" --dir website/downloads
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT_NAME" --dir "$RUNNER_TEMP/member-artifact"\n          install -m 0644 "$RUNNER_TEMP/member-artifact/app-member-release.apk" website/downloads/app-member-release.apk
           test -s website/downloads/app-member-release.apk
           rm -f website/downloads/app-admin-release.apk
           if find website/downloads -iname '*admin*.apk' | grep -q .; then
