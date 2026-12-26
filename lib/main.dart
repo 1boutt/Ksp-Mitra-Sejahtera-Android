@@ -5944,7 +5944,7 @@ class _EwalletTopupPageState extends State<EwalletTopupPage> {
       final d=r.data is Map?Map<String,dynamic>.from(r.data as Map):<String,dynamic>{};
       if(r.status>=400||d['error']!=null)throw Exception((d['error']??'Metode pembayaran Tipzy belum tersedia.').toString());
       final rows=List<Map<String,dynamic>>.from((d['channels'] is List?d['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
-      if(mounted)setState(()=>{_channels=rows,_selectedChannel=rows.isEmpty?null:(rows.any((e)=>(e['code']??'').toString()==_selectedChannel)?_selectedChannel:(rows.first['code']??'').toString())});
+      if(mounted)setState((){_channels=rows;_selectedChannel=rows.isEmpty?null:(rows.any((e)=>(e['code']??'').toString()==_selectedChannel)?_selectedChannel:(rows.first['code']??'').toString());});
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
     finally{if(mounted)setState(()=>_loading=false);}
   }
