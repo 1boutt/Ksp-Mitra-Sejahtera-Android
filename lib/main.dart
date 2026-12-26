@@ -5983,7 +5983,41 @@ class _EwalletTopupPageState extends State<EwalletTopupPage> {
   }
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Topup E-Wallet')),body:SafeArea(child:kspMenuPanel(ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Pilih E-Wallet',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:Color(0xFF102A4C))),const SizedBox(height:10),
-    SizedBox(height:104,child:ListView(scrollDirection:Axis.horizontal,children:['DANA','OVO','GoPay','ShopeePay','LinkAja'].map((name)=>Padding(padding:const EdgeInsets.only(right:9),child:InkWell(onTap:()=>setState(()=>_provider=name),borderRadius:BorderRadius.circular(10),child:Container(width:116,padding:const EdgeInsets.all(8),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(10),border:Border.all(color:_provider==name?const Color(0xFF145DA0):const Color(0xFFD8DEE7),width:_provider==name?2:1)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Expanded(child:_walletLogo(name)),const SizedBox(height:4),Text(name,style:TextStyle(fontWeight:FontWeight.w800,color:_provider==name?const Color(0xFF145DA0):const Color(0xFF252525)))])))) .toList())),
+     SizedBox(
+       height: 104,
+       child: ListView(
+         scrollDirection: Axis.horizontal,
+         children: ['DANA', 'OVO', 'GoPay', 'ShopeePay', 'LinkAja'].map((name) {
+           return Padding(
+             padding: const EdgeInsets.only(right: 9),
+             child: InkWell(
+               onTap: () => setState(() => _provider = name),
+               borderRadius: BorderRadius.circular(10),
+               child: Container(
+                 width: 116,
+                 padding: const EdgeInsets.all(8),
+                 decoration: BoxDecoration(
+                   color: Colors.white,
+                   borderRadius: BorderRadius.circular(10),
+                   border: Border.all(
+                     color: _provider == name ? const Color(0xFF145DA0) : const Color(0xFFD8DEE7),
+                     width: _provider == name ? 2 : 1,
+                   ),
+                 ),
+                 child: Column(
+                   mainAxisAlignment: MainAxisAlignment.center,
+                   children: [
+                     Expanded(child: _walletLogo(name)),
+                     const SizedBox(height: 4),
+                     Text(name, style: TextStyle(fontWeight: FontWeight.w800, color: _provider == name ? const Color(0xFF145DA0) : const Color(0xFF252525))),
+                   ],
+                 ),
+               ),
+             ),
+           );
+         }).toList(),
+       ),
+     ),
     const SizedBox(height:14),const Text('Nomor Tujuan',style:TextStyle(fontWeight:FontWeight.w800,color:Color(0xFF102A4C))),const SizedBox(height:8),
     TextField(controller:_destination,keyboardType:TextInputType.phone,inputFormatters:[FilteringTextInputFormatter.digitsOnly],decoration:const InputDecoration(hintText:'Masukkan nomor HP / ID E-Wallet',prefixIcon:Icon(Icons.phone_android),border:OutlineInputBorder())),
     const SizedBox(height:18),const Text('Pilih Nominal Saldo',style:TextStyle(fontWeight:FontWeight.w800,color:Color(0xFF102A4C))),const SizedBox(height:10),
