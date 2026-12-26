@@ -261,6 +261,30 @@ jobs:
                                           result.success(manager.enqueue(request))
                                       }
                                   }
+                                  "findBackgroundDownload" -> {
+                                      val build = call.argument<Int>("build")
+                                      if (build == null || build <= 0) {
+                                          result.error("INVALID_BUILD", "Nomor build tidak valid.", null)
+                                      } else {
+                                          val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                          val cursor = manager.query(DownloadManager.Query())
+                                          var recoveredId: Long? = null
+                                          cursor.use {
+                                              val titleColumn = it.getColumnIndex(DownloadManager.COLUMN_TITLE)
+                                              val descriptionColumn = it.getColumnIndex(DownloadManager.COLUMN_DESCRIPTION)
+                                              val idColumn = it.getColumnIndex(DownloadManager.COLUMN_ID)
+                                              while (it.moveToNext()) {
+                                                  val title = if (titleColumn >= 0) it.getString(titleColumn) else null
+                                                  val description = if (descriptionColumn >= 0) it.getString(descriptionColumn) else null
+                                                  if (title == "Pembaruan KSP Mitra Sejahtera" &&
+                                                      description == "Mengunduh pembaruan aplikasi Beta $build") {
+                                                      recoveredId = it.getLong(idColumn)
+                                                  }
+                                              }
+                                          }
+                                          result.success(recoveredId)
+                                      }
+                                  }
                                   "getBackgroundDownloadStatus" -> {
                                       val id = call.argument<Number>("id")?.toLong()
                                       if (id == null || id <= 0L) {
