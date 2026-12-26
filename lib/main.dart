@@ -5953,12 +5953,13 @@ class _EwalletTopupPageState extends State<EwalletTopupPage> {
     final number=_destination.text.trim().replaceAll(RegExp(r'[^0-9]'),'');
     if(number.length<9||number.length>15){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Masukkan nomor HP atau ID E-Wallet yang valid.')));return;}
     if(_nominal==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pilih nominal Topup E-Wallet terlebih dahulu.')));return;}
-    if(_selectedChannel==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pilih metode pembayaran Tipzy.')));return;}
-    final ok=await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>_EwalletPurchasePage(provider:_provider,destination:number,amount:_nominal!,channels:_channels,selected:_selectedChannel!,logoUrl:_logos[_provider]!)));
-    if(ok!=true||!mounted)return;
+    if(_channels.isEmpty){await _loadChannels();if(_channels.isEmpty)return;}
+    final selected=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>_EwalletPurchasePage(provider:_provider,destination:number,amount:_nominal!,channels:_channels,selected:_selectedChannel??(_channels.first['code']??'').toString(),logoUrl:_logos[_provider]!)));
+    if(selected==null||!mounted)return;
+    _selectedChannel=selected;
     setState(()=>_creating=true);showKspPaymentLoading(context,'Membuat pembayaran melalui Tipzy');
     try{
-      final r=await supabase.functions.invoke('ksp-tipzy-create-ewallet-payment',body:{'provider':_provider,'destination_number':number,'amount':_nominal,'payment_channel':_selectedChannel});
+      final r=await supabase.functions.invoke('ksp-tipzy-create-ewallet-payment',body:{'provider':_provider,'destination_number':number,'amount':_nominal,'payment_channel':selected});
       if(mounted)hideKspPaymentLoading(context);
       final d=r.data is Map?Map<String,dynamic>.from(r.data as Map):<String,dynamic>{};
       if(r.status>=400||d['error']!=null)throw Exception((d['error']??'Pembayaran Tipzy belum dapat dibuat.').toString());
@@ -5987,10 +5988,6 @@ class _EwalletTopupPageState extends State<EwalletTopupPage> {
     TextField(controller:_destination,keyboardType:TextInputType.phone,inputFormatters:[FilteringTextInputFormatter.digitsOnly],decoration:const InputDecoration(hintText:'Masukkan nomor HP / ID E-Wallet',prefixIcon:Icon(Icons.phone_android),border:OutlineInputBorder())),
     const SizedBox(height:18),const Text('Pilih Nominal Saldo',style:TextStyle(fontWeight:FontWeight.w800,color:Color(0xFF102A4C))),const SizedBox(height:10),
     Wrap(spacing:9,runSpacing:9,children:_nominals.map((a)=>ChoiceChip(label:Text(_rupiah(a)),selected:_nominal==a,onSelected:(_)=>setState(()=>_nominal=a))).toList()),
-    const SizedBox(height:20),const Text('Metode Pembayaran',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:Color(0xFF252525))),
-    if(_loading)const Center(child:Padding(padding:EdgeInsets.all(18),child:CircularProgressIndicator()))
-    else if(_channels.isEmpty)OutlinedButton.icon(onPressed:_loadChannels,icon:const Icon(Icons.refresh),label:const Text('Muat Ulang Metode Tipzy'))
-    else ..._channels.map((c){final code=(c['code']??'').toString(),label=(c['label']??code).toString();return Card(color:const Color(0xFFF7F8FA),elevation:0,child:RadioListTile<String>(value:code,groupValue:_selectedChannel,onChanged:(v)=>setState(()=>_selectedChannel=v),title:Text(label,style:const TextStyle(fontWeight:FontWeight.w700,color:Color(0xFF252525))),secondary:paymentChannelLogo(code,label,logoUrl:c['logo_url']?.toString())));}),
     const SizedBox(height:20),SizedBox(height:52,child:FilledButton(onPressed:_creating?null:_continue,style:FilledButton.styleFrom(backgroundColor:const Color(0xFFFF9800),foregroundColor:Colors.white),child:_creating?const CircularProgressIndicator(color:Colors.white):const Text('Lanjutkan Pembayaran',style:TextStyle(letterSpacing:1.1,fontWeight:FontWeight.w800)))),
     const SizedBox(height:10),const Text('Pembayaran diterima melalui Tipzy. Pengisian saldo E-Wallet tujuan diproses melalui server PPOB KSP.',textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:Color(0xFF65758B))),
   ])))));
@@ -6019,7 +6016,7 @@ class _EwalletPurchasePageState extends State<_EwalletPurchasePage>{
       const SizedBox(height:20),const Center(child:Text('Pilih Metode Pembayaran',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Color(0xFF333333)))),
       const SizedBox(height:16),const Padding(padding:EdgeInsets.symmetric(horizontal:10),child:Text('Pembayaran melalui Tipzy',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:Color(0xFF333333)))),
       ...widget.channels.map((c){final code=(c['code']??'').toString(),label=(c['label']??code).toString();return Card(color:const Color(0xFFF7F8FA),elevation:0,child:RadioListTile<String>(value:code,groupValue:selected,onChanged:(v)=>setState(()=>selected=v),title:Text(label,style:const TextStyle(fontWeight:FontWeight.w700,color:Color(0xFF333333))),secondary:paymentChannelLogo(code,label,logoUrl:c['logo_url']?.toString())));}),
-      const SizedBox(height:20),SizedBox(height:54,width:double.infinity,child:FilledButton(onPressed:selected==null?null:()=>Navigator.pop(context,true),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFFF9800),foregroundColor:Colors.white),child:const Text('Lanjutkan Pembayaran',style:TextStyle(letterSpacing:1.1,fontWeight:FontWeight.w800)))),
+      const SizedBox(height:20),SizedBox(height:54,width:double.infinity,child:FilledButton(onPressed:selected==null?null:()=>Navigator.pop(context,selected),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFFF9800),foregroundColor:Colors.white),child:const Text('Lanjutkan Pembayaran',style:TextStyle(letterSpacing:1.1,fontWeight:FontWeight.w800)))),
     ]))));
   }
 }
