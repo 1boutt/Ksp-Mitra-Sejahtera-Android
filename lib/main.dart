@@ -5934,7 +5934,14 @@ class _EwalletTopupPageState extends State<EwalletTopupPage> {
   final TextEditingController _destination=TextEditingController();
   String _provider='DANA';int? _nominal;String? _selectedChannel;
   List<Map<String,dynamic>> _channels=[];bool _loading=false,_creating=false;
-  @override void initState(){super.initState();_loadChannels();}
+  late Future<List<Map<String,dynamic>>> _historyFuture;
+  @override void initState(){super.initState();_historyFuture=_loadEwalletHistory();_loadChannels();}
+  Future<List<Map<String,dynamic>>> _loadEwalletHistory() async {
+    final user=supabase.auth.currentUser;
+    if(user==null)return [];
+    return List<Map<String,dynamic>>.from(await supabase.from('ewallet_topup_orders').select('*').eq('customer_id',user.id).order('created_at',ascending:false).limit(30));
+  }
+  Future<void> _refreshEwalletHistory() async {setState(()=>_historyFuture=_loadEwalletHistory());await _historyFuture;}
   @override void dispose(){_destination.dispose();super.dispose();}
   String _rupiah(dynamic v)=>NumberFormat.currency(locale:'id_ID',symbol:'Rp ',decimalDigits:0).format((v as num?)??0);
   Future<void> _loadChannels() async {
@@ -5981,7 +5988,7 @@ class _EwalletTopupPageState extends State<EwalletTopupPage> {
     }catch(e){if(mounted){if(Navigator.of(context,rootNavigator:true).canPop())hideKspPaymentLoading(context);ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}}
     finally{if(mounted)setState(()=>_creating=false);}
   }
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Topup E-Wallet')),body:SafeArea(child:kspMenuPanel(ListView(padding:const EdgeInsets.all(16),children:[
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Topup E-Wallet'),actions:[IconButton(tooltip:'Muat ulang riwayat',onPressed:_refreshEwalletHistory,icon:const Icon(Icons.refresh))]),body:SafeArea(child:kspMenuPanel(ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Pilih E-Wallet',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:Color(0xFF102A4C))),const SizedBox(height:10),
      SizedBox(
        height: 104,
@@ -6024,6 +6031,19 @@ class _EwalletTopupPageState extends State<EwalletTopupPage> {
     Wrap(spacing:9,runSpacing:9,children:_nominals.map((a)=>ChoiceChip(label:Text(_rupiah(a)),selected:_nominal==a,onSelected:(_)=>setState(()=>_nominal=a))).toList()),
     const SizedBox(height:20),SizedBox(height:52,child:FilledButton(onPressed:_creating?null:_continue,style:FilledButton.styleFrom(backgroundColor:const Color(0xFFFF9800),foregroundColor:Colors.white),child:_creating?const CircularProgressIndicator(color:Colors.white):const Text('Lanjutkan Pembayaran',style:TextStyle(letterSpacing:1.1,fontWeight:FontWeight.w800)))),
     const SizedBox(height:10),const Text('Periksa kembali nomor ewallet anda, Pastikan nomor yang anda input sudah benar !',textAlign:TextAlign.center,style:TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:Color(0xFF333333))),
+    const SizedBox(height:22),const Text('Riwayat Topup E-Wallet',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900,color:Color(0xFF102A4C))),const SizedBox(height:8),
+    FutureBuilder<List<Map<String,dynamic>>>(future:_historyFuture,builder:(context,snapshot){
+      if(snapshot.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.all(20),child:Center(child:CircularProgressIndicator()));
+      if(snapshot.hasError)return const Padding(padding:EdgeInsets.all(12),child:Text('Riwayat topup belum dapat dimuat.'));
+      final rows=snapshot.data??[];
+      if(rows.isEmpty)return const Padding(padding:EdgeInsets.all(12),child:Text('Belum ada transaksi topup E-Wallet.',style:TextStyle(color:Color(0xFF555555))));
+      return Column(children:rows.map((r){
+        final status=(r['status']??'').toString().toLowerCase();
+        final statusText=status=='paid'?'Berhasil':(['expired','failed','cancelled'].contains(status))?'Gagal':status=='processing'?'Diproses':'Menunggu Konfirmasi';
+        final date=DateTime.tryParse((r['created_at']??'').toString())?.toLocal()??DateTime.now();
+        return Card(margin:const EdgeInsets.only(bottom:7),child:ListTile(dense:true,leading:const CircleAvatar(child:Icon(Icons.account_balance_wallet_outlined)),title:Text('Topup '+(r['provider']??'E-Wallet').toString(),style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('Transaksi : Topup '+(r['provider']??'E-Wallet').toString()+'\\nNominal : '+_rupiah(r['amount'])+'\\nTanggal : '+DateFormat('dd/MM/yyyy').format(date)+'\\nStatus : '+statusText+'\\nNo transaksi : '+(r['transaction_number']??'-').toString(),style:const TextStyle(fontSize:11.5,height:1.25))));
+      }).toList());
+    }),
   ]))));
 }
 class _EwalletPurchasePage extends StatefulWidget {
@@ -6085,8 +6105,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
   Future<List<Map<String,dynamic>>> _requests() async {
     final withdrawals=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select().eq('customer_id',uid).eq('request_type','withdrawal').order('created_at',ascending:false));
     final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('*').eq('customer_id',uid).order('created_at',ascending:false));
-    final ewallets=List<Map<String,dynamic>>.from(await supabase.from('ewallet_topup_orders').select('*').eq('customer_id',uid).order('created_at',ascending:false));
-    return [...topups.map((r)=>{...r,'request_type':'topup','admin_note':''}),...ewallets.map((r)=>{...r,'request_type':'ewallet','admin_note':''}),...withdrawals].toList()..sort((a,b)=>DateTime.parse(b['created_at'].toString()).compareTo(DateTime.parse(a['created_at'].toString())));
+    return [...topups.map((r)=>{...r,'request_type':'topup','admin_note':''}),...withdrawals].toList()..sort((a,b)=>DateTime.parse(b['created_at'].toString()).compareTo(DateTime.parse(a['created_at'].toString())));
   }
   Future<void> _refresh() async{setState(_load);await Future.wait([wallet,requests]);}
   Future<void> _showTransactionDetail(Map<String,dynamic> r) async {
