@@ -2320,7 +2320,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
   Future<void> refresh() async{setState((){products=loadProducts();verification=loadVerification();hasOpenCredit=loadOpenCredit();hasApprovedProductApplication=loadApprovedProductApplication();approvedApplication=loadActiveApprovedApplication();});await Future.wait([products,verification,hasOpenCredit,hasApprovedProductApplication,approvedApplication]);}
   void _showUnavailableService(String title,String detail){
-    showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:Text(title),content:Text(detail),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Mengerti'))]));
+    showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:Text(title),content:const Text('Layanan ini sedang maintenance !!'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Mengerti'))]));
   }
   Widget _home(){
     const navy=Color(0xFF172B50),red=Color(0xFFD7192D),gold=Color(0xFFFFB51B);
@@ -6690,9 +6690,11 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
   Future<List<Map<String,dynamic>>> _walletEntries() async {
     final requests=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select().order('created_at',ascending:false));
     final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('id,customer_id,transaction_number,amount,status,created_at,payment_channel,paid_at').order('created_at',ascending:false));
+    final ewallets=List<Map<String,dynamic>>.from(await supabase.from('ewallet_topup_orders').select('id,customer_id,transaction_number,provider,destination_number,amount,status,created_at,payment_channel,paid_at').order('created_at',ascending:false));
     final entries=[
       ...requests.map((r)=>{...r,'entry_kind':'request'}),
       ...topups.map((r)=>{...r,'entry_kind':'topup','request_type':'topup'}),
+      ...ewallets.map((r)=>{...r,'entry_kind':'ewallet','request_type':'ewallet'}),
     ];
     entries.sort((a,b)=>DateTime.parse(b['created_at'].toString()).compareTo(DateTime.parse(a['created_at'].toString())));
     final ids=entries.map((r)=>(r['customer_id']??'').toString()).where((id)=>id.isNotEmpty).toSet().toList();
@@ -6754,6 +6756,18 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
       }
       await _refresh();
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+  }
+  Future<void> _confirmEwalletManually(Map<String,dynamic> row) async{
+    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Konfirmasi pembayaran E-Wallet'),
+      content:Text('Pastikan dana benar-benar telah diterima sebelum mengonfirmasi.\\n\\nAnggota: '+(row['member_name']??'Anggota').toString()+'\\nE-Wallet: '+(row['provider']??'-').toString()+'\\nNomor tujuan: '+(row['destination_number']??'-').toString()+'\\nNominal: '+money(row['amount'])+'\\nMetode: '+(row['payment_channel']??'-').toString()+'\\nNo. transaksi: '+(row['transaction_number']??'-').toString()),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton.icon(onPressed:()=>Navigator.pop(ctx,true),icon:const Icon(Icons.verified),label:const Text('Konfirmasi pembayaran'))],
+    ));
+    if(yes!=true)return;
+    try{
+      await supabase.rpc('admin_confirm_ewallet_topup',params:{'p_order_id':row['id']});
+      if(mounted){await _refresh();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Pembayaran topup E-Wallet berhasil dikonfirmasi.')));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Konfirmasi pembayaran gagal: '+e.toString().replaceFirst('Exception: ',''))));}
   }
   Future<void> _confirmTopupManually(Map<String,dynamic> row) async{
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
@@ -6821,14 +6835,15 @@ class _AdminMemberFinancePageState extends State<AdminMemberFinancePage>{
         final rows=snap.data??[];
         return RefreshIndicator(onRefresh:_refresh,child:ListView(children:rows.map((r){
           final isTopup=r['entry_kind']=='topup';
-          final subtitle=isTopup
-            ? 'Anggota: '+r['customer_id'].toString()+'\\nMetode: '+(r['payment_channel']??'-').toString()+'\\nNo. transaksi: '+(r['transaction_number']??'-').toString()+'\\nStatus: '+r['status'].toString()
+          final isEwallet=r['entry_kind']=='ewallet';
+          final subtitle=(isTopup||isEwallet)
+            ? 'Anggota: '+(r['member_name']??r['customer_id']).toString()+'\\n'+(isEwallet?'E-Wallet: '+(r['provider']??'-').toString()+'\\nNomor tujuan: '+(r['destination_number']??'-').toString()+'\\n':'')+'Metode: '+(r['payment_channel']??'-').toString()+'\\nNo. transaksi: '+(r['transaction_number']??'-').toString()+'\\nStatus: '+r['status'].toString()
             : 'Anggota: '+r['customer_id'].toString()+'\\nStatus: '+r['status'].toString()+'\\n'+(r['bank_name']??'-').toString()+' '+(r['bank_account_number']??'-').toString();
           return Card(child:ListTile(
-            leading:CircleAvatar(child:Icon(isTopup?Icons.add_circle_outline:Icons.account_balance_wallet_outlined)),
-            title:Text((isTopup?'Top Up Simpanan':r['request_type'].toString())+' • '+money(r['amount'])),
-            subtitle:Text((isTopup?'Anggota: '+(r['member_name']??'Anggota').toString()+'\n':'')+subtitle),isThreeLine:true,
-            trailing:!isTopup&&r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_walletReview(r,v),itemBuilder:(_)=>const[PopupMenuItem(value:'approved',child:Text('Setujui')),PopupMenuItem(value:'rejected',child:Text('Tolak'))]):(isTopup&&(r['status']=='pending'||r['status']=='creating')?IconButton(tooltip:'Konfirmasi top up manual',onPressed:()=>_confirmTopupManually(r),icon:const Icon(Icons.verified_outlined,color:Colors.white)):(isTopup&&r['status']=='paid'?const Icon(Icons.check_circle,color:Color(0xFF23845B)):null)),
+            leading:CircleAvatar(child:Icon(isTopup||isEwallet?Icons.add_circle_outline:Icons.account_balance_wallet_outlined)),
+            title:Text((isTopup?'Top Up Simpanan':isEwallet?'Top Up '+(r['provider']??'E-Wallet').toString():r['request_type'].toString())+' • '+money(r['amount'])),
+            subtitle:Text((isTopup||isEwallet?'Anggota: '+(r['member_name']??'Anggota').toString()+'\\n':'')+subtitle),isThreeLine:true,
+            trailing:!isTopup&&!isEwallet&&r['status']=='pending'?PopupMenuButton<String>(onSelected:(v)=>_walletReview(r,v),itemBuilder:(_)=>const[PopupMenuItem(value:'approved',child:Text('Setujui')),PopupMenuItem(value:'rejected',child:Text('Tolak'))]):((isTopup||isEwallet)&&(r['status']=='pending'||r['status']=='creating')?IconButton(tooltip:isEwallet?'Konfirmasi pembayaran E-Wallet':'Konfirmasi top up manual',onPressed:()=>isEwallet?_confirmEwalletManually(r):_confirmTopupManually(r),icon:const Icon(Icons.verified_outlined,color:Colors.white)):((isTopup||isEwallet)&&r['status']=='paid'?const Icon(Icons.check_circle,color:Color(0xFF23845B)):null)),
           ));
         }).toList()));
       }),
