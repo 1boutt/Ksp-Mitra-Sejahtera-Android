@@ -734,7 +734,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                       const SizedBox(height: 8),
                       const Text('Sistem memeriksa pembayaran otomatis. Anda juga dapat menekan tombol kapan saja. Konfirmasi yang lebih dahulu diterima sistem akan langsung ditampilkan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color:Colors.black)),
                       const SizedBox(height: 12),
-                      if (!widget.walletTopup) ...[
+                      if (!widget.walletTopup && !widget.ewalletTopup) ...[
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(
