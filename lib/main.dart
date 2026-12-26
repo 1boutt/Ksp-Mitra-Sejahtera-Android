@@ -429,6 +429,9 @@ class _DanaCheckoutPageState extends State<DanaCheckoutPage> {
 
 class TipzyCheckoutPage extends StatefulWidget {
   final bool walletTopup;
+  final bool ewalletTopup;
+  final String? ewalletProvider;
+  final String? ewalletDestination;
   final String? transactionNumber;
   final String transactionId;
   final String channelLabel;
@@ -445,6 +448,9 @@ class TipzyCheckoutPage extends StatefulWidget {
   const TipzyCheckoutPage({
     super.key,
     this.walletTopup = false,
+    this.ewalletTopup = false,
+    this.ewalletProvider,
+    this.ewalletDestination,
     this.transactionNumber,
     required this.transactionId,
     required this.channelLabel,
@@ -487,22 +493,17 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
     try {
       final userId = supabase.auth.currentUser?.id;
       if (userId == null) return;
-      if (widget.walletTopup) {
+      if (widget.ewalletTopup) {
         try {
-          await supabase.functions.invoke(
-            'ksp-tipzy-check-topup-status',
-            body: {'transaction_id': widget.transactionId},
-          );
-        } catch (error) {
-          debugPrint('Ksp Tipzy provider status check failed: $error');
-        }
+          await supabase.functions.invoke('ksp-tipzy-check-ewallet-status',body:{'transaction_id':widget.transactionId});
+        } catch (error) { debugPrint('Ksp E-Wallet payment status check failed: $error'); }
+      } else if (widget.walletTopup) {
+        try {
+          await supabase.functions.invoke('ksp-tipzy-check-topup-status',body:{'transaction_id':widget.transactionId});
+        } catch (error) { debugPrint('Ksp Tipzy provider status check failed: $error'); }
       }
-      final row = await supabase
-          .from(widget.walletTopup ? 'member_wallet_topup_transactions' : 'tipzy_payment_transactions')
-          .select('status')
-          .eq('id', widget.transactionId)
-          .eq('customer_id', userId)
-          .maybeSingle();
+      final table=widget.ewalletTopup?'ewallet_topup_orders':(widget.walletTopup?'member_wallet_topup_transactions':'tipzy_payment_transactions');
+      final row=await supabase.from(table).select('status').eq('id',widget.transactionId).eq('customer_id',userId).maybeSingle();
       final status = (row?['status'] ?? 'pending').toString().toLowerCase();
       if (mounted && status != _paymentStatus) {
         setState(() => _paymentStatus = status);
@@ -585,7 +586,7 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
         : DateFormat('dd/MM/yyyy HH:mm').format(expiry.toLocal());
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.walletTopup ? 'Isi Saldo Simpanan' : 'Pembayaran Tagihan Ksp Mitra Sejahtera')),
+      appBar: AppBar(title: Text(widget.ewalletTopup ? 'Pembayaran Topup E-Wallet' : (widget.walletTopup ? 'Isi Saldo Simpanan' : 'Pembayaran Tagihan Ksp Mitra Sejahtera'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -600,12 +601,13 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
                     const Icon(Icons.verified_user_rounded, size: 42, color: Color(0xFF145DA0)),
                     const SizedBox(height: 8),
                     Text(
-                      widget.walletTopup ? 'Pembayaran Isi Saldo Simpanan Ksp Mitra Sejahtera' : 'Pembayaran Tagihan Ksp Mitra Sejahtera',
+                      widget.ewalletTopup ? 'Pembayaran Topup E-Wallet '+(widget.ewalletProvider??'') : (widget.walletTopup ? 'Pembayaran Isi Saldo Simpanan Ksp Mitra Sejahtera' : 'Pembayaran Tagihan Ksp Mitra Sejahtera'),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.black),
                     ),
                     const SizedBox(height: 6),
                     Text('Metode: ${widget.channelLabel}', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black)), 
+                    if(widget.ewalletTopup&&widget.ewalletDestination!=null)...[Text('Nomor tujuan: '+widget.ewalletDestination!,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:Colors.black)),const SizedBox(height:6)],
                     if (widget.transactionNumber != null) ...[
                       const SizedBox(height: 8),
                       Text('Nomor transaksi: ${widget.transactionNumber}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black)), 
