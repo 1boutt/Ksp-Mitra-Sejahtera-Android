@@ -5990,7 +5990,7 @@ class _EwalletTopupPageState extends State<EwalletTopupPage> {
     Wrap(spacing:9,runSpacing:9,children:_nominals.map((a)=>ChoiceChip(label:Text(_rupiah(a)),selected:_nominal==a,onSelected:(_)=>setState(()=>_nominal=a))).toList()),
     const SizedBox(height:20),SizedBox(height:52,child:FilledButton(onPressed:_creating?null:_continue,style:FilledButton.styleFrom(backgroundColor:const Color(0xFFFF9800),foregroundColor:Colors.white),child:_creating?const CircularProgressIndicator(color:Colors.white):const Text('Lanjutkan Pembayaran',style:TextStyle(letterSpacing:1.1,fontWeight:FontWeight.w800)))),
     const SizedBox(height:10),const Text('Pembayaran diterima melalui Tipzy. Pengisian saldo E-Wallet tujuan diproses melalui server PPOB KSP.',textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:Color(0xFF65758B))),
-  ])))));
+  ]))));
 }
 class _EwalletPurchasePage extends StatefulWidget {
   final String provider,destination,selected,logoUrl;final int amount;final List<Map<String,dynamic>> channels;
@@ -6017,7 +6017,7 @@ class _EwalletPurchasePageState extends State<_EwalletPurchasePage>{
       const SizedBox(height:16),const Padding(padding:EdgeInsets.symmetric(horizontal:10),child:Text('Pembayaran melalui Tipzy',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:Color(0xFF333333)))),
       ...widget.channels.map((c){final code=(c['code']??'').toString(),label=(c['label']??code).toString();return Card(color:const Color(0xFFF7F8FA),elevation:0,child:RadioListTile<String>(value:code,groupValue:selected,onChanged:(v)=>setState(()=>selected=v),title:Text(label,style:const TextStyle(fontWeight:FontWeight.w700,color:Color(0xFF333333))),secondary:paymentChannelLogo(code,label,logoUrl:c['logo_url']?.toString())));}),
       const SizedBox(height:20),SizedBox(height:54,width:double.infinity,child:FilledButton(onPressed:selected==null?null:()=>Navigator.pop(context,selected),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFFF9800),foregroundColor:Colors.white),child:const Text('Lanjutkan Pembayaran',style:TextStyle(letterSpacing:1.1,fontWeight:FontWeight.w800)))),
-    ]))));
+    ])));
   }
 }
 
