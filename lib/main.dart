@@ -2340,6 +2340,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
             quick(Icons.payments_outlined,'Pinjaman',const Color(0xFFF0A000),_openLoanMenu),
             quick(Icons.account_balance_wallet_outlined,'Tabung Emas',const Color(0xFFD4A017),()=>_showUnavailableService('Tabung Emas','Layanan tabung emas belum tersedia.')),
             quick(Icons.phone_android_outlined,'Pulsa dan Data',const Color(0xFF145DA0),()=>_showUnavailableService('Pulsa dan Paket Data','Layanan belum tersedia.')),
+            quick(Icons.account_balance_wallet_outlined,'Topup E-Wallet',const Color(0xFF167C80),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const EwalletTopupPage()))),
             quick(Icons.electrical_services_outlined,'Listrik/PLN',const Color(0xFFF0A000),()=>_showUnavailableService('Listrik/PLN','Layanan belum tersedia.')),
             quick(Icons.badge_outlined,'Kartu Anggota',const Color(0xFF6B55A3),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const MemberCardPage()))),
             quick(Icons.support_agent,'Bantuan',const Color(0xFFE83D50),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const LiveChatPage(isAdmin:false)))),
@@ -5911,6 +5912,141 @@ class _MemberCardPageState extends State<MemberCardPage> {
         )));
       }),
     ])),
+  );
+}
+
+class EwalletTopupPage extends StatefulWidget {
+  const EwalletTopupPage({super.key});
+  @override
+  State<EwalletTopupPage> createState() => _EwalletTopupPageState();
+}
+
+class _EwalletTopupPageState extends State<EwalletTopupPage> {
+  static const List<int> _nominals = [20000, 50000, 100000, 200000, 300000, 500000, 750000];
+  static const List<String> _providers = ['DANA', 'OVO', 'GoPay', 'ShopeePay', 'LinkAja'];
+  final TextEditingController _destination = TextEditingController();
+  String _provider = 'DANA';
+  int? _nominal;
+
+  @override
+  void dispose() {
+    _destination.dispose();
+    super.dispose();
+  }
+
+  String _rupiah(int value) => 'Rp ${NumberFormat('#,##0', 'id_ID').format(value)}';
+
+  Future<void> _continueOrder() async {
+    final number = _destination.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
+    if (number.length < 9 || number.length > 15) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Masukkan nomor HP atau ID E-Wallet yang valid.')),
+      );
+      return;
+    }
+    if (_nominal == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pilih nominal Topup E-Wallet terlebih dahulu.')),
+      );
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Konfirmasi Topup E-Wallet'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Layanan: $_provider'),
+            Text('Nomor tujuan: $number'),
+            Text('Nominal: ${_rupiah(_nominal!)}'),
+            const SizedBox(height: 12),
+            const Text(
+              'Form dan pilihan nominal sudah disiapkan. Pemrosesan saldo E-Wallet belum dapat dilakukan karena API penyedia PPOB belum dihubungkan. Tidak ada pembayaran atau pesanan yang dikirim.',
+              style: TextStyle(fontSize: 12, color: Colors.deepOrange),
+            ),
+          ],
+        ),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Mengerti')),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Topup E-Wallet')),
+    body: SafeArea(
+      child: kspMenuPanel(
+        ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            const Text(
+              'Pilih E-Wallet',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF102A4C)),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: _provider,
+              decoration: const InputDecoration(
+                labelText: 'Layanan E-Wallet',
+                border: OutlineInputBorder(),
+              ),
+              items: _providers.map((name) => DropdownMenuItem(value: name, child: Text(name))).toList(),
+              onChanged: (value) => setState(() => _provider = value ?? 'DANA'),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Nomor Tujuan',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF102A4C)),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _destination,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(
+                hintText: 'Masukkan nomor HP / ID E-Wallet',
+                prefixIcon: Icon(Icons.phone_android),
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Pilih Nominal Saldo',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF102A4C)),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 9,
+              runSpacing: 9,
+              children: _nominals.map((amount) => ChoiceChip(
+                label: Text(_rupiah(amount)),
+                selected: _nominal == amount,
+                onSelected: (_) => setState(() => _nominal = amount),
+              )).toList(),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 50,
+              child: FilledButton.icon(
+                onPressed: _continueOrder,
+                icon: const Icon(Icons.arrow_forward),
+                label: const Text('Lanjutkan'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Pastikan nomor tujuan dan nominal sudah benar sebelum melanjutkan.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Color(0xFF65758B)),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
