@@ -5989,7 +5989,7 @@ class _EwalletTopupPageState extends State<EwalletTopupPage> {
     const SizedBox(height:18),const Text('Pilih Nominal Saldo',style:TextStyle(fontWeight:FontWeight.w800,color:Color(0xFF102A4C))),const SizedBox(height:10),
     Wrap(spacing:9,runSpacing:9,children:_nominals.map((a)=>ChoiceChip(label:Text(_rupiah(a)),selected:_nominal==a,onSelected:(_)=>setState(()=>_nominal=a))).toList()),
     const SizedBox(height:20),SizedBox(height:52,child:FilledButton(onPressed:_creating?null:_continue,style:FilledButton.styleFrom(backgroundColor:const Color(0xFFFF9800),foregroundColor:Colors.white),child:_creating?const CircularProgressIndicator(color:Colors.white):const Text('Lanjutkan Pembayaran',style:TextStyle(letterSpacing:1.1,fontWeight:FontWeight.w800)))),
-    const SizedBox(height:10),const Text('Pembayaran diterima melalui Tipzy. Pengisian saldo E-Wallet tujuan diproses melalui server PPOB KSP.',textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:Color(0xFF65758B))),
+    const SizedBox(height:10),const Text('Periksa kembali nomor ewallet anda, Pastikan nomor yang anda input sudah benar !',textAlign:TextAlign.center,style:TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:Color(0xFF333333))),
   ]))));
 }
 class _EwalletPurchasePage extends StatefulWidget {
@@ -6008,9 +6008,8 @@ class _EwalletPurchasePageState extends State<_EwalletPurchasePage>{
         const Padding(padding:EdgeInsets.all(13),child:Text('Detail Pembelian',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900,color:Color(0xFF333333)))),const Divider(height:1),
         Padding(padding:const EdgeInsets.all(13),child:Column(children:[
           Row(children:[Expanded(child:Text(widget.provider+' '+NumberFormat('#,##0','id_ID').format(widget.amount),style:const TextStyle(fontSize:15,color:Color(0xFF333333)))),Text(rupiah(widget.amount),style:const TextStyle(color:Color(0xFFD18A27),fontWeight:FontWeight.w800))]),
-          const SizedBox(height:12),const Row(children:[Expanded(child:Text('Biaya Admin',style:TextStyle(fontSize:15,color:Color(0xFF333333)))),Text('Sesuai Tipzy',style:TextStyle(color:Color(0xFFD18A27),fontWeight:FontWeight.w800))]),
+          const SizedBox(height:12),const Row(children:[Expanded(child:Text('Biaya Admin',style:TextStyle(fontSize:15,color:Color(0xFF333333)))),Text('Rp 0',style:TextStyle(color:Color(0xFFD18A27),fontWeight:FontWeight.w800))]),
           const SizedBox(height:18),Row(children:[const Expanded(child:Text('Total Harga*',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Color(0xFF333333)))),Text(rupiah(widget.amount),style:const TextStyle(fontSize:18,color:Color(0xFFD18A27),fontWeight:FontWeight.w900))]),
-          const SizedBox(height:5),const Align(alignment:Alignment.centerLeft,child:Text('*Biaya admin final mengikuti rincian tagihan Tipzy.',style:TextStyle(fontSize:10,color:Color(0xFF666666)))),
         ])),
       ])),
       const SizedBox(height:20),const Center(child:Text('Pilih Metode Pembayaran',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Color(0xFF333333)))),
