@@ -6051,16 +6051,20 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
   Future<List<Map<String,dynamic>>> _requests() async {
     final withdrawals=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select().eq('customer_id',uid).eq('request_type','withdrawal').order('created_at',ascending:false));
     final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('*').eq('customer_id',uid).order('created_at',ascending:false));
-    return [...topups.map((r)=>{...r,'request_type':'topup','admin_note':''}),...withdrawals].toList()..sort((a,b)=>DateTime.parse(b['created_at'].toString()).compareTo(DateTime.parse(a['created_at'].toString())));
+    final ewallets=List<Map<String,dynamic>>.from(await supabase.from('ewallet_topup_orders').select('*').eq('customer_id',uid).order('created_at',ascending:false));
+    return [...topups.map((r)=>{...r,'request_type':'topup','admin_note':''}),...ewallets.map((r)=>{...r,'request_type':'ewallet','admin_note':''}),...withdrawals].toList()..sort((a,b)=>DateTime.parse(b['created_at'].toString()).compareTo(DateTime.parse(a['created_at'].toString())));
   }
   Future<void> _refresh() async{setState(_load);await Future.wait([wallet,requests]);}
   Future<void> _showTransactionDetail(Map<String,dynamic> r) async {
     final isTopup=r['request_type']=='topup';
+    final isEwallet=r['request_type']=='ewallet';
     final status=(r['status']??'').toString().toLowerCase();
     final canReopen=isTopup&&(status=='pending'||status=='creating');
     await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:Text(isTopup?'Detail Isi Saldo Simpanan':'Detail Tarik Simpanan'),
+      title:Text(isEwallet?'Detail Topup E-Wallet':isTopup?'Detail Isi Saldo Simpanan':'Detail Tarik Simpanan'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        if(isEwallet)Text('E-Wallet: '+(r['provider']??'-').toString()),
+        if(isEwallet)Text('Nomor tujuan: '+(r['destination_number']??'-').toString()),
         Text('Nominal: '+money(r['amount'])),Text('Status: '+(['expired','failed','cancelled'].contains(status)?'Gagal':status=='paid'?'Berhasil':r['status'].toString())),
         Text('Tanggal: '+DateFormat('dd/MM/yyyy HH:mm').format(DateTime.parse(r['created_at'].toString()).toLocal())),
         if(r['transaction_number']!=null)Text('Nomor transaksi: '+r['transaction_number'].toString()),
@@ -6311,18 +6315,21 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
             itemBuilder:(ctx,index){
               final r=rows[index];
               final isTopup=r['request_type']=='topup';
+              final isEwallet=r['request_type']=='ewallet';
               final txStatus=(r['status']??'').toString().toLowerCase();
               final txNumber=(r['transaction_number']??'-').toString();
-              final isSuccessfulWithdrawal=!isTopup&&txStatus=='approved';
-              final txMessage=isTopup
+              final isSuccessfulWithdrawal=!isTopup&&!isEwallet&&txStatus=='approved';
+              final txMessage=isEwallet
+                ? 'Transaksi : Topup ${r['provider']}\nNominal : ${money(r['amount'])}\nTanggal : ${DateFormat('dd/MM/yyyy').format(DateTime.parse(r['created_at'].toString()).toLocal())}\nStatus : ${txStatus=='paid'?'Berhasil':(['expired','failed','cancelled'].contains(txStatus))?'Gagal':txStatus=='processing'?'Diproses':'Menunggu Konfirmasi'}\nNo transaksi : $txNumber'
+                : isTopup
                 ? 'Transaksi : Topup saldo simpanan ${money(r['amount'])}\nTanggal : ${DateFormat('dd/MM/yy').format(DateTime.parse(r['created_at'].toString()).toLocal())}\nStatus : ${txStatus=='paid'?'Berhasil':(txStatus=='expired'||txStatus=='failed'||txStatus=='cancelled')?'Gagal':(txStatus=='pending'||txStatus=='creating')?'Menunggu Konfirmasi':txStatus=='processing'?'Diproses':(r['status']??'Menunggu Konfirmasi').toString()}\nNo transaksi : $txNumber'
                 : 'Transaksi : Penarikan Saldo simpanan ${money(r['amount'])}\nTanggal : ${DateFormat('dd/MM/yy').format(DateTime.parse((isSuccessfulWithdrawal?(r['reviewed_at']??r['created_at']):r['created_at']).toString()).toLocal())}\nStatus : ${isSuccessfulWithdrawal?'Berhasil':txStatus=='pending'?'Menunggu Konfirmasi':txStatus=='rejected'?'Ditolak':(r['status']??'Menunggu Konfirmasi').toString()}\nNo transaksi : $txNumber';
               return Card(
                 margin:const EdgeInsets.only(bottom:7),
                 child:ListTile(
                   dense:true, contentPadding:const EdgeInsets.symmetric(horizontal:12,vertical:1),
-                  leading:CircleAvatar(radius:18,backgroundColor:isTopup?const Color(0xFFE8F5EE):const Color(0xFFFFF3E0),child:Icon(isTopup?Icons.add:Icons.south_west,size:19,color:isTopup?const Color(0xFF23845B):const Color(0xFFE08A00))),
-                  title:Text(isTopup?'Isi Saldo Simpanan':'Tarik Simpanan',style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
+                  leading:CircleAvatar(radius:18,backgroundColor:(isTopup||isEwallet)?const Color(0xFFE8F5EE):const Color(0xFFFFF3E0),child:Icon((isTopup||isEwallet)?Icons.add:Icons.south_west,size:19,color:(isTopup||isEwallet)?const Color(0xFF23845B):const Color(0xFFE08A00))),
+                  title:Text(isEwallet?'Topup '+(r['provider']??'E-Wallet').toString():isTopup?'Isi Saldo Simpanan':'Tarik Simpanan',style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
                   subtitle:Text(txMessage,style:const TextStyle(fontSize:11.5,height:1.25)),
                   trailing:TextButton(onPressed:()=>_showTransactionDetail(r),child:const Text('Lihat detail',style:TextStyle(fontSize:11))),
                   onTap:()=>_showTransactionDetail(r),
