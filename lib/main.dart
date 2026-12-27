@@ -384,7 +384,7 @@ Future<void> showMemberEligibilityNotice(BuildContext context,{required String s
   if(verified&&qualifying)return;
   if(!context.mounted)return;
   final detail=service=='Pinjaman'?'pengajuan pinjaman':'pengajuan kredit HP';
-  const requirement='Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 350000. Hanya transaksi yang berhasil yang memenuhi syarat.';
+  const requirement='Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 100000. Hanya transaksi yang berhasil yang memenuhi syarat.';
   final message=!verified&&!qualifying?'Untuk mengakses $detail, lengkapi verifikasi data anggota. $requirement':!verified?'Untuk mengakses $detail, lengkapi verifikasi data anggota hingga disetujui terlebih dahulu.':'Untuk mengakses $detail, $requirement';
   await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Informasi Persyaratan Anggota'),content:Text(message),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('OK'))]));
 }
@@ -4111,7 +4111,7 @@ class _ApplyPageState extends State<ApplyPage>{
     if(!await requireApprovedMember(context,action:'mengajukan cicilan'))return;
     if(!await _memberHasQualifyingTransaction(supabase.auth.currentUser!.id)){
       if(mounted)await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-        content:const Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data. Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 350000. Hanya transaksi yang berhasil yang memenuhi syarat.'),
+        content:const Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data. Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 100000. Hanya transaksi yang berhasil yang memenuhi syarat.'),
         actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Ok'))],
       ));
       return;
@@ -6397,16 +6397,16 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
 
 Future<bool> _memberHasQualifyingTransaction(String customerId) async {
   final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('amount').eq('customer_id',customerId).eq('status','paid'));
-  if(topups.any((r)=>(r['amount'] as num? ?? 0)>=350000))return true;
+  if(topups.any((r)=>(r['amount'] as num? ?? 0)>=100000))return true;
   final walletRequests=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select('amount,request_type,status').eq('customer_id',customerId).eq('status','approved'));
-  if(walletRequests.any((r)=>(r['amount'] as num? ?? 0)>=350000))return true;
+  if(walletRequests.any((r)=>(r['amount'] as num? ?? 0)>=100000))return true;
   final purchases=List<Map<String,dynamic>>.from(await supabase.from('cash_purchase_orders').select('unit_price,down_payment_amount,purchase_type').eq('customer_id',customerId).eq('payment_status','paid'));
   if(purchases.any((r){
     final amount=r['purchase_type']=='credit'?(r['down_payment_amount'] as num? ?? 0):(r['unit_price'] as num? ?? 0);
-    return amount>=350000;
+    return amount>=100000;
   }))return true;
   final installmentPayments=List<Map<String,dynamic>>.from(await supabase.from('payments').select('amount').eq('customer_id',customerId).eq('status','verified'));
-  if(installmentPayments.any((r)=>(r['amount'] as num? ?? 0)>=350000))return true;
+  if(installmentPayments.any((r)=>(r['amount'] as num? ?? 0)>=100000))return true;
   return false;
 }
 
@@ -6437,7 +6437,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
     if(!await requireApprovedMember(context,action:'mengajukan pinjaman'))return;
     if(!await _memberHasQualifyingTransaction(uid)){
       if(mounted)await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-        content:const Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data. Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 350000. Hanya transaksi yang berhasil yang memenuhi syarat.'),
+        content:const Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data. Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 100000. Hanya transaksi yang berhasil yang memenuhi syarat.'),
         actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Ok'))],
       ));
       return;
@@ -6594,7 +6594,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
           if(elig.connectionState==ConnectionState.done&&elig.hasError)
             const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Status transaksi simpanan belum dapat diperiksa. Tarik layar untuk mencoba lagi.'))),
           if(elig.connectionState==ConnectionState.done&&!eligible&&!elig.hasError)
-            const Card(color:Color(0xFFFFF4D8),child:Padding(padding:EdgeInsets.all(14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.info_outline,color:Color(0xFF9A6500)),SizedBox(width:10),Expanded(child:Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data. Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 350000. Hanya transaksi yang berhasil yang memenuhi syarat.',style:TextStyle(fontWeight:FontWeight.w600,color:Color(0xFF684500))))]))),
+            const Card(color:Color(0xFFFFF4D8),child:Padding(padding:EdgeInsets.all(14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.info_outline,color:Color(0xFF9A6500)),SizedBox(width:10),Expanded(child:Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data. Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 100000. Hanya transaksi yang berhasil yang memenuhi syarat.',style:TextStyle(fontWeight:FontWeight.w600,color:Color(0xFF684500))))]))),
           FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(ctx,apps){
             final rows=apps.data??[],latest=rows.isEmpty?null:rows.first;
             final approved=latest?['status']=='approved';
