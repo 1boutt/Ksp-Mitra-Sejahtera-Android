@@ -375,19 +375,6 @@ Future<void> showPendingMemberNotifications(BuildContext context) async {
   }catch(error){debugPrint('Pending member notifications could not be loaded: $error');}
 }
 
-Future<void> showMemberEligibilityNotice(BuildContext context,{required String service}) async {
-  final uid=supabase.auth.currentUser?.id;
-  if(uid==null||!context.mounted)return;
-  var verified=false,qualifying=false;
-  try{final row=await supabase.from('customer_verifications').select('status').eq('customer_id',uid).maybeSingle();verified=row?['status']=='approved';}catch(error){debugPrint('Member eligibility verification check failed: $error');}
-  try{qualifying=await _memberHasQualifyingTransaction(uid);}catch(error){debugPrint('Member qualifying transaction check failed: $error');}
-  if(verified&&qualifying)return;
-  if(!context.mounted)return;
-  final detail=service=='Pinjaman'?'pengajuan pinjaman':'pengajuan kredit HP';
-  const requirement='Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 100000. Hanya transaksi yang berhasil yang memenuhi syarat.';
-  final message=!verified&&!qualifying?'Untuk mengakses $detail, lengkapi verifikasi data anggota. $requirement':!verified?'Untuk mengakses $detail, lengkapi verifikasi data anggota hingga disetujui terlebih dahulu.':'Untuk mengakses $detail, $requirement';
-  await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:const Text('Informasi Persyaratan Anggota'),content:Text(message),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('OK'))]));
-}
 
 class DanaCheckoutPage extends StatefulWidget {
   final Uri checkoutUri;
@@ -2250,8 +2237,8 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   Offset? _chatButtonPosition;
   final List<int> _tabHistory=[];
   void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;if(next==2)creditHpTab=0;});}
-  Future<void> _openLoanMenu() async {await showMemberEligibilityNotice(context,service:'Pinjaman');if(!mounted)return;await Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()));}
-  Future<void> _openCreditMenu() async {await showMemberEligibilityNotice(context,service:'Kredit HP');if(!mounted)return;_goTab(2);}
+  Future<void> _openLoanMenu() async {await Navigator.push(context,MaterialPageRoute(builder:(_)=>const CashLoanPage()));}
+  Future<void> _openCreditMenu() async {_goTab(2);}
   Future<bool> _handleBack() async {
     if(_tabHistory.isNotEmpty){
       setState(()=>tab=_tabHistory.removeLast());
@@ -2396,7 +2383,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     _homeTile(Icons.notifications_outlined,'Notifikasi','Informasi koperasi',()=>_goTab(8)),
   ]));
   Widget _applicationHub()=>ListView(padding:const EdgeInsets.all(16),children:[
-    const ApplicationPromoBanner(),
+    const DynamicPromoBanner(),
     const SizedBox(height:12),
     const Text('Pengajuan & Layanan',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const SizedBox(height:6),
@@ -4109,13 +4096,6 @@ class _ApplyPageState extends State<ApplyPage>{
 
   Future<void> send()async{
     if(!await requireApprovedMember(context,action:'mengajukan cicilan'))return;
-    if(!await _memberHasQualifyingTransaction(supabase.auth.currentUser!.id)){
-      if(mounted)await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-        content:const Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data. Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 100000. Hanya transaksi yang berhasil yang memenuhi syarat.'),
-        actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Ok'))],
-      ));
-      return;
-    }
     if(!agreedTerms){setState(()=>error='Setujui syarat dan ketentuan terlebih dahulu.');return;}
     if([shipStreet,shipHouse,shipRtRw,shipKelurahan,shipKecamatan,shipCity,shipPostal].any((x)=>x.text.trim().isEmpty)){setState(()=>error='Lengkapi seluruh alamat pengiriman terlebih dahulu.');return;}
     if(shippingMethod==null){setState(()=>error='Pilih ekspedisi pengiriman terlebih dahulu.');return;}
@@ -6396,18 +6376,13 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
 }
 
 Future<bool> _memberHasQualifyingTransaction(String customerId) async {
-  final topups=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_topup_transactions').select('amount').eq('customer_id',customerId).eq('status','paid'));
-  if(topups.any((r)=>(r['amount'] as num? ?? 0)>=100000))return true;
-  final walletRequests=List<Map<String,dynamic>>.from(await supabase.from('member_wallet_requests').select('amount,request_type,status').eq('customer_id',customerId).eq('status','approved'));
-  if(walletRequests.any((r)=>(r['amount'] as num? ?? 0)>=100000))return true;
-  final purchases=List<Map<String,dynamic>>.from(await supabase.from('cash_purchase_orders').select('unit_price,down_payment_amount,purchase_type').eq('customer_id',customerId).eq('payment_status','paid'));
-  if(purchases.any((r){
-    final amount=r['purchase_type']=='credit'?(r['down_payment_amount'] as num? ?? 0):(r['unit_price'] as num? ?? 0);
-    return amount>=100000;
-  }))return true;
-  final installmentPayments=List<Map<String,dynamic>>.from(await supabase.from('payments').select('amount').eq('customer_id',customerId).eq('status','verified'));
-  if(installmentPayments.any((r)=>(r['amount'] as num? ?? 0)>=100000))return true;
-  return false;
+  final ewallet=await supabase.from('ewallet_topup_orders').select('id')
+    .eq('customer_id',customerId).eq('status','paid').gte('amount',100000).limit(1);
+  if((ewallet as List).isNotEmpty)return true;
+  final services=await supabase.from('member_service_transactions').select('id')
+    .eq('customer_id',customerId).inFilter('service_type',['pulsa','data','token','deposito','telkom'])
+    .eq('status','successful').gte('amount',100000).limit(1);
+  return (services as List).isNotEmpty;
 }
 
 class CashLoanPage extends StatefulWidget {
@@ -6428,7 +6403,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
     disbursements=_disbursements();
     savingsEligible=_hasSuccessfulSavings();
   }
-  Future<bool> _hasSuccessfulSavings() => _memberHasQualifyingTransaction(uid);
+  Future<bool> _hasSuccessfulSavings() async => true;
   Future<List<Map<String,dynamic>>> _apps() async=>List<Map<String,dynamic>>.from(await supabase.from('cash_loan_applications').select().eq('customer_id',uid).order('created_at',ascending:false));
   Future<List<Map<String,dynamic>>> _disbursements() async=>List<Map<String,dynamic>>.from(await supabase.from('cash_loan_disbursement_requests').select().eq('customer_id',uid).order('created_at',ascending:false));
   Future<void> _refresh() async{setState(_load);await Future.wait([account,applications,disbursements,savingsEligible]);}
@@ -6437,8 +6412,9 @@ class _CashLoanPageState extends State<CashLoanPage>{
     if(!await requireApprovedMember(context,action:'mengajukan pinjaman'))return;
     if(!await _memberHasQualifyingTransaction(uid)){
       if(mounted)await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-        content:const Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data. Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 100000. Hanya transaksi yang berhasil yang memenuhi syarat.'),
-        actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Ok'))],
+        title:const Text('Persyaratan Pengajuan Pinjaman'),
+        content:const Text('Selesaikan transaksi berhasil minimal Rp 100.000 dari Topup Saldo E-Wallet, Pulsa, Data, Token, Deposito, atau Telkom sebelum mengajukan pinjaman.'),
+        actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('OK'))],
       ));
       return;
     }
@@ -6593,8 +6569,7 @@ class _CashLoanPageState extends State<CashLoanPage>{
         return Column(children:[
           if(elig.connectionState==ConnectionState.done&&elig.hasError)
             const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Status transaksi simpanan belum dapat diperiksa. Tarik layar untuk mencoba lagi.'))),
-          if(elig.connectionState==ConnectionState.done&&!eligible&&!elig.hasError)
-            const Card(color:Color(0xFFFFF4D8),child:Padding(padding:EdgeInsets.all(14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.info_outline,color:Color(0xFF9A6500)),SizedBox(width:10),Expanded(child:Text('Untuk mengakses pengajuan pinjaman atau pengajuan kredit HP, anggota harus melakukan verifikasi data. Telah menyelesaikan Transaksi apapun (Pembelian apapun,isi simpanan,tarik Saldo,Deposito dan lainnya) senilai Rp 100000. Hanya transaksi yang berhasil yang memenuhi syarat.',style:TextStyle(fontWeight:FontWeight.w600,color:Color(0xFF684500))))]))),
+          
           FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(ctx,apps){
             final rows=apps.data??[],latest=rows.isEmpty?null:rows.first;
             final approved=latest?['status']=='approved';
