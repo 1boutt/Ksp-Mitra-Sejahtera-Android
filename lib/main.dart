@@ -2840,10 +2840,15 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
       try{await supabase.from('customer_notifications').update({'read_at':DateTime.now().toIso8601String()}).eq('id',row['id']);}catch(_){}
     }
     if(!mounted)return;
+    final message=(row['message']??'').toString();
+    final websiteLink=RegExp(r'https?://[^\\s]+').firstMatch(message)?.group(0);
     showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:Text((row['title']??'Pesan Ksp Mitra Sejahtera').toString()),
-      content:Text((row['message']??'').toString()),
-      actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Mengerti'))],
+      content:Text(message),
+      actions:[
+        if(websiteLink!=null)TextButton(onPressed:()=>launchUrl(Uri.parse(websiteLink),mode:LaunchMode.externalApplication),child:const Text('Buka Website')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Mengerti')),
+      ],
     ));
     setState(()=>items=load());
   }
