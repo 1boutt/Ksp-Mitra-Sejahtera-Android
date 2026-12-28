@@ -2841,7 +2841,7 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
     }
     if(!mounted)return;
     final message=(row['message']??'').toString();
-    final websiteLink=RegExp(r'https?://[^\\s]+').firstMatch(message)?.group(0);
+    final websiteLink=RegExp(r'https?://[^\s]+').firstMatch(message)?.group(0);
     showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
       title:Text((row['title']??'Pesan Ksp Mitra Sejahtera').toString()),
       content:Text(message),
