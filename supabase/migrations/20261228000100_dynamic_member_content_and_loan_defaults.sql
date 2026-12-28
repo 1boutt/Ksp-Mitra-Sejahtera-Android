@@ -109,3 +109,5 @@ begin
     end if;
   end if;
 end $$;
+
+create index if not exists app_content_banners_created_by_idx on public.app_content_banners(created_by);
