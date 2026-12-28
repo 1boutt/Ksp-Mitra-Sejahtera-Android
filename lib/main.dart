@@ -5261,14 +5261,15 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
       _adminMenu(Icons.payments_outlined,'Konfirmasi Uang Muka','Verifikasi pembayaran pelanggan',3),
       _adminMenu(Icons.assignment_return_outlined,'Pembatalan & Refund','Periksa dan proses refund pelanggan',13),
       _adminMenu(Icons.account_balance_wallet_outlined,'Saldo & Pinjaman','Verifikasi transaksi saldo dan pengajuan pinjaman',14),
+      _adminMenu(Icons.campaign_outlined,'Pemberitahuan & Iklan','Atur pengumuman dan banner anggota',15),
     ]),
     const SizedBox(height:8),Card(child:ListTile(leading:const Icon(Icons.refresh),title:const Text('Muat ulang data'),subtitle:const Text('Perbarui saldo dan informasi dashboard'),onTap:refresh)),
   ]);
   Widget _adminMenu(IconData icon,String title,String detail,int target)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>setState(()=>tab=target),child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF102A4C),Color(0xFFEDF3FA)],stops:[0.0,0.06])),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:30,color:const Color(0xFF145DA0)),const SizedBox(height:8),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF102A4C))),Text(detail,style:const TextStyle(fontSize:11,color:Color(0xFF29435F)))]))));
   @override
   Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop)unawaited(_handleAdminBack());},child:Scaffold(
-    appBar:AppBar(title:Text(tab==8?'Ksp Mitra Sejahtera':tab==4?'Live Chat - Ksp Mitra Sejahtera':tab==10?'Company Profile - Ksp Mitra Sejahtera':tab==11?'Settlement - Ksp Mitra Sejahtera':tab==12?'Pembelian Tunai - Ksp Mitra Sejahtera':tab==13?'Pembatalan & Refund - Ksp Mitra Sejahtera':tab==14?'Saldo & Pinjaman - Ksp Mitra Sejahtera':tab==2?'Ksp Mitra Sejahtera - Metode Pembayaran':tab==3?'Ksp Mitra Sejahtera - Konfirmasi Uang Muka':tab==9?'Ksp Mitra Sejahtera - Kode Referral':showArchivedApplications?'Ksp Mitra Sejahtera - Arsip':'Ksp Mitra Sejahtera - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
-    body:brandedBackground(tab==8 ? _adminDashboard() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==13 ? const AdminRefundsPage() : tab==14 ? const AdminMemberFinancePage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
+    appBar:AppBar(title:Text(tab==8?'Ksp Mitra Sejahtera':tab==4?'Live Chat - Ksp Mitra Sejahtera':tab==10?'Company Profile - Ksp Mitra Sejahtera':tab==11?'Settlement - Ksp Mitra Sejahtera':tab==12?'Pembelian Tunai - Ksp Mitra Sejahtera':tab==13?'Pembatalan & Refund - Ksp Mitra Sejahtera':tab==14?'Saldo & Pinjaman - Ksp Mitra Sejahtera':tab==15?'Pemberitahuan & Iklan - Ksp Mitra Sejahtera':tab==2?'Ksp Mitra Sejahtera - Metode Pembayaran':tab==3?'Ksp Mitra Sejahtera - Konfirmasi Uang Muka':tab==9?'Ksp Mitra Sejahtera - Kode Referral':showArchivedApplications?'Ksp Mitra Sejahtera - Arsip':'Ksp Mitra Sejahtera - Admin'),actions:[IconButton(tooltip:'Beranda Admin',onPressed:()=>setState(()=>tab=8),icon:const Icon(Icons.home_outlined)),IconButton(tooltip:'Live Chat Admin',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.chat_bubble_outline)),if(tab==0)IconButton(tooltip:showArchivedApplications?'Lihat pengajuan aktif':'Lihat arsip pengajuan',onPressed:()=>setState((){showArchivedApplications=!showArchivedApplications;applications=loadApplications();}),icon:Icon(showArchivedApplications?Icons.inbox_outlined:Icons.archive_outlined)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    body:brandedBackground(tab==8 ? _adminDashboard() : tab==10 ? const CompanyProfilePage() : tab==11 ? const AdminRevenueHistoryPage() : tab==12 ? const AdminCashOrdersPage() : tab==13 ? const AdminRefundsPage() : tab==14 ? const AdminMemberFinancePage() : tab==15 ? const AdminContentManagerPage() : tab==0 ? FutureBuilder<List<Map<String,dynamic>>>(future:applications,builder:(context,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:42),const Text('Data pengajuan belum dapat dimuat.'),Text(snap.error.toString(),textAlign:TextAlign.center,style:const TextStyle(fontSize:11,color:Colors.red)),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Muat ulang'))])));
       final rows=snap.data??[];
@@ -5430,6 +5431,135 @@ class _AdminPageState extends State<AdminPage> with WidgetsBindingObserver {
   ));
 }
 
+
+
+
+class AdminContentManagerPage extends StatefulWidget {
+  const AdminContentManagerPage({super.key});
+  @override State<AdminContentManagerPage> createState()=>_AdminContentManagerPageState();
+}
+class _AdminContentManagerPageState extends State<AdminContentManagerPage> {
+  late Future<List<Map<String,dynamic>>> banners;
+  final title=TextEditingController();
+  final detail=TextEditingController();
+  final imageUrl=TextEditingController();
+  final targetUrl=TextEditingController();
+  final noticeTitle=TextEditingController();
+  final noticeMessage=TextEditingController();
+  bool saving=false,sending=false;
+  @override void initState(){super.initState();banners=_loadBanners();}
+  Future<List<Map<String,dynamic>>> _loadBanners() async=>List<Map<String,dynamic>>.from(
+    await supabase.from('app_content_banners').select('*').order('sort_order').order('created_at',ascending:false));
+  @override void dispose(){title.dispose();detail.dispose();imageUrl.dispose();targetUrl.dispose();noticeTitle.dispose();noticeMessage.dispose();super.dispose();}
+  Future<void> _editBanner([Map<String,dynamic>? row]) async {
+    title.text=(row?['title']??'').toString();
+    detail.text=(row?['detail']??'').toString();
+    imageUrl.text=(row?['image_url']??'').toString();
+    targetUrl.text=(row?['target_url']??'').toString();
+    bool active=(row?['is_active'] as bool?)??true;
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
+      title:Text(row==null?'Tambah Iklan':'Ubah Iklan'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:title,decoration:const InputDecoration(labelText:'Judul iklan')),
+        TextField(controller:detail,maxLines:3,decoration:const InputDecoration(labelText:'Deskripsi iklan')),
+        TextField(controller:imageUrl,decoration:const InputDecoration(labelText:'URL gambar iklan')),
+        TextField(controller:targetUrl,decoration:const InputDecoration(labelText:'URL tujuan saat iklan diklik')),
+        SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Iklan aktif'),value:active,onChanged:(v)=>setDialog(()=>active=v)),
+      ])),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Simpan')),
+      ],
+    )));
+    if(ok!=true)return;
+    if(title.text.trim().isEmpty){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Judul iklan wajib diisi.')));return;}
+    setState(()=>saving=true);
+    try{
+      final payload=<String,dynamic>{
+        'title':title.text.trim(),'detail':detail.text.trim(),'image_url':imageUrl.text.trim(),
+        'target_url':targetUrl.text.trim(),'is_active':active,
+        'sort_order':(row?['sort_order'] as num?)?.toInt()??0,
+        'updated_at':DateTime.now().toIso8601String(),
+      };
+      if(row==null){payload['created_by']=supabase.auth.currentUser!.id;await supabase.from('app_content_banners').insert(payload);}
+      else{await supabase.from('app_content_banners').update(payload).eq('id',row['id']);}
+      if(mounted){setState(()=>banners=_loadBanners());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Iklan berhasil disimpan.')));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Iklan gagal disimpan: '+e.toString())));}
+    finally{if(mounted)setState(()=>saving=false);}
+  }
+  Future<void> _deleteBanner(Map<String,dynamic> row) async {
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Hapus iklan?'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Batal')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Hapus'))]));
+    if(ok!=true)return;
+    try{await supabase.from('app_content_banners').delete().eq('id',row['id']);if(mounted)setState(()=>banners=_loadBanners());}
+    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+  }
+  Future<void> _sendBroadcast(String heading,String body) async {
+    if(heading.trim().isEmpty||body.trim().isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Judul dan isi pemberitahuan wajib diisi.')));return;}
+    setState(()=>sending=true);
+    try{
+      final members=List<Map<String,dynamic>>.from(await supabase.from('profiles').select('id').eq('role','customer'));
+      for(var i=0;i<members.length;i+=50){
+        final batch=members.skip(i).take(50).map((m)=><String,dynamic>{
+          'customer_id':m['id'],'title':heading.trim(),'message':body.trim(),'notification_type':'info',
+        }).toList();
+        await supabase.from('customer_notifications').insert(batch);
+      }
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pemberitahuan terkirim ke '+members.length.toString()+' anggota.')));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Pemberitahuan gagal dikirim: '+e.toString())));}
+    finally{if(mounted)setState(()=>sending=false);}
+  }
+  Widget _bannerTab()=>Column(children:[
+    Padding(padding:const EdgeInsets.all(12),child:Row(children:[
+      const Expanded(child:Text('Iklan anggota',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
+      FilledButton.icon(onPressed:saving?null:()=>_editBanner(),icon:const Icon(Icons.add),label:const Text('Tambah')),
+    ])),
+    Expanded(child:FutureBuilder<List<Map<String,dynamic>>>(future:banners,builder:(context,snap){
+      if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(snap.hasError)return Center(child:TextButton(onPressed:()=>setState(()=>banners=_loadBanners()),child:const Text('Muat ulang iklan')));
+      final rows=snap.data??[];
+      if(rows.isEmpty)return const Center(child:Text('Belum ada iklan dinamis.'));
+      return RefreshIndicator(onRefresh:()async{setState(()=>banners=_loadBanners());await banners;},child:ListView(padding:const EdgeInsets.all(12),children:rows.map((r)=>Card(child:ListTile(
+        leading:(r['image_url']??'').toString().isEmpty?const Icon(Icons.campaign_outlined):Image.network(r['image_url'].toString(),width:58,height:58,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.broken_image_outlined)),
+        title:Text((r['title']??'').toString()),
+        subtitle:Text(((r['is_active']==true)?'Aktif':'Nonaktif')+' • '+(r['detail']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),
+        trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')_editBanner(r);if(v=='delete')_deleteBanner(r);},itemBuilder:(_)=>const[
+          PopupMenuItem(value:'edit',child:Text('Ubah')),
+          PopupMenuItem(value:'delete',child:Text('Hapus')),
+        ]),
+      ))).toList()));
+    })),
+  ]);
+  Widget _noticeTab()=>ListView(padding:const EdgeInsets.all(16),children:[
+    const Text('Kirim pemberitahuan',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+    const SizedBox(height:10),
+    TextField(controller:noticeTitle,decoration:const InputDecoration(labelText:'Judul pemberitahuan',border:OutlineInputBorder())),
+    const SizedBox(height:10),
+    TextField(controller:noticeMessage,minLines:3,maxLines:6,decoration:const InputDecoration(labelText:'Isi pemberitahuan',border:OutlineInputBorder())),
+    const SizedBox(height:12),
+    SizedBox(width:double.infinity,child:FilledButton.icon(
+      onPressed:sending?null:()=>_sendBroadcast(noticeTitle.text,noticeMessage.text),
+      icon:sending?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send),
+      label:const Text('Kirim ke semua anggota'),
+    )),
+    const Divider(height:30),
+    const Text('Pemberitahuan unduh APK terbaru',style:TextStyle(fontWeight:FontWeight.bold)),
+    const SizedBox(height:8),
+    SizedBox(width:double.infinity,child:FilledButton.tonalIcon(
+      onPressed:sending?null:()=>_sendBroadcast(
+        'Pembaruan Aplikasi KSP Mitra Sejahtera',
+        'Silakan unduh APK versi terbaru melalui website KSP Mitra Sejahtera: https://1boutt.github.io/Ksp-Mitra-Sejahtera-Android/',
+      ),
+      icon:const Icon(Icons.download_outlined),
+      label:const Text('Kirim pemberitahuan unduh APK terbaru'),
+    )),
+  ]);
+  @override Widget build(BuildContext context)=>DefaultTabController(length:2,child:Column(children:[
+    const TabBar(tabs:[Tab(icon:Icon(Icons.campaign_outlined),text:'Iklan'),Tab(icon:Icon(Icons.notifications_outlined),text:'Pemberitahuan')]),
+    Expanded(child:TabBarView(children:[_bannerTab(),_noticeTab()])),
+  ]));
+}
 
 
 class AdminRefundsPage extends StatefulWidget {
@@ -5813,6 +5943,81 @@ class _PromoBannerState extends State<PromoBanner> {
     Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),width:page==i?18:7,height:7,decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
   ]);
 }
+
+class DynamicPromoBanner extends StatefulWidget {
+  const DynamicPromoBanner({super.key});
+  @override State<DynamicPromoBanner> createState()=>_DynamicPromoBannerState();
+}
+class _DynamicPromoBannerState extends State<DynamicPromoBanner> {
+  late Future<List<Map<String,dynamic>>> banners;
+  RealtimeChannel? channel;
+  final PageController controller=PageController();
+  Timer? timer;
+  int page=0;
+  @override void initState(){
+    super.initState();
+    banners=_load();
+    channel=supabase.channel('member-app-content-banners')
+      .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'app_content_banners',
+        callback:(_){if(mounted)setState(()=>banners=_load());}).subscribe();
+    timer=Timer.periodic(const Duration(seconds:4),(_){
+      if(!mounted||!controller.hasClients)return;
+      banners.then((rows){if(rows.isEmpty||!mounted||!controller.hasClients)return;page=(page+1)%rows.length;controller.animateToPage(page,duration:const Duration(milliseconds:450),curve:Curves.easeInOut);});
+    });
+  }
+  Future<List<Map<String,dynamic>>> _load() async=>List<Map<String,dynamic>>.from(
+    await supabase.from('app_content_banners').select('id,title,detail,image_url,target_url')
+      .eq('is_active',true).order('sort_order').order('created_at',ascending:false).limit(10));
+  @override void dispose(){
+    timer?.cancel();controller.dispose();
+    final c=channel;if(c!=null)supabase.removeChannel(c);
+    super.dispose();
+  }
+  @override Widget build(BuildContext context)=>FutureBuilder<List<Map<String,dynamic>>>(
+    future:banners,builder:(context,snap){
+      if(snap.connectionState!=ConnectionState.done)return const SizedBox(height:8);
+      if(snap.hasError||!(snap.data??[]).isNotEmpty)return const ApplicationPromoBanner();
+      final rows=snap.data!;
+      return Column(children:[
+        SizedBox(height:212,child:PageView.builder(
+          controller:controller,itemCount:rows.length,
+          onPageChanged:(v)=>setState(()=>page=v),
+          itemBuilder:(context,index){
+            final row=rows[index];
+            final image=(row['image_url']??'').toString().trim();
+            return Card(clipBehavior:Clip.antiAlias,child:InkWell(
+              onTap:()async{
+                final target=(row['target_url']??'').toString().trim();
+                final uri=Uri.tryParse(target);
+                if(uri!=null&&uri.hasScheme)await launchUrl(uri,mode:LaunchMode.externalApplication);
+              },
+              child:Container(
+                decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF102A4C),Color(0xFF145DA0)])),
+                padding:const EdgeInsets.all(15),
+                child:Row(children:[
+                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
+                    Text((row['title']??'').toString(),maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.w900,height:1.15)),
+                    const SizedBox(height:8),
+                    Text((row['detail']??'').toString(),maxLines:4,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:11.5,height:1.3)),
+                  ])),
+                  if(image.isNotEmpty)...[
+                    const SizedBox(width:10),
+                    Expanded(child:ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.network(image,fit:BoxFit.cover,height:178,errorBuilder:(_,__,___)=>Container(height:178,color:Colors.white12,child:const Icon(Icons.campaign_outlined,color:Colors.white,size:42))))),
+                  ],
+                ]),
+              ),
+            ));
+          },
+        )),
+        const SizedBox(height:7),
+        Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(rows.length,(i)=>AnimatedContainer(
+          duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),
+          width:page==i?18:7,height:7,
+          decoration:BoxDecoration(color:page==i?const Color(0xFF145DA0):Colors.blueGrey.shade200,borderRadius:BorderRadius.circular(8))))),
+      ]);
+    });
+}
+
 class ApplicationPromoBanner extends StatefulWidget {
   const ApplicationPromoBanner({super.key});
   @override State<ApplicationPromoBanner> createState()=>_ApplicationPromoBannerState();
