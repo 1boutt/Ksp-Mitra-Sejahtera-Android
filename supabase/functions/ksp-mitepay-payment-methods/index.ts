@@ -17,7 +17,7 @@ Deno.serve(async(req)=>{
   const body=await res.json().catch(()=>({})),data=body?.data??[];
   if(!res.ok||body?.success!==true)return reply({error:"Metode pembayaran Mitepay belum dapat dimuat."},502);
   const rows=Array.isArray(data)?data:Array.isArray(data?.payment_methods)?data.payment_methods:Array.isArray(data?.methods)?data.methods:[];
-  const channels=rows.map((x:any)=>({code:String(x.slug??x.code??""),label:String(x.name??x.label??x.slug??"Metode pembayaran"),logo_url:x.logo_url??x.icon_url??null,requires_phone:false,fee:x.fee??x.total_fee??null})).filter((x:any)=>x.code);
+  const channels=rows.map((x:any)=>({code:String(x.slug??x.code??""),label:String(x.name??x.label??x.slug??"Metode pembayaran"),logo_url:x.logo_url??x.icon_url??null,requires_phone:x.requires_phone===true||x.phone_required===true||x.requires_customer_phone===true,fee:x.fee??x.total_fee??null})).filter((x:any)=>x.code);
   return reply({provider:"mitepay",available:channels.length>0,channels,payment_methods:rows});
  }catch(e){console.error("Mitepay channel request",e instanceof Error?e.message:"unknown");return reply({error:"Koneksi Mitepay belum tersedia."},502);}
 });
