@@ -3214,7 +3214,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     List<Map<String,dynamic>> tipzyPayments=[];
     try {
       tipzyPayments=List<Map<String,dynamic>>.from(await supabase.from('tipzy_payment_transactions')
-        .select('id,application_id,status,transaction_type,created_at,payment_channel,amount')
+        .select('id,application_id,status,transaction_type,created_at,payment_channel,amount,payment_instructions')
         .eq('customer_id',uid).eq('transaction_type','down_payment')
         .inFilter('application_id',appIds).order('created_at',ascending:false));
     } catch (_) {}
@@ -3342,7 +3342,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     List<Map<String,dynamic>> tipzyPayments=[];
     try {
       tipzyPayments=List<Map<String,dynamic>>.from(await supabase.from('tipzy_payment_transactions')
-        .select('id,application_id,transaction_type,status,created_at,payment_channel,amount')
+        .select('id,application_id,transaction_type,status,created_at,payment_channel,amount,payment_instructions')
         .eq('customer_id',supabase.auth.currentUser!.id).eq('transaction_type','down_payment')
         .order('created_at',ascending:false));
     } catch (_) {}
@@ -3683,7 +3683,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
               
               if(submission!=null&&!downPaymentPaid) ...[
                 const SizedBox(height:8),
-                Text(submission['status']=='rejected'?'Pembayaran uang muka gagal dibuat. Silakan coba metode pembayaran lain.':paymentPending?'Pembayaran uang muka melalui Tipzy sedang menunggu konfirmasi.':'Konfirmasi pembayaran uang muka sedang diperiksa.',style:const TextStyle(fontWeight:FontWeight.w600)),
+                Text(submission['status']=='rejected'?'Pembayaran uang muka gagal dibuat. Silakan coba metode pembayaran lain.':paymentPending?'Pembayaran uang muka sedang menunggu konfirmasi.':'Konfirmasi pembayaran uang muka sedang diperiksa.',style:const TextStyle(fontWeight:FontWeight.w600)),
                 if(submission['payment_method']=='DOKU Checkout'&&submission['status']=='pending_review')
                   Align(alignment:Alignment.centerLeft,child:TextButton.icon(
                     onPressed:()=>setState(()=>apps=applications()),
@@ -3739,7 +3739,9 @@ class _CustomerHistoryState extends State<CustomerHistory> {
               final receiptNo='DP-'+p['application_id'].toString().substring(0,8).toUpperCase();
               final tipzyMatches=tipzyPayments.where((t)=>t['application_id'].toString()==p['application_id'].toString()).toList();
               final tipzy=tipzyMatches.isEmpty?null:tipzyMatches.first;
-              final tipzyStatus=tipzy==null?'':(tipzy['status']=='paid'?' • Tipzy lunas':tipzy['status']=='pending'||tipzy['status']=='creating'?' • Tipzy menunggu konfirmasi':tipzy['status']=='failed'?' • Tipzy gagal':'');
+              final providerInfo=Map<String,dynamic>.from(tipzy?['payment_instructions'] is Map?tipzy!['payment_instructions'] as Map:<String,dynamic>{});
+              final providerLabel=providerInfo['provider']=='mitepay'?'Mitepay':'Tipzy';
+              final tipzyStatus=tipzy==null?'':(tipzy['status']=='paid'?' • '+providerLabel+' lunas':tipzy['status']=='pending'||tipzy['status']=='creating'?' • '+providerLabel+' menunggu konfirmasi':tipzy['status']=='failed'?' • '+providerLabel+' gagal':'');
               return Card(child:ListTile(
                 leading:Icon(Icons.receipt_long,color:verified?Colors.green:Colors.orange),
                 title:const Text('Pembayaran uang muka'),
