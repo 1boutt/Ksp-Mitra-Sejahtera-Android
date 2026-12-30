@@ -3516,7 +3516,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
     }
   }
 
-  Future<void> _showPaymentMethodChooser({required String transactionType,String? applicationId,String? installmentId}) async {
+  Future<void> _showMitepayPaymentChooser({required String transactionType,String? applicationId,String? installmentId}) async {
     try {
       final response=await supabase.functions.invoke('ksp-mitepay-payment-methods',body:{});
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
@@ -3529,7 +3529,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         content:SizedBox(width:double.maxFinite,height:MediaQuery.of(ctx).size.height*0.55,child:ListView.separated(itemCount:channels.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(context,index){
           final channel=channels[index];final code=(channel['code']??'').toString(),label=(channel['label']??code).toString();
           final requiresPhone=channel['requires_phone']==true;
-          return _paymentChoiceTile(ctx,title:label,subtitle:requiresPhone?'Perlu nomor HP':'Pembayaran melalui penyedia pembayaran',icon:Icons.payment,paymentChannelCode:code,paymentLogoUrl:channel['logo_url']?.toString(),enabled:code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startTipzyPayment(transactionType:transactionType,paymentChannel:code,applicationId:applicationId,installmentId:installmentId,requiresPhone:requiresPhone);});
+          return _paymentChoiceTile(ctx,title:label,subtitle:requiresPhone?'Perlu nomor HP':'Pembayaran melalui penyedia pembayaran',icon:Icons.payment,paymentChannelCode:code,paymentLogoUrl:channel['logo_url']?.toString(),enabled:code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startMitepayPayment(transactionType:transactionType,paymentChannel:code,applicationId:applicationId,installmentId:installmentId,requiresPhone:requiresPhone);});
         })),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Tutup'))],
       ));
@@ -3565,11 +3565,11 @@ class _CustomerHistoryState extends State<CustomerHistory> {
       return;
     }
     try{
-      final response=await supabase.functions.invoke('ksp-tipzy-payment-channels',body:{});
+      final response=await supabase.functions.invoke('ksp-mitepay-payment-methods',body:{});
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
-      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Metode pembayaran Tipzy belum dapat dimuat.').toString());
+      if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Metode pembayaran Mitepay belum dapat dimuat.').toString());
       final channels=List<Map<String,dynamic>>.from((payload['channels'] is List?payload['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
-      if(channels.isEmpty)throw Exception('Belum ada metode pembayaran Tipzy yang tersedia.');
+      if(channels.isEmpty)throw Exception('Belum ada metode pembayaran Mitepay yang tersedia.');
       if(!mounted)return;
       final selected=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>AlertDialog(
         title:const Text('Metode pembayaran lainnya'),
@@ -3580,7 +3580,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Batal'))],
       ));
       if(selected==null||!mounted)return;
-      await _startTipzyPayment(transactionType:'down_payment',paymentChannel:selected['code'].toString(),applicationId:application['id'].toString(),requiresPhone:selected['requires_phone']==true);
+      await _startMitepayPayment(transactionType:'down_payment',paymentChannel:selected['code'].toString(),applicationId:application['id'].toString(),requiresPhone:selected['requires_phone']==true);
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
   }
 
@@ -3596,7 +3596,7 @@ class _CustomerHistoryState extends State<CustomerHistory> {
   }
 
   Future<void> _showInstallmentPaymentMethods(Map<String,dynamic> contract,Map<String,dynamic> installment) async {
-    await _showPaymentMethodChooser(transactionType:'installment',applicationId:contract['application_id'].toString(),installmentId:installment['id'].toString());
+    await _showMitepayPaymentChooser(transactionType:'installment',applicationId:contract['application_id'].toString(),installmentId:installment['id'].toString());
   }
 
   @override
@@ -6142,7 +6142,7 @@ class _EwalletTopupPageState extends State<EwalletTopupPage> {
     try{
       final r=await supabase.functions.invoke('ksp-mitepay-payment-methods',body:{});
       final d=r.data is Map?Map<String,dynamic>.from(r.data as Map):<String,dynamic>{};
-      if(r.status>=400||d['error']!=null)throw Exception((d['error']??'Metode pembayaran Tipzy belum tersedia.').toString());
+      if(r.status>=400||d['error']!=null)throw Exception((d['error']??'Metode pembayaran Mitepay belum tersedia.').toString());
       final rows=List<Map<String,dynamic>>.from((d['channels'] is List?d['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
       if(mounted)setState((){_channels=rows;_selectedChannel=rows.isEmpty?null:(rows.any((e)=>(e['code']??'').toString()==_selectedChannel)?_selectedChannel:(rows.first['code']??'').toString());});
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
@@ -6439,7 +6439,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
     for(final c in [amount,method,ref,bank,owner,number]){c.dispose();}
   }
-  Future<void> _openTipzyTopupCheckout(Map<String,dynamic> tx) async {
+  Future<void> _openTopupCheckout(Map<String,dynamic> tx) async {
     final instructions=Map<String,dynamic>.from(tx['payment_instructions'] is Map?tx['payment_instructions'] as Map:<String,dynamic>{});
     final fallback=Uri.tryParse((tx['payment_url']??'').toString());
     final redirect=Uri.tryParse((tx['payment_checkout_url']??instructions['ewallet_redirect_url']??instructions['qr_url']??'').toString());
@@ -6457,13 +6457,13 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
     if(mounted)await _refresh();
   }
 
-  Future<void> _showTipzyTopupChooser(int amount) async {
+  Future<void> _showMitepayTopupChooser(int amount) async {
     try {
-      final response=await supabase.functions.invoke('ksp-tipzy-payment-channels',body:{});
+      final response=await supabase.functions.invoke('ksp-mitepay-payment-methods',body:{});
       final data=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
-      if(response.status>=400||data['error']!=null)throw Exception((data['error']??'Metode pembayaran Tipzy belum dapat dimuat.').toString());
+      if(response.status>=400||data['error']!=null)throw Exception((data['error']??'Metode pembayaran Mitepay belum dapat dimuat.').toString());
       final channels=List<Map<String,dynamic>>.from((data['channels'] is List?data['channels'] as List:const []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
-      if(channels.isEmpty)throw Exception('Belum ada metode pembayaran Tipzy yang tersedia.');
+      if(channels.isEmpty)throw Exception('Belum ada metode pembayaran Mitepay yang tersedia.');
       if(!mounted)return;
       final selected=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>AlertDialog(
         title:const Text('Pilih Metode Pembayaran'),
@@ -6490,7 +6490,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
       final payload=created.data is Map?Map<String,dynamic>.from(created.data as Map):<String,dynamic>{};
       if(created.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
       final tx=Map<String,dynamic>.from(payload['transaction'] as Map);
-      await _openTipzyTopupCheckout(tx);
+      await _openTopupCheckout(tx);
     }catch(e){
       if(mounted){
         if(Navigator.of(context,rootNavigator:true).canPop())_hideTopupLoading();
