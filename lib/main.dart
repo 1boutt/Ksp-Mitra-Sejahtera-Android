@@ -500,10 +500,11 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
       final row=await supabase.from(table).select('status,payment_instructions').eq('id',widget.transactionId).eq('customer_id',userId).maybeSingle();
       final instructions=Map<String,dynamic>.from(row?['payment_instructions'] is Map?row!['payment_instructions'] as Map:<String,dynamic>{});
       final providerPaid=widget.paymentProvider=='mitepay'&&instructions['provider_payment_status']=='paid';
-      final status = providerPaid?(widget.ewalletTopup?'provider_paid':'paid'):(row?['status'] ?? 'pending').toString().toLowerCase();
+      final rowStatus=(row?['status'] ?? 'pending').toString().toLowerCase();
+      final status=providerPaid&&widget.ewalletTopup&&rowStatus!='paid'?'provider_paid':(providerPaid?'paid':rowStatus);
       if (mounted && status != _paymentStatus) {
         setState(() => _paymentStatus = status);
-        if (status == 'paid' || status == 'provider_paid') _statusTimer?.cancel();
+        if (status == 'paid') _statusTimer?.cancel();
       }
     } catch (error) {
       debugPrint('Ksp payment status check failed: $error');
@@ -6235,7 +6236,7 @@ class _EwalletTopupPageState extends State<EwalletTopupPage> {
       return Column(children:rows.map((r){
         final rawStatus=(r['status']??'').toString().toLowerCase();
         final paymentInfo=Map<String,dynamic>.from(r['payment_instructions'] is Map?r['payment_instructions'] as Map:<String,dynamic>{});
-        final status=paymentInfo['provider_payment_status']=='paid'?'provider_paid':rawStatus;
+        final status=paymentInfo['provider_payment_status']=='paid'&&rawStatus!='paid'?'provider_paid':rawStatus;
         final statusText=status=='paid'?'Berhasil':status=='provider_paid'?'Pembayaran diterima, menunggu proses':(['expired','failed','cancelled'].contains(status))?'Gagal':status=='processing'?'Diproses':'Menunggu Konfirmasi';
         final date=DateTime.tryParse((r['created_at']??'').toString())?.toLocal()??DateTime.now();
         return Card(margin:const EdgeInsets.only(bottom:7),child:ListTile(dense:true,leading:const CircleAvatar(child:Icon(Icons.account_balance_wallet_outlined)),title:Text('Topup '+(r['provider']??'E-Wallet').toString(),style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('Transaksi : Topup '+(r['provider']??'E-Wallet').toString()+'\\nNominal : '+_rupiah(r['amount'])+'\\nTanggal : '+DateFormat('dd/MM/yyyy').format(date)+'\\nStatus : '+statusText+'\\nNo transaksi : '+(r['transaction_number']??'-').toString(),style:const TextStyle(fontSize:11.5,height:1.25))));
