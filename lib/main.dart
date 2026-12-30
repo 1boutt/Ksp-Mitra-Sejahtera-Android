@@ -2532,7 +2532,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         if(phone==null||phone.isEmpty)return;
       }
       final response=await supabase.functions.invoke('ksp-mitepay-create-payment',body:{
-        'kind':'cash_purchase','cash_order_id':orderId,'payment_method':channel,
+        'kind':'cash_purchase','cash_order_id':orderId,'payment_method':channel,if(phone!=null)'phone':phone,
       });
       final payload=response.data is Map?Map<String,dynamic>.from(response.data as Map):<String,dynamic>{};
       if(response.status>=400||payload['error']!=null)throw Exception((payload['error']??'Pembayaran belum dapat dibuat.').toString());
@@ -6486,7 +6486,7 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
       }
       final loadingStarted=DateTime.now();
       _showTopupLoading('Request halaman pembayaran');
-      final created=await supabase.functions.invoke('ksp-mitepay-create-payment',body:{'kind':'wallet_topup','amount':amount,'payment_method':selected['code']});
+      final created=await supabase.functions.invoke('ksp-mitepay-create-payment',body:{'kind':'wallet_topup','amount':amount,'payment_method':selected['code'],if(phone!=null)'phone':phone});
       final elapsed=DateTime.now().difference(loadingStarted);
       if(elapsed<const Duration(seconds:1))await Future.delayed(const Duration(seconds:1)-elapsed);
       if(mounted)_hideTopupLoading();
