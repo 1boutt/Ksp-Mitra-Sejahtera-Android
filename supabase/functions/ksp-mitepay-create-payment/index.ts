@@ -57,7 +57,7 @@ Deno.serve(async(req)=>{
   table="tipzy_payment_transactions";
   const r=await db.from(table).insert({customer_id:user.id,application_id:appId,transaction_type:type,down_payment_submission_id:subId,installment_id:instId,payment_channel:slug,amount,status:"creating"}).select("*").single();if(r.error)return out({error:"Transaksi cicilan gagal disiapkan."},500);row=r.data;
  }
- const merchantRef="KSP-"+kind.toUpperCase()+"-"+String(row.id).replace(/-/g,""),body=JSON.stringify({merchant_reference:merchantRef,payment_method:slug,amount,customer:{name:prof.data?.full_name||"Anggota KSP",email:user.email||"member@kspmitra.id",phone:prof.data?.phone||""},items:[{name:itemName,unit_price:amount,quantity:1,subtotal:amount}],description:"Transaksi No "+randomCode(7),expiry_seconds:3600});
+ const merchantRef="KSP-"+kind.toUpperCase()+"-"+String(row.id).replace(/-/g,""),body=JSON.stringify({merchant_reference:merchantRef,payment_method:slug,amount,customer:{name:prof.data?.full_name||"Anggota KSP",email:user.email||"member@kspmitra.id",phone:String(input.phone|| (kind==="ewallet"?input.destination_number:prof.data?.phone) || "")},items:[{name:itemName,unit_price:amount,quantity:1,subtotal:amount}],description:"Transaksi No "+randomCode(7),expiry_seconds:3600});
  const path="/v1/pg/transactions",stamp=new Date().toISOString(),signature=await mac("POST",path,stamp,body);
  try{
   const res=await fetch("https://api.mitepay.id"+path,{method:"POST",headers:{"Content-Type":"application/json","X-API-Key":api,"X-Timestamp":stamp,"X-Signature":signature},body,signal:AbortSignal.timeout(20000)}),raw=await res.text(),v=raw?JSON.parse(raw):{},d=v.data||{};
