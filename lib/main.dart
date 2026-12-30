@@ -2510,7 +2510,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
         ...channels.map((channel){
           final code=(channel['code']??'').toString();
           final label=(channel['label']??code).toString();
-          return _paymentChoiceTile(ctx,title:label,subtitle:channel['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,paymentChannelCode:code,paymentLogoUrl:channel['logo_url']?.toString(),enabled:code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startMitepayCashPayment(orderId,code);});
+          return _paymentChoiceTile(ctx,title:label,subtitle:channel['requires_phone']==true?'Perlu nomor HP':'Tersedia',icon:Icons.payment,paymentChannelCode:code,paymentLogoUrl:channel['logo_url']?.toString(),enabled:code.isNotEmpty,onTap:(){Navigator.pop(ctx);_startMitepayCashPayment(orderId,code,requiresPhone:channel['requires_phone']==true);});
         }),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Nanti'))],
