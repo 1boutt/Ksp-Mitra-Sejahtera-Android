@@ -6593,13 +6593,41 @@ class _MemberWalletPageState extends State<MemberWalletPage> {
   );
 }
 
-Future<bool> _memberHasQualifyingTransaction(String customerId) async {
+Future<Map<String,dynamic>> _loanTransactionRequirement() async {
+  const fallback = <String,dynamic>{
+    'minimum_amount': 50000,
+    'message': 'Selesaikan Satu kali transaksi pembelian apapun ( Pulsa/Paket data atau topup ewallet,PLN/Token,Telkom atau deposito )',
+  };
+  try {
+    final row = await supabase.from('app_remote_config')
+      .select('config_value')
+      .eq('config_key','loan_transaction_requirement')
+      .eq('is_active',true)
+      .maybeSingle();
+    final value = row?['config_value'];
+    if (value is Map) {
+      final configuredAmount = value['minimum_amount'];
+      final configuredMessage = value['message'];
+      return {
+        'minimum_amount': configuredAmount is num && configuredAmount >= 0
+            ? configuredAmount.toInt() : fallback['minimum_amount'],
+        'message': configuredMessage is String && configuredMessage.trim().isNotEmpty
+            ? configuredMessage : fallback['message'],
+      };
+    }
+  } catch (error) {
+    debugPrint('Loan transaction requirement config could not be loaded; using fallback: $error');
+  }
+  return fallback;
+}
+
+Future<bool> _memberHasQualifyingTransaction(String customerId,{int minimumAmount=50000}) async {
   final ewallet=await supabase.from('ewallet_topup_orders').select('id')
-    .eq('customer_id',customerId).eq('status','paid').gte('amount',100000).limit(1);
+    .eq('customer_id',customerId).eq('status','paid').gte('amount',minimumAmount).limit(1);
   if((ewallet as List).isNotEmpty)return true;
   final services=await supabase.from('member_service_transactions').select('id')
     .eq('customer_id',customerId).inFilter('service_type',['pulsa','data','token','deposito','telkom'])
-    .eq('status','successful').gte('amount',100000).limit(1);
+    .eq('status','successful').gte('amount',minimumAmount).limit(1);
   return (services as List).isNotEmpty;
 }
 
@@ -6628,10 +6656,12 @@ class _CashLoanPageState extends State<CashLoanPage>{
 
   Future<void> _apply() async {
     if(!await requireApprovedMember(context,action:'mengajukan pinjaman'))return;
-    if(!await _memberHasQualifyingTransaction(uid)){
+    final transactionRequirement = await _loanTransactionRequirement();
+    final minimumAmount = transactionRequirement['minimum_amount'] as int;
+    if(!await _memberHasQualifyingTransaction(uid,minimumAmount:minimumAmount)){
       if(mounted)await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
         title:const Text('Persyaratan Pengajuan Pinjaman'),
-        content:const Text('Selesaikan transaksi berhasil minimal Rp 100.000 dari Topup Saldo E-Wallet, Pulsa, Data, Token, Deposito, atau Telkom sebelum mengajukan pinjaman.'),
+        content:Text(transactionRequirement['message'] as String),
         actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('OK'))],
       ));
       return;
