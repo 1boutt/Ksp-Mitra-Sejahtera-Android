@@ -699,8 +699,8 @@ class _TipzyCheckoutPageState extends State<TipzyCheckoutPage> {
             if (_paymentStatus == 'paid' || _paymentStatus == 'provider_paid') ...[
               Card(
                 color: const Color(0xFFE8F5E9),
-                child: const Padding(
-                  padding: EdgeInsets.all(18),
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
                   child: Column(
                     children: [
                       Icon(Icons.check_circle_rounded, color: Colors.green, size: 54),
