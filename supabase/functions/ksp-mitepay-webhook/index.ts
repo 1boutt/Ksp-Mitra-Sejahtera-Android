@@ -21,6 +21,8 @@ Deno.serve(async(req)=>{
   if(w.error)return out({error:"Wallet lookup failed"},500);
   if(w.data){
    if(event==="transaction.paid"){
+    if(w.data.status==="paid")return out({received:true,success:true,transaction_type:"wallet_topup",already_processed:true});
+    if(!["creating","pending"].includes(String(w.data.status)))return out({error:"Wallet transaction is no longer payable"},409);
     if(w.data.currency!=="IDR"||Math.round(Number(w.data.amount)*100)!==Math.round(amount*100))return out({error:"Amount mismatch"},400);
     const done=await db.rpc("complete_member_wallet_topup",{p_transaction_id:w.data.id,p_paid_at:paidAt,p_paid_amount:amount});if(done.error)return out({error:"Wallet completion failed; retry callback"},500);
     await db.from("member_wallet_topup_transactions").update({last_webhook_at:new Date().toISOString(),last_webhook_payload:body}).eq("id",w.data.id);
@@ -31,6 +33,8 @@ Deno.serve(async(req)=>{
   if(c.error)return out({error:"Credit lookup failed"},500);
   if(c.data){
    if(event==="transaction.paid"){
+    if(c.data.status==="paid")return out({received:true,success:true,transaction_type:c.data.transaction_type,already_processed:true});
+    if(!["creating","pending"].includes(String(c.data.status)))return out({error:"Credit transaction is no longer payable"},409);
     if(c.data.currency!=="IDR"||Math.round(Number(c.data.amount)*100)!==Math.round(amount*100))return out({error:"Amount mismatch"},400);
     await db.from("tipzy_payment_transactions").update({status:"pending",last_webhook_at:new Date().toISOString(),last_webhook_payload:body}).eq("id",c.data.id).neq("status","paid");
     const done=await db.rpc("complete_tipzy_payment",{p_transaction_id:c.data.id,p_paid_at:paidAt,p_paid_amount:amount});if(done.error)return out({error:"Credit completion failed; retry callback"},500);
@@ -44,6 +48,8 @@ Deno.serve(async(req)=>{
   if(cp.error)return out({error:"Cash purchase lookup failed"},500);
   if(cp.data){
    if(event==="transaction.paid"){
+    if(cp.data.status==="paid")return out({received:true,success:true,transaction_type:"cash_purchase",already_processed:true});
+    if(!["creating","pending"].includes(String(cp.data.status)))return out({error:"Cash purchase transaction is no longer payable"},409);
     if(cp.data.currency!=="IDR"||Math.round(Number(cp.data.amount)*100)!==Math.round(amount*100))return out({error:"Amount mismatch"},400);
     const done=await db.rpc("complete_cash_purchase_tipzy_payment",{p_transaction_id:cp.data.id,p_paid_at:paidAt,p_paid_amount:amount});if(done.error)return out({error:"Order completion failed; retry callback"},500);
     await db.from("cash_purchase_payment_transactions").update({last_webhook_at:new Date().toISOString(),last_webhook_payload:body}).eq("id",cp.data.id);
@@ -53,6 +59,7 @@ Deno.serve(async(req)=>{
   const e=await db.from("ewallet_topup_orders").select("id,amount,status,payment_instructions").eq("mitepay_reference",ref).maybeSingle();
   if(e.error)return out({error:"E-Wallet lookup failed"},500);if(!e.data)return out({error:"Transaction not found"},404);
   if(event==="transaction.paid"){
+   if(["failed","expired","cancelled"].includes(String(e.data.status)))return out({error:"E-Wallet transaction is no longer payable"},409);
    if(Math.round(Number(e.data.amount)*100)!==Math.round(amount*100))return out({error:"Amount mismatch"},400);
    const instructions={...(e.data.payment_instructions||{}),provider:"mitepay",provider_payment_status:"paid",provider_paid_at:paidAt,provider_reference:ref};
    const upd=await db.from("ewallet_topup_orders").update({status:"pending",paid_at:paidAt,payment_instructions:instructions,updated_at:new Date().toISOString()}).eq("id",e.data.id).in("status",["creating","pending"]);
