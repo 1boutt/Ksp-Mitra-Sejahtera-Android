@@ -369,7 +369,13 @@ Future<void> showPendingMemberNotifications(BuildContext context) async {
       if(!context.mounted)break;
       final title=(row['title']??'Pemberitahuan Ksp Mitra Sejahtera').toString().replaceAll(RegExp(r'\badmin\b',caseSensitive:false),'petugas');
       final message=(row['message']??'Ada pembaruan untuk akun Anda.').toString().replaceAll(RegExp(r'\badmin\b',caseSensitive:false),'petugas');
-      await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(title:Text(title),content:Text(message),actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('OK'))]));
+      await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(
+        backgroundColor:Colors.white,
+        surfaceTintColor:Colors.white,
+        title:Text(title,style:const TextStyle(color:Color(0xFF102A4C),fontSize:18,fontWeight:FontWeight.w800,height:1.25)),
+        content:Text(message,style:const TextStyle(color:Color(0xFF263445),fontSize:15,fontWeight:FontWeight.w500,height:1.5)),
+        actions:[FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('OK'))],
+      ));
       try{await supabase.from('customer_notifications').update({'read_at':DateTime.now().toIso8601String()}).eq('id',row['id']).eq('customer_id',uid);}catch(error){debugPrint('Member notification read state update failed: $error');}
     }
   }catch(error){debugPrint('Pending member notifications could not be loaded: $error');}
@@ -2332,7 +2338,17 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     const navy=Color(0xFF172B50),red=Color(0xFFD7192D),gold=Color(0xFFFFB51B);
     Widget quick(IconData icon,String label,Color color,VoidCallback action)=>SizedBox(width:76,child:InkWell(onTap:action,borderRadius:BorderRadius.circular(12),child:Transform.translate(offset:const Offset(0,-4),child:Column(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,color:color,size:32),const SizedBox(height:3),Text(label,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10.5,height:1.05,fontWeight:FontWeight.w800,color:Color(0xFF102A4C)))]))));
     return KspActivityBackdrop(scene:'home',child:Column(children:[
-      Padding(padding:const EdgeInsets.fromLTRB(16,10,16,0),child:Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Color(0xFF102A4C))),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Color(0xFF52677D)))])),IconButton(onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_none,color:red,size:29))])),
+      Padding(padding:const EdgeInsets.fromLTRB(16,10,16,0),child:Row(children:[const KspMitraSejahteraLogo(size:46,showText:false),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ksp Mitra Sejahtera',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Color(0xFF102A4C))),Text('Koperasi Mitra Sejahtera',style:TextStyle(fontSize:11,color:Color(0xFF52677D)))])),IconButton(
+        tooltip:'Notifikasi',
+        onPressed:()=>_goTab(8),
+        icon:Badge(
+          isLabelVisible:unreadNotificationCount>0,
+          label:Text(unreadNotificationCount>99?'99+':'$unreadNotificationCount'),
+          backgroundColor:red,
+          textColor:Colors.white,
+          child:const Icon(Icons.notifications_none,color:red,size:29),
+        ),
+      )])),
       const Padding(padding:EdgeInsets.fromLTRB(16,12,16,0),child:DynamicPromoBanner()),
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,18,16,28),children:[
         const Padding(padding:EdgeInsets.only(bottom:12),child:Text('Produk',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,letterSpacing:.7,color:Color(0xFF000000)))),
@@ -2861,8 +2877,10 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
     final message=(row['message']??'').toString();
     final websiteLink=RegExp(r'https?://[^\s]+').firstMatch(message)?.group(0);
     showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:Text((row['title']??'Pesan Ksp Mitra Sejahtera').toString(),style:const TextStyle(color:Color(0xFF172B4D))),
-      content:Text(message,style:const TextStyle(color:Color(0xFF374151))),
+      backgroundColor:Colors.white,
+      surfaceTintColor:Colors.white,
+      title:Text((row['title']??'Pesan Ksp Mitra Sejahtera').toString(),style:const TextStyle(color:Color(0xFF102A4C),fontSize:18,fontWeight:FontWeight.w800,height:1.25)),
+      content:Text(message,style:const TextStyle(color:Color(0xFF263445),fontSize:15,fontWeight:FontWeight.w500,height:1.5)),
       actions:[
         if(websiteLink!=null)TextButton(onPressed:()=>launchUrl(Uri.parse(websiteLink),mode:LaunchMode.externalApplication),child:const Text('Buka Website')),
         FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Mengerti')),
