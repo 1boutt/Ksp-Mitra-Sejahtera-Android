@@ -2243,6 +2243,7 @@ class CustomerPage extends StatefulWidget {
 class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver {
   int tab=0;
   int creditHpTab=0;
+  int unreadNotificationCount=0;
   Offset? _chatButtonPosition;
   final List<int> _tabHistory=[];
   void _goTab(int next){if(next==tab)return;setState((){_tabHistory.add(tab);tab=next;if(next==2)creditHpTab=0;});}
@@ -2278,6 +2279,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     products=loadProducts(); verification=loadVerification(); hasOpenCredit=loadOpenCredit(); hasApprovedProductApplication=loadApprovedProductApplication(); approvedApplication=loadActiveApprovedApplication();
+    _refreshUnreadNotificationCount();
     final uid=supabase.auth.currentUser!.id;
     productChannel=supabase.channel('customer-products-live-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'products',callback:(_){if(!mounted)return;setState(()=>products=loadProducts());}).subscribe();
@@ -2288,10 +2290,18 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
     notificationChannel=supabase.channel('customer-floating-notifications-$uid')
       .onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'customer_notifications',
         filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'customer_id',value:uid),
-        callback:(_){ }).subscribe();
+        callback:(_){_refreshUnreadNotificationCount();}).subscribe();
+  }
+  Future<void> _refreshUnreadNotificationCount() async {
+    try {
+      final rows=await supabase.from('customer_notifications').select('id')
+        .eq('customer_id',supabase.auth.currentUser!.id).isFilter('read_at',null);
+      if(!mounted)return;
+      setState(()=>unreadNotificationCount=(rows as List).length);
+    } catch(error) { debugPrint('Unread notification count could not be loaded: $error'); }
   }
   @override void didChangeAppLifecycleState(AppLifecycleState state){
-    if(state==AppLifecycleState.resumed&&mounted){setState(()=>products=loadProducts());}
+    if(state==AppLifecycleState.resumed&&mounted){setState(()=>products=loadProducts());_refreshUnreadNotificationCount();}
   }
   @override void dispose(){WidgetsBinding.instance.removeObserver(this);final ch=notificationChannel;if(ch!=null)supabase.removeChannel(ch);final ac=applicationChannel;if(ac!=null)supabase.removeChannel(ac);final pc=productChannel;if(pc!=null)supabase.removeChannel(pc);super.dispose();}
   Future<List<Map<String,dynamic>>> loadProducts() async=>List<Map<String,dynamic>>.from(await supabase.from('products').select().eq('is_active',true).gt('stock',0).order('brand'));
@@ -2571,7 +2581,7 @@ class _CustomerPageState extends State<CustomerPage> with WidgetsBindingObserver
   }
 
   @override Widget build(BuildContext context)=>PopScope(canPop:false,onPopInvokedWithResult:(didPop,result){if(!didPop)unawaited(_handleBack());},child:Scaffold(
-    appBar:tab==0?null:AppBar(title:Text(tab==2?'Kredit HP':'Ksp Mitra Sejahtera',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:const Icon(Icons.notifications_outlined)),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:tab==0?null:AppBar(title:Text(tab==2?'Kredit HP':'Ksp Mitra Sejahtera',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:'Notifikasi',onPressed:()=>_goTab(8),icon:Badge(isLabelVisible:unreadNotificationCount>0,label:Text(unreadNotificationCount>99?'99+':'$unreadNotificationCount'),child:const Icon(Icons.notifications_outlined))),IconButton(onPressed:refresh,icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>FirebasePushService.signOut(),icon:const Icon(Icons.logout))]),
     body:LayoutBuilder(builder:(context,constraints){
       final maxLeft=(constraints.maxWidth-160.0).clamp(0.0,double.infinity).toDouble();
       final maxTop=(constraints.maxHeight-56.0).clamp(0.0,double.infinity).toDouble();
@@ -2851,8 +2861,8 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
     final message=(row['message']??'').toString();
     final websiteLink=RegExp(r'https?://[^\s]+').firstMatch(message)?.group(0);
     showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-      title:Text((row['title']??'Pesan Ksp Mitra Sejahtera').toString()),
-      content:Text(message),
+      title:Text((row['title']??'Pesan Ksp Mitra Sejahtera').toString(),style:const TextStyle(color:Color(0xFF172B4D))),
+      content:Text(message,style:const TextStyle(color:Color(0xFF374151))),
       actions:[
         if(websiteLink!=null)TextButton(onPressed:()=>launchUrl(Uri.parse(websiteLink),mode:LaunchMode.externalApplication),child:const Text('Buka Website')),
         FilledButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Mengerti')),
@@ -2867,13 +2877,13 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
       final rows=snap.data??[];
       if(rows.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Belum ada pesan. Informasi pengajuan, pembayaran, dan pengiriman akan tampil di sini.',textAlign:TextAlign.center)));
       return RefreshIndicator(onRefresh:()async{setState(()=>items=load());await items;},child:ListView(padding:const EdgeInsets.all(12),children:[
-        const Padding(padding:EdgeInsets.all(8),child:Text('Pesan dan notifikasi Ksp Mitra Sejahtera',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),
+        const Padding(padding:EdgeInsets.all(8),child:Text('Pesan dan notifikasi Ksp Mitra Sejahtera',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:Color(0xFF172B4D)))),
         ...rows.map((r)=>Card(color:Colors.transparent,elevation:0,clipBehavior:Clip.antiAlias,child:kspMenuPanel(ListTile(
           leading:CircleAvatar(backgroundColor:r['read_at']==null?const Color(0xFFE5F1FF):Colors.grey.shade200,
             child:Icon(r['notification_type']=='shipping'?Icons.local_shipping:r['notification_type']=='payment'?Icons.payments:Icons.notifications_active,color:const Color(0xFF145DA0))),
-          title:Text((r['title']??'Notifikasi').toString(),style:TextStyle(fontWeight:r['read_at']==null?FontWeight.bold:FontWeight.normal)),
-          subtitle:Text((r['message']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),
-          trailing:r['read_at']==null?const Icon(Icons.circle,size:10,color:Colors.white):const Icon(Icons.chevron_right),
+          title:Text((r['title']??'Notifikasi').toString(),style:TextStyle(color:Color(0xFF172B4D),fontWeight:r['read_at']==null?FontWeight.bold:FontWeight.normal)),
+          subtitle:Text((r['message']??'').toString(),style:const TextStyle(color:Color(0xFF374151)),maxLines:2,overflow:TextOverflow.ellipsis),
+          trailing:r['read_at']==null?const Icon(Icons.circle,size:10,color:Color(0xFF145DA0)):const Icon(Icons.chevron_right,color:Color(0xFF64748B)),
           onTap:()=>openMessage(r),
         )))),
       ]));
